@@ -1,0 +1,943 @@
+
+Research/APK_ICE/libil2cpp.so:	file format elf64-littleaarch64
+
+Disassembly of section il2cpp:
+
+0000000003785d4c <__start_il2cpp>:
+
+// QueueGridSystem.Visual.FreezeBlockVisual.bjc
+ 37fe254:      	stp	x30, x21, [sp, #-0x20]!
+ 37fe258:      	stp	x20, x19, [sp, #0x10]
+ 37fe25c:      	adrp	x21, 0x802b000
+ 37fe260:      	adrp	x20, 0x7b60000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE+0x1f70>
+ 37fe264:      	mov	x19, x0
+ 37fe268:      	ldrb	w8, [x21, #0xf6a]
+ 37fe26c:      	ldr	x20, [x20, #0xe70]
+ 37fe270:      	tbnz	w8, #0x0, 0x37fe288 <__start_il2cpp+0x7853c>
+ 37fe274:      	adrp	x0, 0x7b60000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE+0x1f70>
+ 37fe278:      	ldr	x0, [x0, #0xe70]
+ 37fe27c:      	bl	0x3692170 <.text+0x508f90>
+ 37fe280:      	mov	w8, #0x1                // =1
+ 37fe284:      	strb	w8, [x21, #0xf6a]
+ 37fe288:      	ldr	x0, [x20]
+ 37fe28c:      	ldr	x20, [x19, #0x30]
+ 37fe290:      	ldr	w8, [x0, #0xe4]
+ 37fe294:      	cbnz	w8, 0x37fe29c <__start_il2cpp+0x78550>
+ 37fe298:      	bl	0x36922ec <.text+0x50910c>
+ 37fe29c:      	mov	x0, x20
+ 37fe2a0:      	mov	x1, xzr
+ 37fe2a4:      	mov	x2, xzr
+ 37fe2a8:      	bl	0x728b290 <__start_il2cpp+0x3b05544>
+ 37fe2ac:      	tbz	w0, #0x0, 0x37fe2ec <__start_il2cpp+0x785a0>
+ 37fe2b0:      	ldr	x8, [x19, #0x20]
+ 37fe2b4:      	cbz	x8, 0x37fe2ec <__start_il2cpp+0x785a0>
+ 37fe2b8:      	ldr	x9, [x19]
+ 37fe2bc:      	ldp	s0, s1, [x8, #0x1c]
+ 37fe2c0:      	ldp	s2, s3, [x8, #0x24]
+ 37fe2c4:      	mov	x0, x19
+ 37fe2c8:      	ldp	x8, x1, [x9, #0x178]
+ 37fe2cc:      	blr	x8
+ 37fe2d0:      	ldr	x8, [x19, #0x20]
+ 37fe2d4:      	cbz	x8, 0x37fe2fc <__start_il2cpp+0x785b0>
+ 37fe2d8:      	ldr	x9, [x19]
+ 37fe2dc:      	ldrb	w1, [x8, #0x30]
+ 37fe2e0:      	mov	x0, x19
+ 37fe2e4:      	ldp	x8, x2, [x9, #0x1c8]
+ 37fe2e8:      	blr	x8
+ 37fe2ec:      	mov	x0, x19
+ 37fe2f0:      	ldp	x20, x19, [sp, #0x10]
+ 37fe2f4:      	ldp	x30, x21, [sp], #0x20
+ 37fe2f8:      	b	0x37fe300 <__start_il2cpp+0x785b4> // QueueGridSystem.Visual.FreezeBlockVisual.bjl
+ 37fe2fc:      	bl	0x3692418 <.text+0x509238>
+
+// QueueGridSystem.Visual.FreezeBlockVisual.bjl
+ 37fe300:      	str	x30, [sp, #-0x20]!
+ 37fe304:      	stp	x20, x19, [sp, #0x10]
+ 37fe308:      	adrp	x20, 0x802b000
+ 37fe30c:      	mov	x19, x0
+ 37fe310:      	ldrb	w8, [x20, #0xf70]
+ 37fe314:      	tbnz	w8, #0x0, 0x37fe32c <__start_il2cpp+0x785e0>
+ 37fe318:      	adrp	x0, 0x7b65000
+ 37fe31c:      	ldr	x0, [x0, #0x698]
+ 37fe320:      	bl	0x3692170 <.text+0x508f90>
+ 37fe324:      	mov	w8, #0x1                // =1
+ 37fe328:      	strb	w8, [x20, #0xf70]
+ 37fe32c:      	ldr	x8, [x19, #0x20]
+ 37fe330:      	cbz	x8, 0x37fe368 <__start_il2cpp+0x7861c>
+ 37fe334:      	adrp	x9, 0x7b65000
+ 37fe338:      	ldr	x9, [x9, #0x698]
+ 37fe33c:      	ldr	x10, [x8]
+ 37fe340:      	ldr	x9, [x9]
+ 37fe344:      	ldrb	w12, [x10, #0x130]
+ 37fe348:      	ldrb	w11, [x9, #0x130]
+ 37fe34c:      	cmp	w12, w11
+ 37fe350:      	b.lo	0x37fe368 <__start_il2cpp+0x7861c>
+ 37fe354:      	ldr	x10, [x10, #0xc8]
+ 37fe358:      	add	x10, x10, x11, lsl #3
+ 37fe35c:      	ldur	x10, [x10, #-0x8]
+ 37fe360:      	cmp	x10, x9
+ 37fe364:      	b.eq	0x37fe374 <__start_il2cpp+0x78628>
+ 37fe368:      	ldp	x20, x19, [sp, #0x10]
+ 37fe36c:      	ldr	x30, [sp], #0x20
+ 37fe370:      	ret
+ 37fe374:      	ldr	w8, [x8, #0x50]
+ 37fe378:      	mov	x0, x19
+ 37fe37c:      	ldp	x20, x19, [sp, #0x10]
+ 37fe380:      	cmp	w8, #0x0
+ 37fe384:      	cset	w1, gt
+ 37fe388:      	ldr	x30, [sp], #0x20
+ 37fe38c:      	b	0x37fe93c <__start_il2cpp+0x78bf0> // QueueGridSystem.Visual.FreezeBlockVisual.bjm
+
+// QueueGridSystem.Visual.FreezeBlockVisual.bjd
+ 37fe390:      	b	0x37fe300 <__start_il2cpp+0x785b4> // QueueGridSystem.Visual.FreezeBlockVisual.bjl
+
+// QueueGridSystem.Visual.FreezeBlockVisual.bjf
+ 37fe394:      	str	x30, [sp, #-0x20]!
+ 37fe398:      	stp	x20, x19, [sp, #0x10]
+ 37fe39c:      	adrp	x20, 0x802b000
+ 37fe3a0:      	mov	x19, x0
+ 37fe3a4:      	ldrb	w8, [x20, #0xf6b]
+ 37fe3a8:      	tbnz	w8, #0x0, 0x37fe3c0 <__start_il2cpp+0x78674>
+ 37fe3ac:      	adrp	x0, 0x7b65000
+ 37fe3b0:      	ldr	x0, [x0, #0x698]
+ 37fe3b4:      	bl	0x3692170 <.text+0x508f90>
+ 37fe3b8:      	mov	w8, #0x1                // =1
+ 37fe3bc:      	strb	w8, [x20, #0xf6b]
+ 37fe3c0:      	ldr	x8, [x19, #0x20]
+ 37fe3c4:      	str	wzr, [sp, #0xc]
+ 37fe3c8:      	cbz	x8, 0x37fe400 <__start_il2cpp+0x786b4>
+ 37fe3cc:      	adrp	x9, 0x7b65000
+ 37fe3d0:      	ldr	x9, [x9, #0x698]
+ 37fe3d4:      	ldr	x10, [x8]
+ 37fe3d8:      	ldr	x9, [x9]
+ 37fe3dc:      	ldrb	w12, [x10, #0x130]
+ 37fe3e0:      	ldrb	w11, [x9, #0x130]
+ 37fe3e4:      	cmp	w12, w11
+ 37fe3e8:      	b.lo	0x37fe400 <__start_il2cpp+0x786b4>
+ 37fe3ec:      	ldr	x10, [x10, #0xc8]
+ 37fe3f0:      	add	x10, x10, x11, lsl #3
+ 37fe3f4:      	ldur	x10, [x10, #-0x8]
+ 37fe3f8:      	cmp	x10, x9
+ 37fe3fc:      	b.eq	0x37fe410 <__start_il2cpp+0x786c4>
+ 37fe400:      	mov	x0, x19
+ 37fe404:      	ldp	x20, x19, [sp, #0x10]
+ 37fe408:      	ldr	x30, [sp], #0x20
+ 37fe40c:      	b	0x37fe444 <__start_il2cpp+0x786f8> // QueueGridSystem.Visual.QueueBlockVisualBase.bjf
+ 37fe410:      	ldr	w9, [x8, #0x50]
+ 37fe414:      	cmp	w9, #0x1
+ 37fe418:      	b.lt	0x37fe424 <__start_il2cpp+0x786d8>
+ 37fe41c:      	str	w9, [sp, #0xc]
+ 37fe420:      	b	0x37fe42c <__start_il2cpp+0x786e0>
+ 37fe424:      	ldr	w8, [x8, #0x2c]
+ 37fe428:      	str	w8, [sp, #0xc]
+ 37fe42c:      	add	x0, sp, #0xc
+ 37fe430:      	mov	x1, xzr
+ 37fe434:      	bl	0x64cb45c <__start_il2cpp+0x2d45710>
+ 37fe438:      	ldp	x20, x19, [sp, #0x10]
+ 37fe43c:      	ldr	x30, [sp], #0x20
+ 37fe440:      	ret
+
+// QueueGridSystem.Visual.QueueBlockVisualBase.bjf
+ 37fe444:      	str	x30, [sp, #-0x10]!
+ 37fe448:      	ldr	x8, [x0, #0x20]
+ 37fe44c:      	str	wzr, [sp, #0xc]
+ 37fe450:      	cbz	x8, 0x37fe470 <__start_il2cpp+0x78724>
+ 37fe454:      	ldr	w8, [x8, #0x2c]
+ 37fe458:      	add	x0, sp, #0xc
+ 37fe45c:      	mov	x1, xzr
+ 37fe460:      	str	w8, [sp, #0xc]
+ 37fe464:      	bl	0x64cb45c <__start_il2cpp+0x2d45710>
+ 37fe468:      	ldr	x30, [sp], #0x10
+ 37fe46c:      	ret
+ 37fe470:      	bl	0x3692418 <.text+0x509238>
+
+// QueueGridSystem.Visual.FreezeBlockVisual.bjg
+ 37fe474:      	str	x30, [sp, #-0x30]!
+ 37fe478:      	stp	x22, x21, [sp, #0x10]
+ 37fe47c:      	stp	x20, x19, [sp, #0x20]
+ 37fe480:      	adrp	x20, 0x802b000
+ 37fe484:      	mov	x19, x0
+ 37fe488:      	ldrb	w8, [x20, #0xf6c]
+ 37fe48c:      	tbnz	w8, #0x0, 0x37fe4c8 <__start_il2cpp+0x7877c>
+ 37fe490:      	adrp	x0, 0x7b65000
+ 37fe494:      	ldr	x0, [x0, #0x6a0]
+ 37fe498:      	bl	0x3692170 <.text+0x508f90>
+ 37fe49c:      	adrp	x0, 0x7b65000
+ 37fe4a0:      	ldr	x0, [x0, #0x6a8]
+ 37fe4a4:      	bl	0x3692170 <.text+0x508f90>
+ 37fe4a8:      	adrp	x0, 0x7b65000
+ 37fe4ac:      	ldr	x0, [x0, #0x6b0]
+ 37fe4b0:      	bl	0x3692170 <.text+0x508f90>
+ 37fe4b4:      	adrp	x0, 0x7b65000
+ 37fe4b8:      	ldr	x0, [x0, #0x698]
+ 37fe4bc:      	bl	0x3692170 <.text+0x508f90>
+ 37fe4c0:      	mov	w8, #0x1                // =1
+ 37fe4c4:      	strb	w8, [x20, #0xf6c]
+ 37fe4c8:      	mov	x0, x19
+ 37fe4cc:      	bl	0x37fe598 <__start_il2cpp+0x7884c> // QueueGridSystem.Visual.QueueBlockVisualBase.bjg
+ 37fe4d0:      	ldr	x20, [x19, #0x20]
+ 37fe4d4:      	cbz	x20, 0x37fe50c <__start_il2cpp+0x787c0>
+ 37fe4d8:      	adrp	x8, 0x7b65000
+ 37fe4dc:      	ldr	x8, [x8, #0x698]
+ 37fe4e0:      	ldr	x9, [x20]
+ 37fe4e4:      	ldr	x8, [x8]
+ 37fe4e8:      	ldrb	w11, [x9, #0x130]
+ 37fe4ec:      	ldrb	w10, [x8, #0x130]
+ 37fe4f0:      	cmp	w11, w10
+ 37fe4f4:      	b.lo	0x37fe50c <__start_il2cpp+0x787c0>
+ 37fe4f8:      	ldr	x9, [x9, #0xc8]
+ 37fe4fc:      	add	x9, x9, x10, lsl #3
+ 37fe500:      	ldur	x9, [x9, #-0x8]
+ 37fe504:      	cmp	x9, x8
+ 37fe508:      	b.eq	0x37fe51c <__start_il2cpp+0x787d0>
+ 37fe50c:      	ldp	x20, x19, [sp, #0x20]
+ 37fe510:      	ldp	x22, x21, [sp, #0x10]
+ 37fe514:      	ldr	x30, [sp], #0x30
+ 37fe518:      	ret
+ 37fe51c:      	adrp	x22, 0x7b65000
+ 37fe520:      	ldr	x22, [x22, #0x6a0]
+ 37fe524:      	ldr	x0, [x22]
+ 37fe528:      	bl	0x3692408 <.text+0x509228>
+ 37fe52c:      	adrp	x8, 0x7b65000
+ 37fe530:      	mov	x1, x19
+ 37fe534:      	mov	x3, xzr
+ 37fe538:      	ldr	x8, [x8, #0x6a8]
+ 37fe53c:      	mov	x21, x0
+ 37fe540:      	ldr	x2, [x8]
+ 37fe544:      	bl	0x5e4a4ec <__start_il2cpp+0x26c47a0>
+ 37fe548:      	mov	x0, x20
+ 37fe54c:      	mov	x1, x21
+ 37fe550:      	mov	x2, xzr
+ 37fe554:      	bl	0x3877c08 <__start_il2cpp+0xf1ebc> // QueueGridSystem.Logic.dh.bph
+ 37fe558:      	ldr	x0, [x22]
+ 37fe55c:      	bl	0x3692408 <.text+0x509228>
+ 37fe560:      	adrp	x8, 0x7b65000
+ 37fe564:      	mov	x1, x19
+ 37fe568:      	mov	x3, xzr
+ 37fe56c:      	ldr	x8, [x8, #0x6b0]
+ 37fe570:      	mov	x21, x0
+ 37fe574:      	ldr	x2, [x8]
+ 37fe578:      	bl	0x5e4a4ec <__start_il2cpp+0x26c47a0>
+ 37fe57c:      	mov	x0, x20
+ 37fe580:      	mov	x1, x21
+ 37fe584:      	mov	x2, xzr
+ 37fe588:      	ldp	x20, x19, [sp, #0x20]
+ 37fe58c:      	ldp	x22, x21, [sp, #0x10]
+ 37fe590:      	ldr	x30, [sp], #0x30
+ 37fe594:      	b	0x3877d68 <__start_il2cpp+0xf201c> // QueueGridSystem.Logic.dh.bpj
+
+// QueueGridSystem.Visual.QueueBlockVisualBase.bjg
+ 37fe598:      	str	x30, [sp, #-0x30]!
+ 37fe59c:      	stp	x22, x21, [sp, #0x10]
+ 37fe5a0:      	stp	x20, x19, [sp, #0x20]
+ 37fe5a4:      	adrp	x20, 0x802b000
+ 37fe5a8:      	mov	x19, x0
+ 37fe5ac:      	ldrb	w8, [x20, #0xf8d]
+ 37fe5b0:      	tbnz	w8, #0x0, 0x37fe5c8 <__start_il2cpp+0x7887c>
+ 37fe5b4:      	adrp	x0, 0x7b65000
+ 37fe5b8:      	ldr	x0, [x0, #0x6b8]
+ 37fe5bc:      	bl	0x3692170 <.text+0x508f90>
+ 37fe5c0:      	mov	w8, #0x1                // =1
+ 37fe5c4:      	strb	w8, [x20, #0xf8d]
+ 37fe5c8:      	ldr	x20, [x19, #0x20]
+ 37fe5cc:      	cbz	x20, 0x37fe64c <__start_il2cpp+0x78900>
+ 37fe5d0:      	adrp	x22, 0x7b65000
+ 37fe5d4:      	ldr	x22, [x22, #0x6b8]
+ 37fe5d8:      	ldr	x0, [x22]
+ 37fe5dc:      	bl	0x3692408 <.text+0x509228>
+ 37fe5e0:      	ldr	x8, [x19]
+ 37fe5e4:      	mov	x1, x19
+ 37fe5e8:      	mov	x3, xzr
+ 37fe5ec:      	mov	x21, x0
+ 37fe5f0:      	ldr	x2, [x8, #0x210]
+ 37fe5f4:      	bl	0x5e4a4ec <__start_il2cpp+0x26c47a0>
+ 37fe5f8:      	mov	x0, x20
+ 37fe5fc:      	mov	x1, x21
+ 37fe600:      	mov	x2, xzr
+ 37fe604:      	bl	0x3877850 <__start_il2cpp+0xf1b04> // QueueGridSystem.Logic.df.bov
+ 37fe608:      	ldr	x0, [x22]
+ 37fe60c:      	ldr	x20, [x19, #0x20]
+ 37fe610:      	bl	0x3692408 <.text+0x509228>
+ 37fe614:      	ldr	x8, [x19]
+ 37fe618:      	mov	x1, x19
+ 37fe61c:      	mov	x3, xzr
+ 37fe620:      	mov	x21, x0
+ 37fe624:      	ldr	x2, [x8, #0x200]
+ 37fe628:      	bl	0x5e4a4ec <__start_il2cpp+0x26c47a0>
+ 37fe62c:      	cbz	x20, 0x37fe65c <__start_il2cpp+0x78910>
+ 37fe630:      	mov	x0, x20
+ 37fe634:      	mov	x1, x21
+ 37fe638:      	mov	x2, xzr
+ 37fe63c:      	ldp	x20, x19, [sp, #0x20]
+ 37fe640:      	ldp	x22, x21, [sp, #0x10]
+ 37fe644:      	ldr	x30, [sp], #0x30
+ 37fe648:      	b	0x38779b0 <__start_il2cpp+0xf1c64> // QueueGridSystem.Logic.df.box
+ 37fe64c:      	ldp	x20, x19, [sp, #0x20]
+ 37fe650:      	ldp	x22, x21, [sp, #0x10]
+ 37fe654:      	ldr	x30, [sp], #0x30
+ 37fe658:      	ret
+ 37fe65c:      	bl	0x3692418 <.text+0x509238>
+
+// QueueGridSystem.Visual.FreezeBlockVisual.bjh
+ 37fe660:      	str	x30, [sp, #-0x30]!
+ 37fe664:      	stp	x22, x21, [sp, #0x10]
+ 37fe668:      	stp	x20, x19, [sp, #0x20]
+ 37fe66c:      	adrp	x20, 0x802b000
+ 37fe670:      	mov	x19, x0
+ 37fe674:      	ldrb	w8, [x20, #0xf6d]
+ 37fe678:      	tbnz	w8, #0x0, 0x37fe6b4 <__start_il2cpp+0x78968>
+ 37fe67c:      	adrp	x0, 0x7b65000
+ 37fe680:      	ldr	x0, [x0, #0x6a0]
+ 37fe684:      	bl	0x3692170 <.text+0x508f90>
+ 37fe688:      	adrp	x0, 0x7b65000
+ 37fe68c:      	ldr	x0, [x0, #0x6a8]
+ 37fe690:      	bl	0x3692170 <.text+0x508f90>
+ 37fe694:      	adrp	x0, 0x7b65000
+ 37fe698:      	ldr	x0, [x0, #0x6b0]
+ 37fe69c:      	bl	0x3692170 <.text+0x508f90>
+ 37fe6a0:      	adrp	x0, 0x7b65000
+ 37fe6a4:      	ldr	x0, [x0, #0x698]
+ 37fe6a8:      	bl	0x3692170 <.text+0x508f90>
+ 37fe6ac:      	mov	w8, #0x1                // =1
+ 37fe6b0:      	strb	w8, [x20, #0xf6d]
+ 37fe6b4:      	mov	x0, x19
+ 37fe6b8:      	bl	0x37fe784 <__start_il2cpp+0x78a38> // QueueGridSystem.Visual.QueueBlockVisualBase.bjh
+ 37fe6bc:      	ldr	x20, [x19, #0x20]
+ 37fe6c0:      	cbz	x20, 0x37fe6f8 <__start_il2cpp+0x789ac>
+ 37fe6c4:      	adrp	x8, 0x7b65000
+ 37fe6c8:      	ldr	x8, [x8, #0x698]
+ 37fe6cc:      	ldr	x9, [x20]
+ 37fe6d0:      	ldr	x8, [x8]
+ 37fe6d4:      	ldrb	w11, [x9, #0x130]
+ 37fe6d8:      	ldrb	w10, [x8, #0x130]
+ 37fe6dc:      	cmp	w11, w10
+ 37fe6e0:      	b.lo	0x37fe6f8 <__start_il2cpp+0x789ac>
+ 37fe6e4:      	ldr	x9, [x9, #0xc8]
+ 37fe6e8:      	add	x9, x9, x10, lsl #3
+ 37fe6ec:      	ldur	x9, [x9, #-0x8]
+ 37fe6f0:      	cmp	x9, x8
+ 37fe6f4:      	b.eq	0x37fe708 <__start_il2cpp+0x789bc>
+ 37fe6f8:      	ldp	x20, x19, [sp, #0x20]
+ 37fe6fc:      	ldp	x22, x21, [sp, #0x10]
+ 37fe700:      	ldr	x30, [sp], #0x30
+ 37fe704:      	ret
+ 37fe708:      	adrp	x22, 0x7b65000
+ 37fe70c:      	ldr	x22, [x22, #0x6a0]
+ 37fe710:      	ldr	x0, [x22]
+ 37fe714:      	bl	0x3692408 <.text+0x509228>
+ 37fe718:      	adrp	x8, 0x7b65000
+ 37fe71c:      	mov	x1, x19
+ 37fe720:      	mov	x3, xzr
+ 37fe724:      	ldr	x8, [x8, #0x6a8]
+ 37fe728:      	mov	x21, x0
+ 37fe72c:      	ldr	x2, [x8]
+ 37fe730:      	bl	0x5e4a4ec <__start_il2cpp+0x26c47a0>
+ 37fe734:      	mov	x0, x20
+ 37fe738:      	mov	x1, x21
+ 37fe73c:      	mov	x2, xzr
+ 37fe740:      	bl	0x3877cb8 <__start_il2cpp+0xf1f6c> // QueueGridSystem.Logic.dh.bpi
+ 37fe744:      	ldr	x0, [x22]
+ 37fe748:      	bl	0x3692408 <.text+0x509228>
+ 37fe74c:      	adrp	x8, 0x7b65000
+ 37fe750:      	mov	x1, x19
+ 37fe754:      	mov	x3, xzr
+ 37fe758:      	ldr	x8, [x8, #0x6b0]
+ 37fe75c:      	mov	x21, x0
+ 37fe760:      	ldr	x2, [x8]
+ 37fe764:      	bl	0x5e4a4ec <__start_il2cpp+0x26c47a0>
+ 37fe768:      	mov	x0, x20
+ 37fe76c:      	mov	x1, x21
+ 37fe770:      	mov	x2, xzr
+ 37fe774:      	ldp	x20, x19, [sp, #0x20]
+ 37fe778:      	ldp	x22, x21, [sp, #0x10]
+ 37fe77c:      	ldr	x30, [sp], #0x30
+ 37fe780:      	b	0x3877e18 <__start_il2cpp+0xf20cc> // QueueGridSystem.Logic.dh.bpk
+
+// QueueGridSystem.Visual.QueueBlockVisualBase.bjh
+ 37fe784:      	str	x30, [sp, #-0x30]!
+ 37fe788:      	stp	x22, x21, [sp, #0x10]
+ 37fe78c:      	stp	x20, x19, [sp, #0x20]
+ 37fe790:      	adrp	x20, 0x802b000
+ 37fe794:      	mov	x19, x0
+ 37fe798:      	ldrb	w8, [x20, #0xf8e]
+ 37fe79c:      	tbnz	w8, #0x0, 0x37fe7b4 <__start_il2cpp+0x78a68>
+ 37fe7a0:      	adrp	x0, 0x7b65000
+ 37fe7a4:      	ldr	x0, [x0, #0x6b8]
+ 37fe7a8:      	bl	0x3692170 <.text+0x508f90>
+ 37fe7ac:      	mov	w8, #0x1                // =1
+ 37fe7b0:      	strb	w8, [x20, #0xf8e]
+ 37fe7b4:      	ldr	x20, [x19, #0x20]
+ 37fe7b8:      	cbz	x20, 0x37fe838 <__start_il2cpp+0x78aec>
+ 37fe7bc:      	adrp	x22, 0x7b65000
+ 37fe7c0:      	ldr	x22, [x22, #0x6b8]
+ 37fe7c4:      	ldr	x0, [x22]
+ 37fe7c8:      	bl	0x3692408 <.text+0x509228>
+ 37fe7cc:      	ldr	x8, [x19]
+ 37fe7d0:      	mov	x1, x19
+ 37fe7d4:      	mov	x3, xzr
+ 37fe7d8:      	mov	x21, x0
+ 37fe7dc:      	ldr	x2, [x8, #0x210]
+ 37fe7e0:      	bl	0x5e4a4ec <__start_il2cpp+0x26c47a0>
+ 37fe7e4:      	mov	x0, x20
+ 37fe7e8:      	mov	x1, x21
+ 37fe7ec:      	mov	x2, xzr
+ 37fe7f0:      	bl	0x3877900 <__start_il2cpp+0xf1bb4> // QueueGridSystem.Logic.df.bow
+ 37fe7f4:      	ldr	x0, [x22]
+ 37fe7f8:      	ldr	x20, [x19, #0x20]
+ 37fe7fc:      	bl	0x3692408 <.text+0x509228>
+ 37fe800:      	ldr	x8, [x19]
+ 37fe804:      	mov	x1, x19
+ 37fe808:      	mov	x3, xzr
+ 37fe80c:      	mov	x21, x0
+ 37fe810:      	ldr	x2, [x8, #0x200]
+ 37fe814:      	bl	0x5e4a4ec <__start_il2cpp+0x26c47a0>
+ 37fe818:      	cbz	x20, 0x37fe848 <__start_il2cpp+0x78afc>
+ 37fe81c:      	mov	x0, x20
+ 37fe820:      	mov	x1, x21
+ 37fe824:      	mov	x2, xzr
+ 37fe828:      	ldp	x20, x19, [sp, #0x20]
+ 37fe82c:      	ldp	x22, x21, [sp, #0x10]
+ 37fe830:      	ldr	x30, [sp], #0x30
+ 37fe834:      	b	0x3877a60 <__start_il2cpp+0xf1d14> // QueueGridSystem.Logic.df.boy
+ 37fe838:      	ldp	x20, x19, [sp, #0x20]
+ 37fe83c:      	ldp	x22, x21, [sp, #0x10]
+ 37fe840:      	ldr	x30, [sp], #0x30
+ 37fe844:      	ret
+ 37fe848:      	bl	0x3692418 <.text+0x509238>
+
+// QueueGridSystem.Visual.FreezeBlockVisual.bji
+ 37fe84c:      	stp	x30, x21, [sp, #-0x20]!
+ 37fe850:      	stp	x20, x19, [sp, #0x10]
+ 37fe854:      	adrp	x21, 0x802b000
+ 37fe858:      	adrp	x20, 0x7b60000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE+0x1f70>
+ 37fe85c:      	mov	x19, x0
+ 37fe860:      	ldrb	w8, [x21, #0xf6e]
+ 37fe864:      	ldr	x20, [x20, #0xe70]
+ 37fe868:      	tbnz	w8, #0x0, 0x37fe8a4 <__start_il2cpp+0x78b58>
+ 37fe86c:      	adrp	x0, 0x7b61000
+ 37fe870:      	ldr	x0, [x0, #0x5e0]
+ 37fe874:      	bl	0x3692170 <.text+0x508f90>
+ 37fe878:      	adrp	x0, 0x7b65000
+ 37fe87c:      	ldr	x0, [x0, #0x6c0]
+ 37fe880:      	bl	0x3692170 <.text+0x508f90>
+ 37fe884:      	adrp	x0, 0x7b60000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE+0x1f70>
+ 37fe888:      	ldr	x0, [x0, #0xe70]
+ 37fe88c:      	bl	0x3692170 <.text+0x508f90>
+ 37fe890:      	adrp	x0, 0x7b65000
+ 37fe894:      	ldr	x0, [x0, #0x6c8]
+ 37fe898:      	bl	0x3692170 <.text+0x508f90>
+ 37fe89c:      	mov	w8, #0x1                // =1
+ 37fe8a0:      	strb	w8, [x21, #0xf6e]
+ 37fe8a4:      	ldr	x0, [x20]
+ 37fe8a8:      	ldr	x20, [x19, #0x40]
+ 37fe8ac:      	ldr	w8, [x0, #0xe4]
+ 37fe8b0:      	cbnz	w8, 0x37fe8b8 <__start_il2cpp+0x78b6c>
+ 37fe8b4:      	bl	0x36922ec <.text+0x50910c>
+ 37fe8b8:      	mov	x0, x20
+ 37fe8bc:      	mov	x1, xzr
+ 37fe8c0:      	mov	x2, xzr
+ 37fe8c4:      	bl	0x728b290 <__start_il2cpp+0x3b05544>
+ 37fe8c8:      	tbz	w0, #0x0, 0x37fe924 <__start_il2cpp+0x78bd8>
+ 37fe8cc:      	adrp	x8, 0x7b61000
+ 37fe8d0:      	adrp	x21, 0x7b65000
+ 37fe8d4:      	ldr	x8, [x8, #0x5e0]
+ 37fe8d8:      	ldr	x21, [x21, #0x6c0]
+ 37fe8dc:      	ldr	x20, [x19, #0x40]
+ 37fe8e0:      	ldr	x0, [x8]
+ 37fe8e4:      	bl	0x3692408 <.text+0x509228>
+ 37fe8e8:      	ldr	x2, [x21]
+ 37fe8ec:      	mov	x1, x19
+ 37fe8f0:      	mov	x3, xzr
+ 37fe8f4:      	mov	x21, x0
+ 37fe8f8:      	bl	0x642955c <__start_il2cpp+0x2ca3810>
+ 37fe8fc:      	cbz	x20, 0x37fe938 <__start_il2cpp+0x78bec>
+ 37fe900:      	adrp	x8, 0x7b65000
+ 37fe904:      	mov	x0, x20
+ 37fe908:      	mov	x2, x21
+ 37fe90c:      	ldr	x8, [x8, #0x6c8]
+ 37fe910:      	ldp	x20, x19, [sp, #0x10]
+ 37fe914:      	mov	x3, xzr
+ 37fe918:      	ldr	x1, [x8]
+ 37fe91c:      	ldp	x30, x21, [sp], #0x20
+ 37fe920:      	b	0x392660c <__start_il2cpp+0x1a08c0> // Gamio.Ant.Feedback.TweenFeedback.dmk
+ 37fe924:      	mov	x0, x19
+ 37fe928:      	ldp	x20, x19, [sp, #0x10]
+ 37fe92c:      	mov	w1, wzr
+ 37fe930:      	ldp	x30, x21, [sp], #0x20
+ 37fe934:      	b	0x37fe93c <__start_il2cpp+0x78bf0> // QueueGridSystem.Visual.FreezeBlockVisual.bjm
+ 37fe938:      	bl	0x3692418 <.text+0x509238>
+
+// QueueGridSystem.Visual.FreezeBlockVisual.bjm
+ 37fe93c:      	str	x30, [sp, #-0x30]!
+ 37fe940:      	stp	x22, x21, [sp, #0x10]
+ 37fe944:      	stp	x20, x19, [sp, #0x20]
+ 37fe948:      	adrp	x22, 0x802b000
+ 37fe94c:      	adrp	x21, 0x7b60000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE+0x1f70>
+ 37fe950:      	mov	w19, w1
+ 37fe954:      	ldrb	w8, [x22, #0xf71]
+ 37fe958:      	ldr	x21, [x21, #0xe70]
+ 37fe95c:      	mov	x20, x0
+ 37fe960:      	tbnz	w8, #0x0, 0x37fe978 <__start_il2cpp+0x78c2c>
+ 37fe964:      	adrp	x0, 0x7b60000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE+0x1f70>
+ 37fe968:      	ldr	x0, [x0, #0xe70]
+ 37fe96c:      	bl	0x3692170 <.text+0x508f90>
+ 37fe970:      	mov	w8, #0x1                // =1
+ 37fe974:      	strb	w8, [x22, #0xf71]
+ 37fe978:      	mov	x0, x20
+ 37fe97c:      	bl	0x37feec4 <__start_il2cpp+0x79178> // QueueGridSystem.Visual.FreezeBlockVisual.bjn
+ 37fe980:      	ldr	x0, [x21]
+ 37fe984:      	ldr	x21, [x20, #0x88]
+ 37fe988:      	ldr	w8, [x0, #0xe4]
+ 37fe98c:      	cbnz	w8, 0x37fe994 <__start_il2cpp+0x78c48>
+ 37fe990:      	bl	0x36922ec <.text+0x50910c>
+ 37fe994:      	mov	x0, x21
+ 37fe998:      	mov	x1, xzr
+ 37fe99c:      	mov	x2, xzr
+ 37fe9a0:      	bl	0x728b290 <__start_il2cpp+0x3b05544>
+ 37fe9a4:      	tbz	w0, #0x0, 0x37fe9c8 <__start_il2cpp+0x78c7c>
+ 37fe9a8:      	ldr	x0, [x20, #0x88]
+ 37fe9ac:      	cbz	x0, 0x37fe9d8 <__start_il2cpp+0x78c8c>
+ 37fe9b0:      	and	w1, w19, #0x1
+ 37fe9b4:      	ldp	x20, x19, [sp, #0x20]
+ 37fe9b8:      	ldp	x22, x21, [sp, #0x10]
+ 37fe9bc:      	mov	x2, xzr
+ 37fe9c0:      	ldr	x30, [sp], #0x30
+ 37fe9c4:      	b	0x7282abc <__start_il2cpp+0x3afcd70>
+ 37fe9c8:      	ldp	x20, x19, [sp, #0x20]
+ 37fe9cc:      	ldp	x22, x21, [sp, #0x10]
+ 37fe9d0:      	ldr	x30, [sp], #0x30
+ 37fe9d4:      	ret
+ 37fe9d8:      	bl	0x3692418 <.text+0x509238>
+
+// QueueGridSystem.Visual.FreezeBlockVisual.bjj
+ 37fe9dc:      	stp	x30, x21, [sp, #-0x20]!
+ 37fe9e0:      	stp	x20, x19, [sp, #0x10]
+ 37fe9e4:      	adrp	x21, 0x802b000
+ 37fe9e8:      	mov	x20, x1
+ 37fe9ec:      	mov	x19, x0
+ 37fe9f0:      	ldrb	w8, [x21, #0xf6f]
+ 37fe9f4:      	tbnz	w8, #0x0, 0x37fea0c <__start_il2cpp+0x78cc0>
+ 37fe9f8:      	adrp	x0, 0x7b65000
+ 37fe9fc:      	ldr	x0, [x0, #0x6d0]
+ 37fea00:      	bl	0x3692170 <.text+0x508f90>
+ 37fea04:      	mov	w8, #0x1                // =1
+ 37fea08:      	strb	w8, [x21, #0xf6f]
+ 37fea0c:      	mov	x0, x19
+ 37fea10:      	mov	w1, #0x1                // =1
+ 37fea14:      	bl	0x37fea6c <__start_il2cpp+0x78d20> // QueueGridSystem.Visual.QueueBlockVisualBase.bkk
+ 37fea18:      	cbz	x20, 0x37fea68 <__start_il2cpp+0x78d1c>
+ 37fea1c:      	ldr	w8, [x20, #0x50]
+ 37fea20:      	cmp	w8, #0x1
+ 37fea24:      	b.lt	0x37fea5c <__start_il2cpp+0x78d10>
+ 37fea28:      	mov	x0, x19
+ 37fea2c:      	mov	w1, #0x1                // =1
+ 37fea30:      	bl	0x37fe93c <__start_il2cpp+0x78bf0> // QueueGridSystem.Visual.FreezeBlockVisual.bjm
+ 37fea34:      	ldr	x0, [x19, #0x40]
+ 37fea38:      	cbz	x0, 0x37fea5c <__start_il2cpp+0x78d10>
+ 37fea3c:      	adrp	x8, 0x7b65000
+ 37fea40:      	mov	x2, xzr
+ 37fea44:      	mov	x3, xzr
+ 37fea48:      	ldr	x8, [x8, #0x6d0]
+ 37fea4c:      	ldp	x20, x19, [sp, #0x10]
+ 37fea50:      	ldr	x1, [x8]
+ 37fea54:      	ldp	x30, x21, [sp], #0x20
+ 37fea58:      	b	0x392660c <__start_il2cpp+0x1a08c0> // Gamio.Ant.Feedback.TweenFeedback.dmk
+ 37fea5c:      	ldp	x20, x19, [sp, #0x10]
+ 37fea60:      	ldp	x30, x21, [sp], #0x20
+ 37fea64:      	ret
+ 37fea68:      	bl	0x3692418 <.text+0x509238>
+
+// QueueGridSystem.Visual.QueueBlockVisualBase.bkk
+ 37fea6c:      	str	x30, [sp, #-0x30]!
+ 37fea70:      	stp	x22, x21, [sp, #0x10]
+ 37fea74:      	stp	x20, x19, [sp, #0x20]
+ 37fea78:      	adrp	x22, 0x802b000
+ 37fea7c:      	adrp	x21, 0x7b60000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE+0x1f70>
+ 37fea80:      	mov	w19, w1
+ 37fea84:      	ldrb	w8, [x22, #0xf90]
+ 37fea88:      	ldr	x21, [x21, #0xe70]
+ 37fea8c:      	mov	x20, x0
+ 37fea90:      	tbnz	w8, #0x0, 0x37feab4 <__start_il2cpp+0x78d68>
+ 37fea94:      	adrp	x0, 0x7b60000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE+0x1f70>
+ 37fea98:      	ldr	x0, [x0, #0xe70]
+ 37fea9c:      	bl	0x3692170 <.text+0x508f90>
+ 37feaa0:      	adrp	x0, 0x7b65000
+ 37feaa4:      	ldr	x0, [x0, #0x6d8]
+ 37feaa8:      	bl	0x3692170 <.text+0x508f90>
+ 37feaac:      	mov	w8, #0x1                // =1
+ 37feab0:      	strb	w8, [x22, #0xf90]
+ 37feab4:      	ldr	x0, [x21]
+ 37feab8:      	ldr	x21, [x20, #0x38]
+ 37feabc:      	ldr	w8, [x0, #0xe4]
+ 37feac0:      	cbnz	w8, 0x37feac8 <__start_il2cpp+0x78d7c>
+ 37feac4:      	bl	0x36922ec <.text+0x50910c>
+ 37feac8:      	mov	x0, x21
+ 37feacc:      	mov	x1, xzr
+ 37fead0:      	mov	x2, xzr
+ 37fead4:      	bl	0x728b290 <__start_il2cpp+0x3b05544>
+ 37fead8:      	tbz	w0, #0x0, 0x37feb74 <__start_il2cpp+0x78e28>
+ 37feadc:      	ldr	x8, [x20, #0x20]
+ 37feae0:      	cbz	x8, 0x37feb74 <__start_il2cpp+0x78e28>
+ 37feae4:      	ldr	x8, [x20]
+ 37feae8:      	mov	x0, x20
+ 37feaec:      	ldr	x9, [x8, #0x218]
+ 37feaf0:      	ldr	x1, [x8, #0x220]
+ 37feaf4:      	blr	x9
+ 37feaf8:      	ldr	x8, [x20, #0x38]
+ 37feafc:      	cbz	x8, 0x37feb84 <__start_il2cpp+0x78e38>
+ 37feb00:      	ldr	x9, [x8]
+ 37feb04:      	mov	x21, x0
+ 37feb08:      	mov	x0, x8
+ 37feb0c:      	ldr	x10, [x9, #0x548]
+ 37feb10:      	ldr	x1, [x9, #0x550]
+ 37feb14:      	blr	x10
+ 37feb18:      	mov	x1, x21
+ 37feb1c:      	mov	x2, xzr
+ 37feb20:      	bl	0x633c900 <__start_il2cpp+0x2bb6bb4>
+ 37feb24:      	tbz	w0, #0x0, 0x37feb74 <__start_il2cpp+0x78e28>
+ 37feb28:      	ldr	x0, [x20, #0x38]
+ 37feb2c:      	cbz	x0, 0x37feb84 <__start_il2cpp+0x78e38>
+ 37feb30:      	ldr	x8, [x0]
+ 37feb34:      	mov	x1, x21
+ 37feb38:      	ldr	x9, [x8, #0x558]
+ 37feb3c:      	ldr	x2, [x8, #0x560]
+ 37feb40:      	blr	x9
+ 37feb44:      	tbz	w19, #0x0, 0x37feb74 <__start_il2cpp+0x78e28>
+ 37feb48:      	ldr	x0, [x20, #0x40]
+ 37feb4c:      	cbz	x0, 0x37feb74 <__start_il2cpp+0x78e28>
+ 37feb50:      	adrp	x8, 0x7b65000
+ 37feb54:      	mov	x2, xzr
+ 37feb58:      	mov	x3, xzr
+ 37feb5c:      	ldr	x8, [x8, #0x6d8]
+ 37feb60:      	ldp	x20, x19, [sp, #0x20]
+ 37feb64:      	ldp	x22, x21, [sp, #0x10]
+ 37feb68:      	ldr	x1, [x8]
+ 37feb6c:      	ldr	x30, [sp], #0x30
+ 37feb70:      	b	0x392660c <__start_il2cpp+0x1a08c0> // Gamio.Ant.Feedback.TweenFeedback.dmk
+ 37feb74:      	ldp	x20, x19, [sp, #0x20]
+ 37feb78:      	ldp	x22, x21, [sp, #0x10]
+ 37feb7c:      	ldr	x30, [sp], #0x30
+ 37feb80:      	ret
+ 37feb84:      	bl	0x3692418 <.text+0x509238>
+
+// QueueGridSystem.Visual.FreezeBlockVisual.bjk
+ 37feb88:      	stp	x30, x19, [sp, #-0x10]!
+ 37feb8c:      	mov	x19, x0
+ 37feb90:      	bl	0x37feba4 <__start_il2cpp+0x78e58> // QueueGridSystem.Visual.QueueBlockVisualBase.bjk
+ 37feb94:      	mov	x0, x19
+ 37feb98:      	mov	w1, #0x1                // =1
+ 37feb9c:      	ldp	x30, x19, [sp], #0x10
+ 37feba0:      	b	0x37fe93c <__start_il2cpp+0x78bf0> // QueueGridSystem.Visual.FreezeBlockVisual.bjm
+
+// QueueGridSystem.Visual.QueueBlockVisualBase.bjk
+ 37feba4:      	stp	x30, x27, [sp, #-0x50]!
+ 37feba8:      	stp	x26, x25, [sp, #0x10]
+ 37febac:      	stp	x24, x23, [sp, #0x20]
+ 37febb0:      	stp	x22, x21, [sp, #0x30]
+ 37febb4:      	stp	x20, x19, [sp, #0x40]
+ 37febb8:      	adrp	x20, 0x802b000
+ 37febbc:      	mov	x19, x0
+ 37febc0:      	ldrb	w8, [x20, #0xf98]
+ 37febc4:      	tbnz	w8, #0x0, 0x37febe8 <__start_il2cpp+0x78e9c>
+ 37febc8:      	adrp	x0, 0x7b60000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE+0x1f70>
+ 37febcc:      	ldr	x0, [x0, #0xe70]
+ 37febd0:      	bl	0x3692170 <.text+0x508f90>
+ 37febd4:      	adrp	x0, 0x7b65000
+ 37febd8:      	ldr	x0, [x0, #0x6e0]
+ 37febdc:      	bl	0x3692170 <.text+0x508f90>
+ 37febe0:      	mov	w8, #0x1                // =1
+ 37febe4:      	strb	w8, [x20, #0xf98]
+ 37febe8:      	mov	x20, x19
+ 37febec:      	ldr	x8, [x20, #0x20]!
+ 37febf0:      	strb	wzr, [x20, #0x60]
+ 37febf4:      	cbz	x8, 0x37fec18 <__start_il2cpp+0x78ecc>
+ 37febf8:      	ldr	x8, [x19]
+ 37febfc:      	mov	x0, x19
+ 37fec00:      	ldp	x9, x1, [x8, #0x1b8]
+ 37fec04:      	blr	x9
+ 37fec08:      	mov	x0, x20
+ 37fec0c:      	mov	x1, xzr
+ 37fec10:      	str	xzr, [x19, #0x20]
+ 37fec14:      	bl	0x369211c <.text+0x508f3c>
+ 37fec18:      	mov	x0, x19
+ 37fec1c:      	mov	x1, xzr
+ 37fec20:      	bl	0x727e0d8 <__start_il2cpp+0x3af838c>
+ 37fec24:      	mov	w1, wzr
+ 37fec28:      	mov	x2, xzr
+ 37fec2c:      	bl	0x398def4 <__start_il2cpp+0x2081a8>
+ 37fec30:      	mov	x0, x19
+ 37fec34:      	mov	x1, xzr
+ 37fec38:      	bl	0x727e0d8 <__start_il2cpp+0x3af838c>
+ 37fec3c:      	cbz	x0, 0x37feec0 <__start_il2cpp+0x79174>
+ 37fec40:      	adrp	x8, 0x7b65000
+ 37fec44:      	adrp	x22, 0x7b60000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE+0x1f70>
+ 37fec48:      	mov	x2, xzr
+ 37fec4c:      	ldr	x8, [x8, #0x6e0]
+ 37fec50:      	ldr	x22, [x22, #0xe70]
+ 37fec54:      	ldr	x1, [x8]
+ 37fec58:      	bl	0x7298234 <__start_il2cpp+0x3b124e8>
+ 37fec5c:      	ldr	x8, [x22]
+ 37fec60:      	mov	x20, x0
+ 37fec64:      	ldr	w9, [x8, #0xe4]
+ 37fec68:      	cbnz	w9, 0x37fec74 <__start_il2cpp+0x78f28>
+ 37fec6c:      	mov	x0, x8
+ 37fec70:      	bl	0x36922ec <.text+0x50910c>
+ 37fec74:      	mov	x0, x20
+ 37fec78:      	mov	x1, xzr
+ 37fec7c:      	mov	x2, xzr
+ 37fec80:      	bl	0x728b290 <__start_il2cpp+0x3b05544>
+ 37fec84:      	tbz	w0, #0x0, 0x37fec98 <__start_il2cpp+0x78f4c>
+ 37fec88:      	mov	x0, x20
+ 37fec8c:      	mov	w1, wzr
+ 37fec90:      	mov	x2, xzr
+ 37fec94:      	bl	0x398def4 <__start_il2cpp+0x2081a8>
+ 37fec98:      	ldr	x0, [x22]
+ 37fec9c:      	ldr	x21, [x19, #0x40]
+ 37feca0:      	ldr	w8, [x0, #0xe4]
+ 37feca4:      	cbnz	w8, 0x37fecac <__start_il2cpp+0x78f60>
+ 37feca8:      	bl	0x36922ec <.text+0x50910c>
+ 37fecac:      	mov	x0, x21
+ 37fecb0:      	mov	x1, xzr
+ 37fecb4:      	mov	x2, xzr
+ 37fecb8:      	bl	0x728b290 <__start_il2cpp+0x3b05544>
+ 37fecbc:      	tbz	w0, #0x0, 0x37fecd0 <__start_il2cpp+0x78f84>
+ 37fecc0:      	ldr	x0, [x19, #0x40]
+ 37fecc4:      	cbz	x0, 0x37feec0 <__start_il2cpp+0x79174>
+ 37fecc8:      	mov	x1, xzr
+ 37feccc:      	bl	0x392709c <__start_il2cpp+0x1a1350> // Gamio.Ant.Feedback.TweenFeedback.dmq
+ 37fecd0:      	mov	x0, x19
+ 37fecd4:      	mov	x1, xzr
+ 37fecd8:      	bl	0x727e0d8 <__start_il2cpp+0x3af838c>
+ 37fecdc:      	adrp	x24, 0x802b000
+ 37fece0:      	mov	x21, x0
+ 37fece4:      	ldrb	w8, [x24, #0xcb8]
+ 37fece8:      	cbnz	w8, 0x37fed00 <__start_il2cpp+0x78fb4>
+ 37fecec:      	adrp	x0, 0x7b61000
+ 37fecf0:      	ldr	x0, [x0, #0xd90]
+ 37fecf4:      	bl	0x3692170 <.text+0x508f90>
+ 37fecf8:      	mov	w8, #0x1                // =1
+ 37fecfc:      	strb	w8, [x24, #0xcb8]
+ 37fed00:      	cbz	x21, 0x37feec0 <__start_il2cpp+0x79174>
+ 37fed04:      	adrp	x23, 0x7b61000
+ 37fed08:      	mov	x0, x21
+ 37fed0c:      	mov	x1, xzr
+ 37fed10:      	ldr	x23, [x23, #0xd90]
+ 37fed14:      	ldr	x8, [x23]
+ 37fed18:      	ldr	x8, [x8, #0xb8]
+ 37fed1c:      	ldp	s1, s2, [x8, #0x4]
+ 37fed20:      	ldr	s0, [x8]
+ 37fed24:      	bl	0x7293178 <__start_il2cpp+0x3b0d42c>
+ 37fed28:      	mov	x0, x19
+ 37fed2c:      	mov	x1, xzr
+ 37fed30:      	bl	0x727e0d8 <__start_il2cpp+0x3af838c>
+ 37fed34:      	adrp	x25, 0x802b000
+ 37fed38:      	mov	x21, x0
+ 37fed3c:      	ldrb	w8, [x25, #0xcba]
+ 37fed40:      	cbnz	w8, 0x37fed58 <__start_il2cpp+0x7900c>
+ 37fed44:      	adrp	x0, 0x7b61000
+ 37fed48:      	ldr	x0, [x0, #0xd90]
+ 37fed4c:      	bl	0x3692170 <.text+0x508f90>
+ 37fed50:      	mov	w8, #0x1                // =1
+ 37fed54:      	strb	w8, [x25, #0xcba]
+ 37fed58:      	cbz	x21, 0x37feec0 <__start_il2cpp+0x79174>
+ 37fed5c:      	ldr	x8, [x23]
+ 37fed60:      	mov	x0, x21
+ 37fed64:      	mov	x1, xzr
+ 37fed68:      	ldr	x8, [x8, #0xb8]
+ 37fed6c:      	ldp	s1, s2, [x8, #0x10]
+ 37fed70:      	ldr	s0, [x8, #0xc]
+ 37fed74:      	bl	0x7295204 <__start_il2cpp+0x3b0f4b8>
+ 37fed78:      	mov	x0, x19
+ 37fed7c:      	mov	x1, xzr
+ 37fed80:      	bl	0x727e0d8 <__start_il2cpp+0x3af838c>
+ 37fed84:      	adrp	x26, 0x802b000
+ 37fed88:      	mov	x21, x0
+ 37fed8c:      	ldrb	w8, [x26, #0xcb9]
+ 37fed90:      	cbnz	w8, 0x37feda8 <__start_il2cpp+0x7905c>
+ 37fed94:      	adrp	x0, 0x7b61000
+ 37fed98:      	ldr	x0, [x0, #0xd98]
+ 37fed9c:      	bl	0x3692170 <.text+0x508f90>
+ 37feda0:      	mov	w8, #0x1                // =1
+ 37feda4:      	strb	w8, [x26, #0xcb9]
+ 37feda8:      	cbz	x21, 0x37feec0 <__start_il2cpp+0x79174>
+ 37fedac:      	adrp	x27, 0x7b61000
+ 37fedb0:      	mov	x0, x21
+ 37fedb4:      	mov	x1, xzr
+ 37fedb8:      	ldr	x27, [x27, #0xd98]
+ 37fedbc:      	ldr	x8, [x27]
+ 37fedc0:      	ldr	x8, [x8, #0xb8]
+ 37fedc4:      	ldp	s2, s3, [x8, #0x8]
+ 37fedc8:      	ldp	s0, s1, [x8]
+ 37fedcc:      	bl	0x7294af4 <__start_il2cpp+0x3b0eda8>
+ 37fedd0:      	ldr	x0, [x22]
+ 37fedd4:      	ldr	w8, [x0, #0xe4]
+ 37fedd8:      	cbnz	w8, 0x37fede0 <__start_il2cpp+0x79094>
+ 37feddc:      	bl	0x36922ec <.text+0x50910c>
+ 37fede0:      	mov	x0, x20
+ 37fede4:      	mov	x1, xzr
+ 37fede8:      	mov	x2, xzr
+ 37fedec:      	bl	0x728b290 <__start_il2cpp+0x3b05544>
+ 37fedf0:      	tbz	w0, #0x0, 0x37feea0 <__start_il2cpp+0x79154>
+ 37fedf4:      	ldrb	w8, [x24, #0xcb8]
+ 37fedf8:      	cbnz	w8, 0x37fee10 <__start_il2cpp+0x790c4>
+ 37fedfc:      	adrp	x0, 0x7b61000
+ 37fee00:      	ldr	x0, [x0, #0xd90]
+ 37fee04:      	bl	0x3692170 <.text+0x508f90>
+ 37fee08:      	mov	w8, #0x1                // =1
+ 37fee0c:      	strb	w8, [x24, #0xcb8]
+ 37fee10:      	cbz	x20, 0x37feec0 <__start_il2cpp+0x79174>
+ 37fee14:      	ldr	x8, [x23]
+ 37fee18:      	mov	x0, x20
+ 37fee1c:      	mov	x1, xzr
+ 37fee20:      	ldr	x8, [x8, #0xb8]
+ 37fee24:      	ldp	s1, s2, [x8, #0x4]
+ 37fee28:      	ldr	s0, [x8]
+ 37fee2c:      	bl	0x7293178 <__start_il2cpp+0x3b0d42c>
+ 37fee30:      	ldrb	w8, [x25, #0xcba]
+ 37fee34:      	cbnz	w8, 0x37fee4c <__start_il2cpp+0x79100>
+ 37fee38:      	adrp	x0, 0x7b61000
+ 37fee3c:      	ldr	x0, [x0, #0xd90]
+ 37fee40:      	bl	0x3692170 <.text+0x508f90>
+ 37fee44:      	mov	w8, #0x1                // =1
+ 37fee48:      	strb	w8, [x25, #0xcba]
+ 37fee4c:      	ldr	x8, [x23]
+ 37fee50:      	mov	x0, x20
+ 37fee54:      	mov	x1, xzr
+ 37fee58:      	ldr	x8, [x8, #0xb8]
+ 37fee5c:      	ldp	s0, s1, [x8, #0xc]
+ 37fee60:      	ldr	s2, [x8, #0x14]
+ 37fee64:      	bl	0x7295204 <__start_il2cpp+0x3b0f4b8>
+ 37fee68:      	ldrb	w8, [x26, #0xcb9]
+ 37fee6c:      	cbnz	w8, 0x37fee84 <__start_il2cpp+0x79138>
+ 37fee70:      	adrp	x0, 0x7b61000
+ 37fee74:      	ldr	x0, [x0, #0xd98]
+ 37fee78:      	bl	0x3692170 <.text+0x508f90>
+ 37fee7c:      	mov	w8, #0x1                // =1
+ 37fee80:      	strb	w8, [x26, #0xcb9]
+ 37fee84:      	ldr	x8, [x27]
+ 37fee88:      	mov	x0, x20
+ 37fee8c:      	mov	x1, xzr
+ 37fee90:      	ldr	x8, [x8, #0xb8]
+ 37fee94:      	ldp	s0, s1, [x8]
+ 37fee98:      	ldp	s2, s3, [x8, #0x8]
+ 37fee9c:      	bl	0x7294af4 <__start_il2cpp+0x3b0eda8>
+ 37feea0:      	fmov	v0.4s, #1.00000000
+ 37feea4:      	ldp	x22, x21, [sp, #0x30]
+ 37feea8:      	ldp	x24, x23, [sp, #0x20]
+ 37feeac:      	ldp	x26, x25, [sp, #0x10]
+ 37feeb0:      	str	q0, [x19, #0x60]
+ 37feeb4:      	ldp	x20, x19, [sp, #0x40]
+ 37feeb8:      	ldp	x30, x27, [sp], #0x50
+ 37feebc:      	ret
+ 37feec0:      	bl	0x3692418 <.text+0x509238>
+
+// QueueGridSystem.Visual.FreezeBlockVisual.bjn
+ 37feec4:      	stp	x30, x25, [sp, #-0x40]!
+ 37feec8:      	stp	x24, x23, [sp, #0x10]
+ 37feecc:      	stp	x22, x21, [sp, #0x20]
+ 37feed0:      	stp	x20, x19, [sp, #0x30]
+ 37feed4:      	adrp	x19, 0x802b000
+ 37feed8:      	adrp	x22, 0x7b60000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE+0x1f70>
+ 37feedc:      	mov	x20, x0
+ 37feee0:      	ldrb	w8, [x19, #0xf72]
+ 37feee4:      	ldr	x22, [x22, #0xe70]
+ 37feee8:      	tbnz	w8, #0x0, 0x37fef18 <__start_il2cpp+0x791cc>
+ 37feeec:      	adrp	x0, 0x7b65000
+ 37feef0:      	ldr	x0, [x0, #0x6e8]
+ 37feef4:      	bl	0x3692170 <.text+0x508f90>
+ 37feef8:      	adrp	x0, 0x7b60000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE+0x1f70>
+ 37feefc:      	ldr	x0, [x0, #0xe70]
+ 37fef00:      	bl	0x3692170 <.text+0x508f90>
+ 37fef04:      	adrp	x0, 0x7b65000
+ 37fef08:      	ldr	x0, [x0, #0x6f0]
+ 37fef0c:      	bl	0x3692170 <.text+0x508f90>
+ 37fef10:      	mov	w8, #0x1                // =1
+ 37fef14:      	strb	w8, [x19, #0xf72]
+ 37fef18:      	ldr	x0, [x22]
+ 37fef1c:      	mov	x19, x20
+ 37fef20:      	ldr	x21, [x19, #0x88]!
+ 37fef24:      	ldr	w8, [x0, #0xe4]
+ 37fef28:      	cbnz	w8, 0x37fef30 <__start_il2cpp+0x791e4>
+ 37fef2c:      	bl	0x36922ec <.text+0x50910c>
+ 37fef30:      	mov	x0, x21
+ 37fef34:      	mov	x1, xzr
+ 37fef38:      	mov	x2, xzr
+ 37fef3c:      	bl	0x728b290 <__start_il2cpp+0x3b05544>
+ 37fef40:      	tbnz	w0, #0x0, 0x37feff0 <__start_il2cpp+0x792a4>
+ 37fef44:      	adrp	x8, 0x7b65000
+ 37fef48:      	mov	x0, x20
+ 37fef4c:      	mov	w1, #0x1                // =1
+ 37fef50:      	ldr	x8, [x8, #0x6e8]
+ 37fef54:      	ldr	x2, [x8]
+ 37fef58:      	bl	0x3e52f9c <__start_il2cpp+0x6cd250>
+ 37fef5c:      	cbz	x0, 0x37ff048 <__start_il2cpp+0x792fc>
+ 37fef60:      	ldr	x8, [x0, #0x18]
+ 37fef64:      	mov	x20, x0
+ 37fef68:      	cmp	w8, #0x1
+ 37fef6c:      	b.lt	0x37feff0 <__start_il2cpp+0x792a4>
+ 37fef70:      	adrp	x24, 0x7b65000
+ 37fef74:      	mov	x23, xzr
+ 37fef78:      	and	x8, x8, #0xffffffff
+ 37fef7c:      	ldr	x24, [x24, #0x6f0]
+ 37fef80:      	add	x25, x20, #0x20
+ 37fef84:      	cmp	x23, w8, uxtw
+ 37fef88:      	b.hs	0x37ff044 <__start_il2cpp+0x792f8>
+ 37fef8c:      	ldr	x0, [x22]
+ 37fef90:      	ldr	x21, [x25, x23, lsl #3]
+ 37fef94:      	ldr	w8, [x0, #0xe4]
+ 37fef98:      	cbnz	w8, 0x37fefa0 <__start_il2cpp+0x79254>
+ 37fef9c:      	bl	0x36922ec <.text+0x50910c>
+ 37fefa0:      	mov	x0, x21
+ 37fefa4:      	mov	x1, xzr
+ 37fefa8:      	mov	x2, xzr
+ 37fefac:      	bl	0x728b290 <__start_il2cpp+0x3b05544>
+ 37fefb0:      	tbz	w0, #0x0, 0x37fefe0 <__start_il2cpp+0x79294>
+ 37fefb4:      	ldr	w8, [x20, #0x18]
+ 37fefb8:      	cmp	x23, x8
+ 37fefbc:      	b.hs	0x37ff044 <__start_il2cpp+0x792f8>
+ 37fefc0:      	ldr	x0, [x25, x23, lsl #3]
+ 37fefc4:      	cbz	x0, 0x37ff048 <__start_il2cpp+0x792fc>
+ 37fefc8:      	mov	x1, xzr
+ 37fefcc:      	bl	0x72895f0 <__start_il2cpp+0x3b038a4>
+ 37fefd0:      	ldr	x1, [x24]
+ 37fefd4:      	mov	x2, xzr
+ 37fefd8:      	bl	0x632eba0 <__start_il2cpp+0x2ba8e54>
+ 37fefdc:      	tbnz	w0, #0x0, 0x37ff004 <__start_il2cpp+0x792b8>
+ 37fefe0:      	ldr	w8, [x20, #0x18]
+ 37fefe4:      	add	x23, x23, #0x1
+ 37fefe8:      	cmp	x23, w8, sxtw
+ 37fefec:      	b.lt	0x37fef84 <__start_il2cpp+0x79238>
+ 37feff0:      	ldp	x20, x19, [sp, #0x30]
+ 37feff4:      	ldp	x22, x21, [sp, #0x20]
+ 37feff8:      	ldp	x24, x23, [sp, #0x10]
+ 37feffc:      	ldp	x30, x25, [sp], #0x40
+ 37ff000:      	ret
+ 37ff004:      	ldr	w8, [x20, #0x18]
+ 37ff008:      	cmp	w23, w8
+ 37ff00c:      	b.hs	0x37ff044 <__start_il2cpp+0x792f8>
+ 37ff010:      	add	x8, x20, #0x20
+ 37ff014:      	ldr	x0, [x8, x23, lsl #3]
+ 37ff018:      	cbz	x0, 0x37ff048 <__start_il2cpp+0x792fc>
+ 37ff01c:      	mov	x1, xzr
+ 37ff020:      	bl	0x727e1a8 <__start_il2cpp+0x3af845c>
+ 37ff024:      	mov	x1, x0
+ 37ff028:      	mov	x0, x19
+ 37ff02c:      	str	x1, [x19]
+ 37ff030:      	ldp	x20, x19, [sp, #0x30]
+ 37ff034:      	ldp	x22, x21, [sp, #0x20]
+ 37ff038:      	ldp	x24, x23, [sp, #0x10]
+ 37ff03c:      	ldp	x30, x25, [sp], #0x40
+ 37ff040:      	b	0x369211c <.text+0x508f3c>
+ 37ff044:      	bl	0x3692420 <.text+0x509240>
+ 37ff048:      	bl	0x3692418 <.text+0x509238>
+
+// QueueGridSystem.Visual.FreezeBlockVisual..ctor
+ 37ff04c:      	fmov	v0.4s, #1.00000000
+ 37ff050:      	mov	x1, xzr
+ 37ff054:      	mov	w8, #0x1                // =1
+ 37ff058:      	strb	w8, [x0, #0x70]
+ 37ff05c:      	str	q0, [x0, #0x60]
+ 37ff060:      	b	0x72869e8 <__start_il2cpp+0x3b00c9c>
+
+// QueueGridSystem.Visual.FreezeBlockVisual.bjo
+ 37ff064:      	mov	w1, wzr

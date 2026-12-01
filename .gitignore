@@ -6,8 +6,6 @@
 /[Bb]uild/
 /[Bb]uilds/
 /.vs/
-/Research/Backups/
-/Research/Extracted_Original_Level_Data.zip
 /Tools/**/bin/
 /Tools/**/obj/
 *.csproj.user

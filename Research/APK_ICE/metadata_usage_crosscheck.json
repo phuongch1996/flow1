@@ -1,0 +1,45 @@
+[
+  {
+    "address": "0x7b68c10",
+    "cell": "0x7d2da28",
+    "value": "0x600199ef",
+    "kind": 3,
+    "index": 52471,
+    "method": {
+      "index": 52471,
+      "owner": "QueueGridSystem.Logic.dh",
+      "name": "bpl",
+      "token": "0x6000403",
+      "address": 59211864,
+      "slot": 65535,
+      "returnType": 58715,
+      "params": [
+        {
+          "name": "a",
+          "type": 59822
+        }
+      ]
+    }
+  },
+  {
+    "address": "0x7b65698",
+    "cell": "0x7cebdc8",
+    "value": "0x2001d365",
+    "kind": 1,
+    "index": 59826
+  },
+  {
+    "address": "0x7b68bc0",
+    "cell": "0x7cfa718",
+    "value": "0xc00778a5",
+    "kind": 6,
+    "index": 244818
+  },
+  {
+    "address": "0x7b68910",
+    "cell": "0x7d2b398",
+    "value": "0xc007c987",
+    "kind": 6,
+    "index": 255171
+  }
+]

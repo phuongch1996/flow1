@@ -1,0 +1,75 @@
+﻿
+Research/APK_ICE/libil2cpp.so:	file format elf64-littleaarch64
+
+Disassembly of section il2cpp:
+
+0000000003785d4c <__start_il2cpp>:
+ 381fa4c:      	str	x30, [sp, #-0x20]!
+ 381fa50:      	stp	x20, x19, [sp, #0x10]
+ 381fa54:      	adrp	x20, 0x802c000
+ 381fa58:      	mov	x19, x0
+ 381fa5c:      	ldrb	w8, [x20, #0x4c]
+ 381fa60:      	tbnz	w8, #0x0, 0x381fa84 <__start_il2cpp+0x99d38>
+ 381fa64:      	adrp	x0, 0x7b65000
+ 381fa68:      	ldr	x0, [x0, #0x698]
+ 381fa6c:      	bl	0x3692170 <.text+0x508f90>
+ 381fa70:      	adrp	x0, 0x7b65000
+ 381fa74:      	ldr	x0, [x0, #0x720]
+ 381fa78:      	bl	0x3692170 <.text+0x508f90>
+ 381fa7c:      	mov	w8, #0x1                // =1
+ 381fa80:      	strb	w8, [x20, #0x4c]
+ 381fa84:      	cbz	x19, 0x381fb30 <__start_il2cpp+0x99de4>
+ 381fa88:      	adrp	x8, 0x7b65000
+ 381fa8c:      	ldr	x8, [x8, #0x698]
+ 381fa90:      	ldr	x10, [x8]
+ 381fa94:      	ldr	x8, [x19]
+ 381fa98:      	ldrb	w9, [x8, #0x130]
+ 381fa9c:      	ldrb	w11, [x10, #0x130]
+ 381faa0:      	cmp	w9, w11
+ 381faa4:      	b.lo	0x381fabc <__start_il2cpp+0x99d70>
+ 381faa8:      	ldr	x12, [x8, #0xc8]
+ 381faac:      	add	x11, x12, x11, lsl #3
+ 381fab0:      	ldur	x11, [x11, #-0x8]
+ 381fab4:      	cmp	x11, x10
+ 381fab8:      	b.eq	0x381fb0c <__start_il2cpp+0x99dc0>
+ 381fabc:      	adrp	x10, 0x7b65000
+ 381fac0:      	ldr	x10, [x10, #0x720]
+ 381fac4:      	ldr	x10, [x10]
+ 381fac8:      	ldrb	w11, [x10, #0x130]
+ 381facc:      	cmp	w9, w11
+ 381fad0:      	b.lo	0x381fb30 <__start_il2cpp+0x99de4>
+ 381fad4:      	ldr	x8, [x8, #0xc8]
+ 381fad8:      	add	x8, x8, x11, lsl #3
+ 381fadc:      	ldur	x8, [x8, #-0x8]
+ 381fae0:      	cmp	x8, x10
+ 381fae4:      	b.ne	0x381fb30 <__start_il2cpp+0x99de4>
+ 381fae8:      	ldrb	w8, [x19, #0x50]
+ 381faec:      	cbnz	w8, 0x381fb30 <__start_il2cpp+0x99de4>
+ 381faf0:      	ldr	x8, [x19]
+ 381faf4:      	mov	x0, x19
+ 381faf8:      	mov	w1, #0x1                // =1
+ 381fafc:      	ldp	x20, x19, [sp, #0x10]
+ 381fb00:      	ldp	x3, x2, [x8, #0x1a8]
+ 381fb04:      	ldr	x30, [sp], #0x20
+ 381fb08:      	br	x3
+ 381fb0c:      	ldr	w8, [x19, #0x50]
+ 381fb10:      	cmp	w8, #0x1
+ 381fb14:      	b.lt	0x381fb30 <__start_il2cpp+0x99de4>
+ 381fb18:      	mov	x0, x19
+ 381fb1c:      	mov	x1, xzr
+ 381fb20:      	bl	0x3878074 <__start_il2cpp+0xf2328>
+ 381fb24:      	ldr	w8, [x19, #0x50]
+ 381fb28:      	cmp	w8, #0x0
+ 381fb2c:      	b.gt	0x381fb18 <__start_il2cpp+0x99dcc>
+ 381fb30:      	ldp	x20, x19, [sp, #0x10]
+ 381fb34:      	ldr	x30, [sp], #0x20
+ 381fb38:      	ret
+ 381fb3c:      	mov	x1, xzr
+ 381fb40:      	b	0x65123b8 <__start_il2cpp+0x2d8c66c>
+ 381fb44:      	sub	sp, sp, #0xa0
+ 381fb48:      	str	x30, [sp, #0x70]
+ 381fb4c:      	stp	x22, x21, [sp, #0x80]
+ 381fb50:      	stp	x20, x19, [sp, #0x90]
+ 381fb54:      	adrp	x22, 0x802c000
+ 381fb58:      	adrp	x21, 0x7b66000
+ 381fb5c:      	mov	x19, x1

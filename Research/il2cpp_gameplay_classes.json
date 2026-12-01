@@ -1,0 +1,2065 @@
+[
+  {
+    "namespace": "TraySystem.Visual",
+    "class": "BlockedTrayCellVisual",
+    "methods": [
+      "bfu",
+      "bfv",
+      "bfw",
+      "bfx"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "TraySystem.Visual",
+    "class": "NormalTrayCellVisual",
+    "methods": [
+      "bfu"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "TraySystem.Visual",
+    "class": "TrayCameraFitter",
+    "methods": [
+      "Awake",
+      "OnEnable",
+      "OnDisable",
+      "Update",
+      "bgc",
+      ".ctor",
+      "bfu",
+      "bfv",
+      "bfz",
+      "bga",
+      "bgb"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "TraySystem.Visual",
+    "class": "TrayCellVisualBase",
+    "methods": [
+      "bfu",
+      "bfv",
+      "bfz"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "TraySystem.Visual",
+    "class": "TrayVisualManager",
+    "methods": [
+      "bgh",
+      "bgi",
+      "bgj",
+      "bgk",
+      "OnEnable",
+      "OnDisable",
+      "bgl",
+      "bgm",
+      "bgn",
+      "bgo",
+      "bgp",
+      "bgq",
+      "bgr",
+      "bgs",
+      "bgt",
+      "bgu",
+      "Update",
+      "bgv",
+      "bgw",
+      ".ctor",
+      ".ctor",
+      "bge",
+      ".ctor",
+      "bgf"
+    ],
+    "fields": [
+      "_logic",
+      "_slotsContainer"
+    ]
+  },
+  {
+    "namespace": "TraySystem.Visual",
+    "class": "TrayCellVisualMapping",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "TraySystem.Visual",
+    "class": "TrayVisualSettings",
+    "methods": [
+      "bgy"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "TraySystem.Logic",
+    "class": "cl",
+    "methods": [
+      "bgz",
+      "bha",
+      "bhb",
+      "bhc"
+    ],
+    "fields": [
+      "<jee>k__BackingField",
+      "<jef>k__BackingField"
+    ]
+  },
+  {
+    "namespace": "TraySystem.Logic",
+    "class": "cm",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "TraySystem.Logic",
+    "class": "cn",
+    "methods": [
+      "bhl",
+      "bhm",
+      "bhn"
+    ],
+    "fields": [
+      "<jei>k__BackingField",
+      "<jej>k__BackingField"
+    ]
+  },
+  {
+    "namespace": "TraySystem.Logic",
+    "class": "TrayManager",
+    "methods": [
+      "bhs",
+      "bht",
+      "bhu",
+      "bhv",
+      "bhw",
+      "bhx",
+      "bhy",
+      "bhz",
+      "bia",
+      "bib",
+      "bic",
+      "bid",
+      "bie"
+    ],
+    "fields": [
+      "jel",
+      "jem",
+      "jen",
+      "jeo",
+      "jep"
+    ]
+  },
+  {
+    "namespace": "TraySystem.Data",
+    "class": "TrayCellDefinition",
+    "methods": [
+      "get_CellType"
+    ],
+    "fields": [
+      "slotIndex"
+    ]
+  },
+  {
+    "namespace": "TraySystem.Data",
+    "class": "NormalTrayCellDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "TraySystem.Data",
+    "class": "BlockedTrayCellDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "TraySystem.Data",
+    "class": "TrayCellType",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "TraySystem.Data",
+    "class": "TrayLevelData",
+    "methods": [
+      "OnValidate",
+      "ValidateCells"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "ColorSwapBlockVisual",
+    "methods": [
+      "bjb",
+      "bjc",
+      "bjd"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "FreezeBlockVisual",
+    "methods": [
+      "bjc",
+      "bjd",
+      "bjf"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "GrassDecorationFitter",
+    "methods": [
+      "OnEnable",
+      "OnDisable",
+      "Update",
+      "bjp",
+      "bjq",
+      ".ctor",
+      "bjb",
+      "bjk"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "HiddenBlockVisual",
+    "methods": [
+      "bjb",
+      "bjk",
+      "bjc",
+      "bjd"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "IceMelterBlockVisual",
+    "methods": [
+      "bjd"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "LinkBlockVisual",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "LockBlockVisual",
+    "methods": [
+      "bjc",
+      "bjd",
+      "bjf",
+      "bjb"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "MetaballAnimationHandler",
+    "methods": [
+      "bjx",
+      "bjy"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "NormalBlockVisual",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "PipeBlockVisual",
+    "methods": [
+      "bjd",
+      "bka",
+      "bkb",
+      ".ctor"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "QueueBlockVisualBase",
+    "methods": [
+      "bkd",
+      "bke",
+      "bkf",
+      "bkb",
+      "bkg",
+      "bjb",
+      "OnDestroy",
+      "bjg",
+      "bjh",
+      "bkh",
+      "bjc",
+      "bjd",
+      "bki",
+      "bkj",
+      "bjf",
+      "bkk",
+      "bje",
+      "bkl",
+      "bkm"
+    ],
+    "fields": [
+      "logicBlock",
+      "<jfl>k__BackingField",
+      "sr",
+      "text"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "BlockVisualMapping",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "QueueBlockVisualSettings",
+    "methods": [
+      "bkw"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "QueueGridCameraFitter",
+    "methods": [
+      "Awake",
+      "OnEnable",
+      "OnDisable",
+      "Update",
+      "bkx",
+      ".ctor",
+      "blg",
+      "blh",
+      "bli",
+      "blj",
+      "blk",
+      "Awake"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "QueueGridVisualManager",
+    "methods": [
+      "blg",
+      "blh",
+      "bli",
+      "blj",
+      "blk",
+      "Awake",
+      "bll",
+      "blm",
+      "OnEnable",
+      "OnDisable",
+      "LateUpdate",
+      "bln",
+      "blo",
+      "blp",
+      "blq",
+      "blr",
+      "bls",
+      "blt",
+      "blu",
+      "blv",
+      "blw",
+      "blx",
+      "bly",
+      "blz",
+      "bma",
+      "bmb",
+      "bmc",
+      "bmd",
+      "bme",
+      "bmf",
+      "bmg"
+    ],
+    "fields": [
+      "logicManager",
+      "visualSettings"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "RocketBlockVisual",
+    "methods": [
+      "bjd",
+      "bmi",
+      "bmj",
+      "bkb",
+      ".ctor"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "RowBlockerBlockVisual",
+    "methods": [
+      "bjb",
+      "bjg",
+      "bjk",
+      "bjh",
+      "bmo",
+      "bmp",
+      "bmq",
+      "bmr",
+      "bms"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "ShooterBlockVisual",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "ToggleBlockVisual",
+    "methods": [
+      "bjb",
+      "OnDestroy",
+      "bjd",
+      "bkb",
+      "bje",
+      "bjk",
+      "bkp",
+      "bkq"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Visual",
+    "class": "TrayKeyBlockVisual",
+    "methods": [
+      "bjd",
+      "bjf"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Test",
+    "class": "QueueGridTester",
+    "methods": [
+      "OnEnable",
+      "OnDisable"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "db",
+    "methods": [
+      "bnh",
+      "bni",
+      "bnj",
+      "bnk"
+    ],
+    "fields": [
+      "<jhx>k__BackingField",
+      "<jhy>k__BackingField",
+      "<jhz>k__BackingField",
+      "<jia>k__BackingField",
+      "<jib>k__BackingField"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "dc",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "dd",
+    "methods": [
+      "bnp",
+      "bnt"
+    ],
+    "fields": [
+      "<jib>k__BackingField",
+      "<jic>k__BackingField",
+      "jid",
+      "<jie>k__BackingField",
+      "<jif>k__BackingField"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "de",
+    "methods": [
+      "bnp"
+    ],
+    "fields": [
+      "jid",
+      "<jie>k__BackingField",
+      "<jif>k__BackingField"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "df",
+    "methods": [
+      "boh",
+      "boi",
+      "boj",
+      "bok",
+      "bol",
+      "bom",
+      "bon",
+      "boo",
+      "bop"
+    ],
+    "fields": [
+      "<jie>k__BackingField",
+      "<jif>k__BackingField",
+      "<jig>k__BackingField",
+      "<jih>k__BackingField",
+      "<jii>k__BackingField",
+      "<jij>k__BackingField",
+      "<jik>k__BackingField",
+      "jil",
+      "jim"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "dg",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "dh",
+    "methods": [
+      "bnp",
+      "bpf",
+      "bpg"
+    ],
+    "fields": [
+      "<jin>k__BackingField",
+      "jio",
+      "jip"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "di",
+    "methods": [
+      "bnp",
+      "bpn"
+    ],
+    "fields": [
+      "<jiq>k__BackingField",
+      "jir"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "dj",
+    "methods": [
+      "bnp",
+      "bps"
+    ],
+    "fields": [
+      "<jis>k__BackingField",
+      "jit",
+      "_mainCamera"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "QueueGridInputManager",
+    "methods": [
+      "bpy",
+      "bpz",
+      "bqa",
+      "bqb",
+      "bqc",
+      "bqd",
+      "bqe",
+      "bqf"
+    ],
+    "fields": [
+      "_mainCamera"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "QueueGridManager",
+    "methods": [
+      "bqo",
+      "bqp",
+      "bqq",
+      "bqr",
+      "bqs",
+      "bqt",
+      "bqu",
+      "bqv",
+      "bqw",
+      "bqx",
+      "bqy",
+      "bqz",
+      "bra",
+      "brb",
+      "brc",
+      "brd",
+      "bre"
+    ],
+    "fields": [
+      "jja",
+      "jjb",
+      "jjc"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "dk",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "dl",
+    "methods": [
+      "bnp"
+    ],
+    "fields": [
+      "jjr"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "dm",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Logic",
+    "class": "dn",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "SimpleBlockData",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "QueueBlockDefinition",
+    "methods": [
+      "get_BlockType",
+      "CreateInstance",
+      "Create",
+      ".ctor",
+      "get_BlockType"
+    ],
+    "fields": [
+      "gridPosition"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "NormalQueueBlockDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "FreezeQueueBlockDef",
+    "methods": [
+      "get_BlockType"
+    ],
+    "fields": [
+      "freezeThickness"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "HiddenQueueBlockDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "LockQueueBlockDef",
+    "methods": [
+      "get_BlockType"
+    ],
+    "fields": [
+      "keysRequired"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "ColorSwapQueueBlockDef",
+    "methods": [
+      "get_BlockType"
+    ],
+    "fields": [
+      "groupId"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "RocketQueueBlockDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "PipeQueueBlockDef",
+    "methods": [
+      "get_BlockType"
+    ],
+    "fields": [
+      "pipeBlocks"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "ToggleQueueBlockDef",
+    "methods": [
+      "get_BlockType"
+    ],
+    "fields": [
+      "isDefaultOpen"
+    ]
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "TrayKeyQueueBlockDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "IceMelterQueueBlockDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "RowBlockerQueueBlockDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "ShooterQueueBlockDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "QueueBlockType",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "QueueGridSystem.Data",
+    "class": "QueueGridLevelData",
+    "methods": [
+      ".ctor",
+      "bsm",
+      "bsn"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Levels.Logic.Mechanics",
+    "class": "dp",
+    "methods": [
+      "bsm",
+      "bsn",
+      "bso",
+      "bsp"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Levels.Logic.Mechanics",
+    "class": "dq",
+    "methods": [
+      "bsm"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Levels.Logic.Mechanics",
+    "class": "dr",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Levels.Logic.Mechanics",
+    "class": "KeyLockMechanic",
+    "methods": [
+      "bts",
+      "bsm",
+      "bsn",
+      "bso",
+      "bsu",
+      "btt",
+      "btu",
+      "btv",
+      "btw",
+      "btx",
+      "bty",
+      "btz",
+      "bua",
+      "bub",
+      ".ctor",
+      "buc"
+    ],
+    "fields": [
+      "jlk"
+    ]
+  },
+  {
+    "namespace": "Levels.Logic.Mechanics",
+    "class": "RocketMechanic",
+    "methods": [
+      "bum",
+      "bun",
+      "buo",
+      "bup",
+      "buq",
+      "bur",
+      "bsm",
+      "bsn",
+      "bso",
+      "bsu"
+    ],
+    "fields": [
+      "jmf"
+    ]
+  },
+  {
+    "namespace": "Levels.Logic.Mechanics",
+    "class": "TrayKeyMechanic",
+    "methods": [
+      "bvh",
+      "bsm",
+      "bsn",
+      "bso",
+      "bsu",
+      "bvi",
+      "bvj"
+    ],
+    "fields": [
+      "jmx"
+    ]
+  },
+  {
+    "namespace": "Levels.Logic.InteractionHandlers",
+    "class": "ef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Levels.Logic.InteractionHandlers",
+    "class": "eg",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Levels.Logic.InteractionHandlers",
+    "class": "eh",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "LevelSystem.Logic",
+    "class": "ei",
+    "methods": [
+      ".ctor",
+      "bvq",
+      "bvr",
+      "bvs",
+      "bvt",
+      "bvu",
+      "bvv",
+      "bvw",
+      "bvx",
+      "bvy",
+      "bvz",
+      "bwa"
+    ],
+    "fields": [
+      "jmz",
+      "jna",
+      "jnb"
+    ]
+  },
+  {
+    "namespace": "LevelSystem.Logic",
+    "class": "ej",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "LevelSystem.Logic",
+    "class": "ek",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "LevelSystem.Logic",
+    "class": "LevelDatabaseType",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "LevelSystem.Logic",
+    "class": "el",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "LevelSystem.Logic",
+    "class": "em",
+    "methods": [
+      ".ctor",
+      "bwj",
+      "bwk",
+      "bwg",
+      "bwh",
+      "bwi"
+    ],
+    "fields": [
+      "jnl",
+      "jnm"
+    ]
+  },
+  {
+    "namespace": "LevelSystem.Logic",
+    "class": "en",
+    "methods": [
+      "bwo",
+      "bwp",
+      "bwl",
+      "bwm"
+    ],
+    "fields": [
+      "jnr",
+      "jns"
+    ]
+  },
+  {
+    "namespace": "LevelSystem.Logic",
+    "class": "LevelManager",
+    "methods": [
+      "bxe",
+      "bxf",
+      "Awake",
+      "bxg",
+      "bxh",
+      "bxi",
+      "bxj",
+      "bxk",
+      "bxl",
+      "bxm",
+      "bxn",
+      "bxo",
+      "bxp",
+      "bxq",
+      "bxr",
+      "bxs",
+      "bxt",
+      "bxu",
+      "bxv",
+      "bxw",
+      "bxx",
+      "bxy",
+      "bxz",
+      "bya",
+      "byb",
+      "byc",
+      "byd",
+      "bye",
+      "byf",
+      "byg",
+      "byh",
+      "byi",
+      "byj",
+      "byk",
+      "Start",
+      "OnEnable",
+      "OnDisable",
+      "Update"
+    ],
+    "fields": [
+      "<joh>k__BackingField",
+      "joi",
+      "_topGridManager",
+      "_topGridVisualManager",
+      "_queueGridManager",
+      "_queueGridVisualManager",
+      "_queueGridInputManager",
+      "_trayManager",
+      "_trayVisualManager",
+      "_bugManager",
+      "joj",
+      "jok",
+      "jol",
+      "jom",
+      "jon"
+    ]
+  },
+  {
+    "namespace": "LevelSystem.Data",
+    "class": "DifficultyTuningRange",
+    "methods": [
+      "Contains",
+      "GetFailLimit",
+      ".ctor",
+      "get_IsEmpty",
+      "GetRange"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "LevelSystem.Data",
+    "class": "DifficultyTuningConfig",
+    "methods": [
+      "get_IsEmpty"
+    ],
+    "fields": [
+      "ranges"
+    ]
+  },
+  {
+    "namespace": "LevelSystem.Data",
+    "class": "DifficultyTuningParser",
+    "methods": [
+      "Parse",
+      "ToCompactJson",
+      ".cctor"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "LevelSystem.Data",
+    "class": "LevelDifficulty",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "LevelSystem.Data",
+    "class": "LevelData",
+    "methods": [
+      "get_TrayCapacity",
+      ".ctor",
+      "bza",
+      "bzb"
+    ],
+    "fields": [
+      "difficulty"
+    ]
+  },
+  {
+    "namespace": "LevelSystem.Data",
+    "class": "LevelDatabase",
+    "methods": [
+      "bza",
+      "bzb",
+      "bzc",
+      "bzd"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "LevelSystem.Data",
+    "class": "fa",
+    "methods": [
+      "bze",
+      "bzf",
+      "bzg"
+    ],
+    "fields": [
+      "jpg"
+    ]
+  },
+  {
+    "namespace": "LevelSystem.Data",
+    "class": "TutorialType",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "LevelSystem.Data",
+    "class": "TutorialRewardType",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "LevelSystem.Data",
+    "class": "TutorialStep",
+    "methods": [
+      ".ctor",
+      ".ctor",
+      "bzk",
+      "Update",
+      "bzl",
+      "bzm",
+      "bzn",
+      "bzo",
+      "bzp"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "LevelSystem.Data",
+    "class": "TutorialData",
+    "methods": [
+      ".ctor",
+      "bzk"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "BeePatrolController",
+    "methods": [
+      "bzk",
+      "Update",
+      "bzl",
+      "bzm",
+      "bzn",
+      "bzo",
+      "bzp",
+      ".ctor",
+      ".ctor",
+      ".ctor",
+      "bzj",
+      "bzq",
+      "bzr",
+      "bzs",
+      "bzt",
+      "bzu",
+      "bzv",
+      "bzw",
+      "bzx",
+      "OnDestroy",
+      "bzy",
+      "bzz"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "BigBlockView",
+    "methods": [
+      "bzq",
+      "bzr",
+      "bzs",
+      "bzt",
+      "bzu",
+      "bzv",
+      "bzw",
+      "bzx",
+      "OnDestroy",
+      "bzy",
+      "bzz",
+      "caa",
+      "cab",
+      "cac",
+      ".ctor",
+      "bzq",
+      "cad",
+      "cae",
+      "caf",
+      "bzt",
+      ".ctor",
+      "cai",
+      "caj",
+      ".ctor",
+      ".ctor",
+      "cag",
+      ".ctor",
+      "cah"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "BigHiddenBlockView",
+    "methods": [
+      "bzq",
+      "cad",
+      "cae",
+      "caf",
+      "bzt"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "OverlayVisualMapping",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "BlockVisualMapping",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "BlockGridVisualSettings",
+    "methods": [
+      "cai",
+      "caj"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "BlockOverlayView",
+    "methods": [
+      "cak",
+      "cal",
+      "cam",
+      "can",
+      "cao",
+      "cap"
+    ],
+    "fields": [
+      "_countText"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "BlockView",
+    "methods": [
+      "cas",
+      "cat",
+      "cau",
+      "cav",
+      "bzq",
+      "cad",
+      "caw",
+      "cab",
+      "cax",
+      "cay",
+      "caz"
+    ],
+    "fields": [
+      "_renderer",
+      "feedback"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "BugMagnetOverlayView",
+    "methods": [
+      "cal",
+      "cam",
+      "cba",
+      "cap",
+      "cbb",
+      "caq",
+      "OnDestroy",
+      ".ctor",
+      "cbc"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "CaveBlockView",
+    "methods": [
+      "bzq",
+      "cbh",
+      "cbi"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "ColorSlotObstacleOverlayView",
+    "methods": [
+      "cal",
+      "cam",
+      "cap",
+      "cbn",
+      "cbo",
+      "cbp",
+      "cbq"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "CookieOverlayView",
+    "methods": [
+      "can",
+      "cap",
+      "caq",
+      "cbw",
+      "OnDestroy",
+      "cbx",
+      "cby",
+      ".ctor",
+      "ccc",
+      "ccd",
+      "cce",
+      "ccf",
+      "ccg",
+      "cch",
+      "cci",
+      "ccj",
+      "cck"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "fk",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "FrozenBlockView",
+    "methods": [
+      "bzq",
+      "ccu",
+      ".ctor"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "GridCameraFitter",
+    "methods": [
+      "Awake",
+      "OnEnable",
+      "OnDisable",
+      "Update",
+      "ccv",
+      ".ctor",
+      "ccx",
+      "ccy",
+      "ccz",
+      "Awake",
+      "OnEnable",
+      "OnDisable",
+      "cda"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "GridVisualManager",
+    "methods": [
+      "ccx",
+      "ccy",
+      "ccz",
+      "Awake",
+      "OnEnable",
+      "OnDisable",
+      "cda",
+      "cdb",
+      "cdc",
+      "cdd",
+      "cde",
+      "cdf",
+      "cdg",
+      "cdh",
+      "cdi",
+      "cdj"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "HiddenBlockView",
+    "methods": [
+      "cad",
+      "cdu",
+      "cdv",
+      "bzt"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "KeyBlockView",
+    "methods": [
+      "cad",
+      "cdx"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "ObstacleOverlayView",
+    "methods": [
+      "can",
+      "cap",
+      "caq",
+      "cdy",
+      "OnDestroy",
+      "cdz",
+      "cea",
+      ".ctor",
+      "cap",
+      "cam",
+      "caq",
+      ".ctor",
+      "ceb",
+      "cad",
+      "bzq",
+      ".ctor",
+      "Start",
+      "cec"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "ShooterObstacleOverlayView",
+    "methods": [
+      "cap",
+      "cam",
+      "caq",
+      ".ctor",
+      "ceb",
+      "cad",
+      "bzq",
+      ".ctor"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Visual",
+    "class": "WallBlockView",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Test",
+    "class": "Grid3DTester",
+    "methods": [
+      "Start",
+      "cec"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "fn",
+    "methods": [
+      "cee",
+      "cef",
+      "ceg",
+      "ceh"
+    ],
+    "fields": [
+      "<jub>k__BackingField",
+      "<juc>k__BackingField",
+      "<jud>k__BackingField",
+      "<jue>k__BackingField",
+      "<juf>k__BackingField"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "fo",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "fp",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "fq",
+    "methods": [
+      "cel"
+    ],
+    "fields": [
+      "<juf>k__BackingField",
+      "<jug>k__BackingField"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "fr",
+    "methods": [
+      "cel"
+    ],
+    "fields": [
+      "<jug>k__BackingField",
+      "<juh>k__BackingField",
+      "<jui>k__BackingField"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "fs",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "ft",
+    "methods": [
+      "cel",
+      "ces",
+      "cet"
+    ],
+    "fields": [
+      "<juh>k__BackingField",
+      "<jui>k__BackingField",
+      "<juj>k__BackingField",
+      "<juk>k__BackingField"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "fu",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "fv",
+    "methods": [
+      "cfe",
+      "cff",
+      "cfg",
+      "cfh",
+      "cfi"
+    ],
+    "fields": [
+      "<juk>k__BackingField",
+      "<jul>k__BackingField",
+      "jum",
+      "jun"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "fw",
+    "methods": [
+      "cfs",
+      "cft"
+    ],
+    "fields": [
+      "<jup>k__BackingField",
+      "<juq>k__BackingField",
+      "<jur>k__BackingField"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "fx",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "fy",
+    "methods": [
+      "cfx",
+      "cfy"
+    ],
+    "fields": [
+      "<jur>k__BackingField",
+      "<jus>k__BackingField",
+      "<jut>k__BackingField"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "fz",
+    "methods": [
+      "cgb",
+      "cgc"
+    ],
+    "fields": [
+      "<jut>k__BackingField",
+      "<juu>k__BackingField",
+      "<juv>k__BackingField",
+      "<juw>k__BackingField"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "ga",
+    "methods": [
+      "cgg",
+      "cgh"
+    ],
+    "fields": [
+      "<juv>k__BackingField",
+      "<juw>k__BackingField",
+      "<jux>k__BackingField"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "gb",
+    "methods": [
+      "cgm",
+      "cgn",
+      "cgo",
+      "cgp"
+    ],
+    "fields": [
+      "<jux>k__BackingField",
+      "<juy>k__BackingField",
+      "<juz>k__BackingField",
+      "<jva>k__BackingField",
+      "<jvb>k__BackingField",
+      "<jvc>k__BackingField",
+      "jvd"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "gc",
+    "methods": [
+      "cel",
+      "cgy"
+    ],
+    "fields": [
+      "<jvb>k__BackingField",
+      "<jvc>k__BackingField",
+      "jvd"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Logic",
+    "class": "Grid3DManager",
+    "methods": [
+      "chd",
+      "che",
+      "chf",
+      "chg",
+      "chh",
+      "chi",
+      "chj",
+      "chk",
+      "chl",
+      "chm",
+      "chn",
+      "cho",
+      "chp",
+      "chq",
+      "chr",
+      "chs",
+      "cht",
+      "chu"
+    ],
+    "fields": [
+      "jvd",
+      "jve",
+      "jvf",
+      "jvg",
+      "jvh"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "BlockOverlayDefinition",
+    "methods": [
+      "get_OverlayType"
+    ],
+    "fields": [
+      "coveredPositions"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "ColorSlotObstacleOverlayDefinition",
+    "methods": [
+      "get_OverlayType"
+    ],
+    "fields": [
+      "slotColorIds"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "CookieOverlayDefinition",
+    "methods": [
+      "get_OverlayType"
+    ],
+    "fields": [
+      "requiredBlocksToRelease"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "KeyOverlayDefinition",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "ObstacleOverlayDefinition",
+    "methods": [
+      "get_OverlayType"
+    ],
+    "fields": [
+      "requiredHits"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "ShooterObstacleOverlayDefinition",
+    "methods": [
+      "get_OverlayType"
+    ],
+    "fields": [
+      "requiredHits"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "BugMagnetOverlayDefinition",
+    "methods": [
+      "get_OverlayType",
+      "CreateInstance"
+    ],
+    "fields": [
+      "requiredUnitCount"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "BlockOverlayType",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "GridLevelData",
+    "methods": [
+      ".ctor",
+      "get_BlockType",
+      "get_Size",
+      "get_RequiredUnits",
+      "CreateInstance"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "TopGridBlockType",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "CaveColorEntry",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "CaveTopBlockDef",
+    "methods": [
+      "get_BlockType"
+    ],
+    "fields": [
+      "colorEntries",
+      "position",
+      "colorId"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "TopGridBlockDefinition",
+    "methods": [
+      "get_Size",
+      "Contains",
+      "get_BlockType"
+    ],
+    "fields": [
+      "position",
+      "colorId",
+      "isWalkable"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "NormalTopBlockDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "HiddenTopBlockDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "KeyTopBlockDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "BigTopBlockDef",
+    "methods": [
+      "get_BlockType",
+      "get_Size",
+      "NormalizeShape"
+    ],
+    "fields": [
+      "size",
+      "cells",
+      "health"
+    ]
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "BigHiddenTopBlockDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "FrozenTopBlockDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Data",
+    "class": "WallTopBlockDef",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Grid3DSystem.Core",
+    "class": "gd`1",
+    "methods": [
+      ".ctor",
+      "ciu",
+      "civ"
+    ],
+    "fields": [
+      "jvv"
+    ]
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.UI",
+    "class": "PendingRewardFxPlayer",
+    "methods": [
+      "dse",
+      "dsf",
+      "dsg",
+      "dsh",
+      "dsi",
+      "Awake",
+      "Start",
+      "dsj"
+    ],
+    "fields": [
+      "_particlePrefab"
+    ]
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.UI",
+    "class": "BoosterButtonView",
+    "methods": [
+      "dsq",
+      "dsr",
+      "dss"
+    ],
+    "fields": [
+      "_boosterType",
+      "_button"
+    ]
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.UI",
+    "class": "BoosterHudManager",
+    "methods": [
+      "Start",
+      "dsz",
+      "OnApplicationFocus",
+      "Update",
+      "dta",
+      "dtb",
+      "dtc",
+      "dtd",
+      "dte",
+      "dtf",
+      "OnDestroy",
+      ".ctor",
+      ".cctor"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.Logic",
+    "class": "GameplayCameraManager",
+    "methods": [
+      "Awake",
+      "dth",
+      "dti",
+      "dtj",
+      ".ctor",
+      ".ctor",
+      "dtg",
+      "MoveNext"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.Logic",
+    "class": "GameplayFlowCoordinator",
+    "methods": [
+      "dtk",
+      "Start",
+      "OnEnable",
+      "OnDisable",
+      "dtl",
+      "dtm",
+      "dtn",
+      "dto",
+      "dtp",
+      "dtq",
+      "dtr",
+      "dts",
+      "dtt",
+      "dtu",
+      "dtv",
+      "dtw"
+    ],
+    "fields": [
+      "evt_GameLose"
+    ]
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.Logic",
+    "class": "GameState",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.Logic",
+    "class": "GameplayManager",
+    "methods": [
+      "dub",
+      "duc",
+      "dud",
+      "due",
+      "duf",
+      "OnEnable",
+      "OnDisable",
+      "dug",
+      "duh",
+      "dui",
+      "duj",
+      "Update",
+      "duk",
+      "dul"
+    ],
+    "fields": [
+      "_levelManager",
+      "evt_GameStart"
+    ]
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.Boosters",
+    "class": "kb",
+    "methods": [
+      ".ctor",
+      "dur",
+      "dus"
+    ],
+    "fields": [
+      "lal"
+    ]
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.Boosters",
+    "class": "kc",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.Boosters",
+    "class": "kd",
+    "methods": [
+      ".ctor",
+      "duv",
+      "duw"
+    ],
+    "fields": [
+      "lao"
+    ]
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.Boosters",
+    "class": "ke",
+    "methods": [
+      "duy"
+    ],
+    "fields": []
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.Boosters",
+    "class": "kf",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.Boosters",
+    "class": "kh",
+    "methods": [
+      ".ctor",
+      "duv",
+      "duw"
+    ],
+    "fields": [
+      "law"
+    ]
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.Boosters",
+    "class": "kn",
+    "methods": [],
+    "fields": []
+  },
+  {
+    "namespace": "Gamio.Ant.Gameplay.Boosters",
+    "class": "GameplayInstaller",
+    "methods": [
+      "InstallBindings",
+      ".ctor",
+      "dvs",
+      "Start",
+      "dvt",
+      ".ctor"
+    ],
+    "fields": []
+  }
+]

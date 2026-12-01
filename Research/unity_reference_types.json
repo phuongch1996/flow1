@@ -1,0 +1,4068 @@
+[
+  {
+    "class": "PipeQueueBlockDef",
+    "namespace": "QueueGridSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "PipeQueueBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1057",
+        "name": "gridPosition"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorID"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "unitCount"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkGroupId"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkOrder"
+      },
+      {
+        "level": 1,
+        "type": "SimpleBlockData",
+        "name": "pipeBlocks"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "SimpleBlockData",
+        "name": "@106"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "type"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "colorID"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "unitCount"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "groupId"
+      }
+    ]
+  },
+  {
+    "class": "NormalQueueBlockDef",
+    "namespace": "QueueGridSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "NormalQueueBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1057",
+        "name": "gridPosition"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorID"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "unitCount"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkGroupId"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkOrder"
+      }
+    ]
+  },
+  {
+    "class": "NormalTopBlockDef",
+    "namespace": "Grid3DSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "NormalTopBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1070",
+        "name": "position"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorId"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "isWalkable"
+      }
+    ]
+  },
+  {
+    "class": "KeyTopBlockDef",
+    "namespace": "Grid3DSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "KeyTopBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1070",
+        "name": "position"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorId"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "isWalkable"
+      }
+    ]
+  },
+  {
+    "class": "NormalTrayCellDef",
+    "namespace": "TraySystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "NormalTrayCellDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "slotIndex"
+      }
+    ]
+  },
+  {
+    "class": "CookieOverlayDefinition",
+    "namespace": "Grid3DSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "CookieOverlayDefinition",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@981",
+        "name": "coveredPositions"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@1070",
+        "name": "@106"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "requiredBlocksToRelease"
+      }
+    ]
+  },
+  {
+    "class": "FreezeQueueBlockDef",
+    "namespace": "QueueGridSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "FreezeQueueBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1057",
+        "name": "gridPosition"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorID"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "unitCount"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkGroupId"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkOrder"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "freezeThickness"
+      }
+    ]
+  },
+  {
+    "class": "BlockedTrayCellDef",
+    "namespace": "TraySystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "BlockedTrayCellDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "slotIndex"
+      }
+    ]
+  },
+  {
+    "class": "ColorSwapQueueBlockDef",
+    "namespace": "QueueGridSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "ColorSwapQueueBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1057",
+        "name": "gridPosition"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorID"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "unitCount"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkGroupId"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkOrder"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "groupId"
+      }
+    ]
+  },
+  {
+    "class": "LockQueueBlockDef",
+    "namespace": "QueueGridSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "LockQueueBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1057",
+        "name": "gridPosition"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorID"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "unitCount"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkGroupId"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkOrder"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "keysRequired"
+      }
+    ]
+  },
+  {
+    "class": "CaveTopBlockDef",
+    "namespace": "Grid3DSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "CaveTopBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1070",
+        "name": "position"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorId"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "isWalkable"
+      },
+      {
+        "level": 1,
+        "type": "CaveColorEntry",
+        "name": "colorEntries"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "CaveColorEntry",
+        "name": "@106"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "colorId"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "count"
+      }
+    ]
+  },
+  {
+    "class": "HiddenTopBlockDef",
+    "namespace": "Grid3DSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "HiddenTopBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1070",
+        "name": "position"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorId"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "isWalkable"
+      }
+    ]
+  },
+  {
+    "class": "IceMelterQueueBlockDef",
+    "namespace": "QueueGridSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "IceMelterQueueBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1057",
+        "name": "gridPosition"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorID"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "unitCount"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkGroupId"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkOrder"
+      }
+    ]
+  },
+  {
+    "class": "RocketQueueBlockDef",
+    "namespace": "QueueGridSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "RocketQueueBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1057",
+        "name": "gridPosition"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorID"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "unitCount"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkGroupId"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkOrder"
+      }
+    ]
+  },
+  {
+    "class": "HiddenQueueBlockDef",
+    "namespace": "QueueGridSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "HiddenQueueBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1057",
+        "name": "gridPosition"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorID"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "unitCount"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkGroupId"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkOrder"
+      }
+    ]
+  },
+  {
+    "class": "RowBlockerQueueBlockDef",
+    "namespace": "QueueGridSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "RowBlockerQueueBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1057",
+        "name": "gridPosition"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorID"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "unitCount"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkGroupId"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkOrder"
+      }
+    ]
+  },
+  {
+    "class": "ObstacleOverlayDefinition",
+    "namespace": "Grid3DSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "ObstacleOverlayDefinition",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@981",
+        "name": "coveredPositions"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@1070",
+        "name": "@106"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "requiredHits"
+      }
+    ]
+  },
+  {
+    "class": "ColorSlotObstacleOverlayDefinition",
+    "namespace": "Grid3DSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "ColorSlotObstacleOverlayDefinition",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@981",
+        "name": "coveredPositions"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@1070",
+        "name": "@106"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@981",
+        "name": "slotColorIds"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@106"
+      }
+    ]
+  },
+  {
+    "class": "BigTopBlockDef",
+    "namespace": "Grid3DSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "BigTopBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1070",
+        "name": "position"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorId"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "isWalkable"
+      },
+      {
+        "level": 1,
+        "type": "@1057",
+        "name": "@795"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@981",
+        "name": "cells"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@1057",
+        "name": "@106"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "health"
+      }
+    ]
+  },
+  {
+    "class": "TrayKeyQueueBlockDef",
+    "namespace": "QueueGridSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "TrayKeyQueueBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1057",
+        "name": "gridPosition"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorID"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "unitCount"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkGroupId"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkOrder"
+      }
+    ]
+  },
+  {
+    "class": "WallTopBlockDef",
+    "namespace": "Grid3DSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "WallTopBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1070",
+        "name": "position"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorId"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "isWalkable"
+      }
+    ]
+  },
+  {
+    "class": "FrozenTopBlockDef",
+    "namespace": "Grid3DSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "FrozenTopBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1070",
+        "name": "position"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorId"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "isWalkable"
+      }
+    ]
+  },
+  {
+    "class": "TextMeshProFontSize",
+    "namespace": "UnityExtensions.Tween",
+    "fields": [
+      {
+        "level": 0,
+        "type": "TextMeshProFontSize",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "enabled"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_minNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_maxNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdBeforeStart"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdAfterEnd"
+      },
+      {
+        "level": 1,
+        "type": "CustomizableInterpolator",
+        "name": "_interpolator"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "type"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "strength"
+      },
+      {
+        "level": 2,
+        "type": "@19",
+        "name": "customCurve"
+      },
+      {
+        "level": 3,
+        "type": "@981",
+        "name": "@299"
+      },
+      {
+        "level": 4,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 5,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 5,
+        "type": "Keyframe",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "time"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "value"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inSlope"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outSlope"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "weightedMode"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inWeight"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outWeight"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PreInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PostInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_RotationOrder"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_foldout"
+      },
+      {
+        "level": 1,
+        "type": "@840",
+        "name": "_comment"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "from"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "to"
+      },
+      {
+        "level": 1,
+        "type": "PPtr<$TMP_Text>",
+        "name": "target"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "m_FileID"
+      },
+      {
+        "level": 2,
+        "type": "@814",
+        "name": "m_PathID"
+      }
+    ]
+  },
+  {
+    "class": "TweenSound",
+    "namespace": "Gamio.Ant.Feedback",
+    "fields": [
+      {
+        "level": 0,
+        "type": "TweenSound",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "enabled"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_minNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_maxNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdBeforeStart"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdAfterEnd"
+      },
+      {
+        "level": 1,
+        "type": "CustomizableInterpolator",
+        "name": "_interpolator"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "type"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "strength"
+      },
+      {
+        "level": 2,
+        "type": "@19",
+        "name": "customCurve"
+      },
+      {
+        "level": 3,
+        "type": "@981",
+        "name": "@299"
+      },
+      {
+        "level": 4,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 5,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 5,
+        "type": "Keyframe",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "time"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "value"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inSlope"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outSlope"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "weightedMode"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inWeight"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outWeight"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PreInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PostInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_RotationOrder"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_foldout"
+      },
+      {
+        "level": 1,
+        "type": "@840",
+        "name": "_comment"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 1,
+        "type": "PPtr<$AudioClip>",
+        "name": "onForwardArrived"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "m_FileID"
+      },
+      {
+        "level": 2,
+        "type": "@814",
+        "name": "m_PathID"
+      },
+      {
+        "level": 1,
+        "type": "PPtr<$AudioClip>",
+        "name": "onBackArrived"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "m_FileID"
+      },
+      {
+        "level": 2,
+        "type": "@814",
+        "name": "m_PathID"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "soundType"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "volume"
+      }
+    ]
+  },
+  {
+    "class": "TweenTransformScale",
+    "namespace": "UnityExtensions.Tween",
+    "fields": [
+      {
+        "level": 0,
+        "type": "TweenTransformScale",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "enabled"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_minNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_maxNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdBeforeStart"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdAfterEnd"
+      },
+      {
+        "level": 1,
+        "type": "CustomizableInterpolator",
+        "name": "_interpolator"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "type"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "strength"
+      },
+      {
+        "level": 2,
+        "type": "@19",
+        "name": "customCurve"
+      },
+      {
+        "level": 3,
+        "type": "@981",
+        "name": "@299"
+      },
+      {
+        "level": 4,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 5,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 5,
+        "type": "Keyframe",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "time"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "value"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inSlope"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outSlope"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "weightedMode"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inWeight"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outWeight"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PreInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PostInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_RotationOrder"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_foldout"
+      },
+      {
+        "level": 1,
+        "type": "@840",
+        "name": "_comment"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 1,
+        "type": "@997",
+        "name": "from"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@997",
+        "name": "to"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "PPtr<$Transform>",
+        "name": "target"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "m_FileID"
+      },
+      {
+        "level": 2,
+        "type": "@814",
+        "name": "m_PathID"
+      },
+      {
+        "level": 1,
+        "type": "bool3",
+        "name": "toggle"
+      },
+      {
+        "level": 2,
+        "type": "@928",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@928",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@928",
+        "name": "z"
+      }
+    ]
+  },
+  {
+    "class": "TweenLocalizedMaterialStyle",
+    "namespace": "Gamio.Ant.Feedback",
+    "fields": [
+      {
+        "level": 0,
+        "type": "TweenLocalizedMaterialStyle",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "enabled"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_minNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_maxNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdBeforeStart"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdAfterEnd"
+      },
+      {
+        "level": 1,
+        "type": "CustomizableInterpolator",
+        "name": "_interpolator"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "type"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "strength"
+      },
+      {
+        "level": 2,
+        "type": "@19",
+        "name": "customCurve"
+      },
+      {
+        "level": 3,
+        "type": "@981",
+        "name": "@299"
+      },
+      {
+        "level": 4,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 5,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 5,
+        "type": "Keyframe",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "time"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "value"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inSlope"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outSlope"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "weightedMode"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inWeight"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outWeight"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PreInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PostInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_RotationOrder"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_foldout"
+      },
+      {
+        "level": 1,
+        "type": "@840",
+        "name": "_comment"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 1,
+        "type": "PPtr<$LocalizedText>",
+        "name": "target"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "m_FileID"
+      },
+      {
+        "level": 2,
+        "type": "@814",
+        "name": "m_PathID"
+      },
+      {
+        "level": 1,
+        "type": "@840",
+        "name": "materialType"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@81",
+        "name": "@106"
+      }
+    ]
+  },
+  {
+    "class": "TweenHaptic",
+    "namespace": "Gamio.Ant.Feedback",
+    "fields": [
+      {
+        "level": 0,
+        "type": "TweenHaptic",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "enabled"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_minNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_maxNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdBeforeStart"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdAfterEnd"
+      },
+      {
+        "level": 1,
+        "type": "CustomizableInterpolator",
+        "name": "_interpolator"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "type"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "strength"
+      },
+      {
+        "level": 2,
+        "type": "@19",
+        "name": "customCurve"
+      },
+      {
+        "level": 3,
+        "type": "@981",
+        "name": "@299"
+      },
+      {
+        "level": 4,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 5,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 5,
+        "type": "Keyframe",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "time"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "value"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inSlope"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outSlope"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "weightedMode"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inWeight"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outWeight"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PreInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PostInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_RotationOrder"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_foldout"
+      },
+      {
+        "level": 1,
+        "type": "@840",
+        "name": "_comment"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "onForwardArrived"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "onBackArrived"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "cooldown"
+      }
+    ]
+  },
+  {
+    "class": "TweenUnityEvent",
+    "namespace": "UnityExtensions.Tween",
+    "fields": [
+      {
+        "level": 0,
+        "type": "TweenUnityEvent",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "enabled"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_minNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_maxNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdBeforeStart"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdAfterEnd"
+      },
+      {
+        "level": 1,
+        "type": "CustomizableInterpolator",
+        "name": "_interpolator"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "type"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "strength"
+      },
+      {
+        "level": 2,
+        "type": "@19",
+        "name": "customCurve"
+      },
+      {
+        "level": 3,
+        "type": "@981",
+        "name": "@299"
+      },
+      {
+        "level": 4,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 5,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 5,
+        "type": "Keyframe",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "time"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "value"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inSlope"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outSlope"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "weightedMode"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inWeight"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outWeight"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PreInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PostInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_RotationOrder"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_foldout"
+      },
+      {
+        "level": 1,
+        "type": "@840",
+        "name": "_comment"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 1,
+        "type": "UnityEvent",
+        "name": "onForwardArrived"
+      },
+      {
+        "level": 2,
+        "type": "PersistentCallGroup",
+        "name": "m_PersistentCalls"
+      },
+      {
+        "level": 3,
+        "type": "PersistentCall",
+        "name": "m_Calls"
+      },
+      {
+        "level": 4,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 5,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 5,
+        "type": "PersistentCall",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "PPtr<$Object>",
+        "name": "m_Target"
+      },
+      {
+        "level": 7,
+        "type": "@222",
+        "name": "m_FileID"
+      },
+      {
+        "level": 7,
+        "type": "@814",
+        "name": "m_PathID"
+      },
+      {
+        "level": 6,
+        "type": "@840",
+        "name": "m_TargetAssemblyTypeName"
+      },
+      {
+        "level": 7,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 8,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 8,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@840",
+        "name": "m_MethodName"
+      },
+      {
+        "level": 7,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 8,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 8,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "m_Mode"
+      },
+      {
+        "level": 6,
+        "type": "ArgumentCache",
+        "name": "m_Arguments"
+      },
+      {
+        "level": 7,
+        "type": "PPtr<$Object>",
+        "name": "m_ObjectArgument"
+      },
+      {
+        "level": 8,
+        "type": "@222",
+        "name": "m_FileID"
+      },
+      {
+        "level": 8,
+        "type": "@814",
+        "name": "m_PathID"
+      },
+      {
+        "level": 7,
+        "type": "@840",
+        "name": "m_ObjectArgumentAssemblyTypeName"
+      },
+      {
+        "level": 8,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 9,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 9,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 7,
+        "type": "@222",
+        "name": "m_IntArgument"
+      },
+      {
+        "level": 7,
+        "type": "@161",
+        "name": "m_FloatArgument"
+      },
+      {
+        "level": 7,
+        "type": "@840",
+        "name": "m_StringArgument"
+      },
+      {
+        "level": 8,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 9,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 9,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 7,
+        "type": "@928",
+        "name": "m_BoolArgument"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "m_CallState"
+      },
+      {
+        "level": 1,
+        "type": "UnityEvent",
+        "name": "onBackArrived"
+      },
+      {
+        "level": 2,
+        "type": "PersistentCallGroup",
+        "name": "m_PersistentCalls"
+      },
+      {
+        "level": 3,
+        "type": "PersistentCall",
+        "name": "m_Calls"
+      },
+      {
+        "level": 4,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 5,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 5,
+        "type": "PersistentCall",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "PPtr<$Object>",
+        "name": "m_Target"
+      },
+      {
+        "level": 7,
+        "type": "@222",
+        "name": "m_FileID"
+      },
+      {
+        "level": 7,
+        "type": "@814",
+        "name": "m_PathID"
+      },
+      {
+        "level": 6,
+        "type": "@840",
+        "name": "m_TargetAssemblyTypeName"
+      },
+      {
+        "level": 7,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 8,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 8,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@840",
+        "name": "m_MethodName"
+      },
+      {
+        "level": 7,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 8,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 8,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "m_Mode"
+      },
+      {
+        "level": 6,
+        "type": "ArgumentCache",
+        "name": "m_Arguments"
+      },
+      {
+        "level": 7,
+        "type": "PPtr<$Object>",
+        "name": "m_ObjectArgument"
+      },
+      {
+        "level": 8,
+        "type": "@222",
+        "name": "m_FileID"
+      },
+      {
+        "level": 8,
+        "type": "@814",
+        "name": "m_PathID"
+      },
+      {
+        "level": 7,
+        "type": "@840",
+        "name": "m_ObjectArgumentAssemblyTypeName"
+      },
+      {
+        "level": 8,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 9,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 9,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 7,
+        "type": "@222",
+        "name": "m_IntArgument"
+      },
+      {
+        "level": 7,
+        "type": "@161",
+        "name": "m_FloatArgument"
+      },
+      {
+        "level": 7,
+        "type": "@840",
+        "name": "m_StringArgument"
+      },
+      {
+        "level": 8,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 9,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 9,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 7,
+        "type": "@928",
+        "name": "m_BoolArgument"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "m_CallState"
+      }
+    ]
+  },
+  {
+    "class": "TweenGraphicColor",
+    "namespace": "UnityExtensions.Tween",
+    "fields": [
+      {
+        "level": 0,
+        "type": "TweenGraphicColor",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "enabled"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_minNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_maxNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdBeforeStart"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdAfterEnd"
+      },
+      {
+        "level": 1,
+        "type": "CustomizableInterpolator",
+        "name": "_interpolator"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "type"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "strength"
+      },
+      {
+        "level": 2,
+        "type": "@19",
+        "name": "customCurve"
+      },
+      {
+        "level": 3,
+        "type": "@981",
+        "name": "@299"
+      },
+      {
+        "level": 4,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 5,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 5,
+        "type": "Keyframe",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "time"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "value"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inSlope"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outSlope"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "weightedMode"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inWeight"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outWeight"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PreInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PostInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_RotationOrder"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_foldout"
+      },
+      {
+        "level": 1,
+        "type": "@840",
+        "name": "_comment"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 1,
+        "type": "@86",
+        "name": "from"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "r"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "g"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "b"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "a"
+      },
+      {
+        "level": 1,
+        "type": "@86",
+        "name": "to"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "r"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "g"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "b"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "a"
+      },
+      {
+        "level": 1,
+        "type": "PPtr<$Graphic>",
+        "name": "target"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "m_FileID"
+      },
+      {
+        "level": 2,
+        "type": "@814",
+        "name": "m_PathID"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "useGradient"
+      },
+      {
+        "level": 1,
+        "type": "@1042",
+        "name": "gradient"
+      },
+      {
+        "level": 2,
+        "type": "@86",
+        "name": "key0"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "r"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "g"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "b"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "a"
+      },
+      {
+        "level": 2,
+        "type": "@86",
+        "name": "key1"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "r"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "g"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "b"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "a"
+      },
+      {
+        "level": 2,
+        "type": "@86",
+        "name": "key2"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "r"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "g"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "b"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "a"
+      },
+      {
+        "level": 2,
+        "type": "@86",
+        "name": "key3"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "r"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "g"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "b"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "a"
+      },
+      {
+        "level": 2,
+        "type": "@86",
+        "name": "key4"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "r"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "g"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "b"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "a"
+      },
+      {
+        "level": 2,
+        "type": "@86",
+        "name": "key5"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "r"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "g"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "b"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "a"
+      },
+      {
+        "level": 2,
+        "type": "@86",
+        "name": "key6"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "r"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "g"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "b"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "a"
+      },
+      {
+        "level": 2,
+        "type": "@86",
+        "name": "key7"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "r"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "g"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "b"
+      },
+      {
+        "level": 3,
+        "type": "@161",
+        "name": "a"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "ctime0"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "ctime1"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "ctime2"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "ctime3"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "ctime4"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "ctime5"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "ctime6"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "ctime7"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "atime0"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "atime1"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "atime2"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "atime3"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "atime4"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "atime5"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "atime6"
+      },
+      {
+        "level": 2,
+        "type": "@907",
+        "name": "atime7"
+      },
+      {
+        "level": 2,
+        "type": "@928",
+        "name": "m_Mode"
+      },
+      {
+        "level": 2,
+        "type": "@821",
+        "name": "m_ColorSpace"
+      },
+      {
+        "level": 2,
+        "type": "@928",
+        "name": "m_NumColorKeys"
+      },
+      {
+        "level": 2,
+        "type": "@928",
+        "name": "m_NumAlphaKeys"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "toggleRGB"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "toggleAlpha"
+      }
+    ]
+  },
+  {
+    "class": "BigHiddenTopBlockDef",
+    "namespace": "Grid3DSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "BigHiddenTopBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1070",
+        "name": "position"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorId"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "isWalkable"
+      },
+      {
+        "level": 1,
+        "type": "@1057",
+        "name": "@795"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@981",
+        "name": "cells"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@1057",
+        "name": "@106"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "health"
+      }
+    ]
+  },
+  {
+    "class": "ToggleQueueBlockDef",
+    "namespace": "QueueGridSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "ToggleQueueBlockDef",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@1057",
+        "name": "gridPosition"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorID"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "unitCount"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkGroupId"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "linkOrder"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "isDefaultOpen"
+      }
+    ]
+  },
+  {
+    "class": "TweenTransformPosition",
+    "namespace": "UnityExtensions.Tween",
+    "fields": [
+      {
+        "level": 0,
+        "type": "TweenTransformPosition",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "enabled"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_minNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_maxNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdBeforeStart"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdAfterEnd"
+      },
+      {
+        "level": 1,
+        "type": "CustomizableInterpolator",
+        "name": "_interpolator"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "type"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "strength"
+      },
+      {
+        "level": 2,
+        "type": "@19",
+        "name": "customCurve"
+      },
+      {
+        "level": 3,
+        "type": "@981",
+        "name": "@299"
+      },
+      {
+        "level": 4,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 5,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 5,
+        "type": "Keyframe",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "time"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "value"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inSlope"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outSlope"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "weightedMode"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inWeight"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outWeight"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PreInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PostInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_RotationOrder"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_foldout"
+      },
+      {
+        "level": 1,
+        "type": "@840",
+        "name": "_comment"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 1,
+        "type": "@997",
+        "name": "from"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@997",
+        "name": "to"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "PPtr<$Transform>",
+        "name": "target"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "m_FileID"
+      },
+      {
+        "level": 2,
+        "type": "@814",
+        "name": "m_PathID"
+      },
+      {
+        "level": 1,
+        "type": "bool3",
+        "name": "toggle"
+      },
+      {
+        "level": 2,
+        "type": "@928",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@928",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@928",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "space"
+      }
+    ]
+  },
+  {
+    "class": "BugMagnetOverlayDefinition",
+    "namespace": "Grid3DSystem.Data",
+    "fields": [
+      {
+        "level": 0,
+        "type": "BugMagnetOverlayDefinition",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@981",
+        "name": "coveredPositions"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@1070",
+        "name": "@106"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "x"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "y"
+      },
+      {
+        "level": 4,
+        "type": "@222",
+        "name": "z"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "requiredUnitCount"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "colorId"
+      }
+    ]
+  },
+  {
+    "class": "TweenParticleSystemPlaying",
+    "namespace": "UnityExtensions.Tween",
+    "fields": [
+      {
+        "level": 0,
+        "type": "TweenParticleSystemPlaying",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "enabled"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_minNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_maxNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdBeforeStart"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdAfterEnd"
+      },
+      {
+        "level": 1,
+        "type": "CustomizableInterpolator",
+        "name": "_interpolator"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "type"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "strength"
+      },
+      {
+        "level": 2,
+        "type": "@19",
+        "name": "customCurve"
+      },
+      {
+        "level": 3,
+        "type": "@981",
+        "name": "@299"
+      },
+      {
+        "level": 4,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 5,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 5,
+        "type": "Keyframe",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "time"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "value"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inSlope"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outSlope"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "weightedMode"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inWeight"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outWeight"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PreInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PostInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_RotationOrder"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_foldout"
+      },
+      {
+        "level": 1,
+        "type": "@840",
+        "name": "_comment"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "from"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "to"
+      },
+      {
+        "level": 1,
+        "type": "PPtr<$ParticleSystem>",
+        "name": "target"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "m_FileID"
+      },
+      {
+        "level": 2,
+        "type": "@814",
+        "name": "m_PathID"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "withChildren"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "criticalValue"
+      }
+    ]
+  },
+  {
+    "class": "TweenCanvasGroupAlpha",
+    "namespace": "UnityExtensions.Tween",
+    "fields": [
+      {
+        "level": 0,
+        "type": "TweenCanvasGroupAlpha",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "enabled"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_minNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_maxNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdBeforeStart"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdAfterEnd"
+      },
+      {
+        "level": 1,
+        "type": "CustomizableInterpolator",
+        "name": "_interpolator"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "type"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "strength"
+      },
+      {
+        "level": 2,
+        "type": "@19",
+        "name": "customCurve"
+      },
+      {
+        "level": 3,
+        "type": "@981",
+        "name": "@299"
+      },
+      {
+        "level": 4,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 5,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 5,
+        "type": "Keyframe",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "time"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "value"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inSlope"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outSlope"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "weightedMode"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inWeight"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outWeight"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PreInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PostInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_RotationOrder"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_foldout"
+      },
+      {
+        "level": 1,
+        "type": "@840",
+        "name": "_comment"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "from"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "to"
+      },
+      {
+        "level": 1,
+        "type": "PPtr<$CanvasGroup>",
+        "name": "target"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "m_FileID"
+      },
+      {
+        "level": 2,
+        "type": "@814",
+        "name": "m_PathID"
+      }
+    ]
+  },
+  {
+    "class": "TweenTransformRotation",
+    "namespace": "UnityExtensions.Tween",
+    "fields": [
+      {
+        "level": 0,
+        "type": "TweenTransformRotation",
+        "name": "@55"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "enabled"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_minNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@161",
+        "name": "_maxNormalizedTime"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdBeforeStart"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_holdAfterEnd"
+      },
+      {
+        "level": 1,
+        "type": "CustomizableInterpolator",
+        "name": "_interpolator"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "type"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "strength"
+      },
+      {
+        "level": 2,
+        "type": "@19",
+        "name": "customCurve"
+      },
+      {
+        "level": 3,
+        "type": "@981",
+        "name": "@299"
+      },
+      {
+        "level": 4,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 5,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 5,
+        "type": "Keyframe",
+        "name": "@106"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "time"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "value"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inSlope"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outSlope"
+      },
+      {
+        "level": 6,
+        "type": "@222",
+        "name": "weightedMode"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "inWeight"
+      },
+      {
+        "level": 6,
+        "type": "@161",
+        "name": "outWeight"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PreInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_PostInfinity"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "m_RotationOrder"
+      },
+      {
+        "level": 1,
+        "type": "@928",
+        "name": "_foldout"
+      },
+      {
+        "level": 1,
+        "type": "@840",
+        "name": "_comment"
+      },
+      {
+        "level": 2,
+        "type": "@49",
+        "name": "@49"
+      },
+      {
+        "level": 3,
+        "type": "@222",
+        "name": "@795"
+      },
+      {
+        "level": 3,
+        "type": "@81",
+        "name": "@106"
+      },
+      {
+        "level": 1,
+        "type": "@741",
+        "name": "from"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "z"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "w"
+      },
+      {
+        "level": 1,
+        "type": "@741",
+        "name": "to"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "x"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "y"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "z"
+      },
+      {
+        "level": 2,
+        "type": "@161",
+        "name": "w"
+      },
+      {
+        "level": 1,
+        "type": "PPtr<$Transform>",
+        "name": "target"
+      },
+      {
+        "level": 2,
+        "type": "@222",
+        "name": "m_FileID"
+      },
+      {
+        "level": 2,
+        "type": "@814",
+        "name": "m_PathID"
+      },
+      {
+        "level": 1,
+        "type": "@222",
+        "name": "space"
+      }
+    ]
+  }
+]

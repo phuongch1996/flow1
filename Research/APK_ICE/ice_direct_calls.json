@@ -1,0 +1,74 @@
+[
+  {
+    "callsite": "0x37fe554",
+    "target": "QueueGridSystem.Logic.dh.bph",
+    "ownerCandidate": "QueueGridSystem.Visual.FreezeBlockVisual.bjg",
+    "offset": 224
+  },
+  {
+    "callsite": "0x37fe740",
+    "target": "QueueGridSystem.Logic.dh.bpi",
+    "ownerCandidate": "QueueGridSystem.Visual.FreezeBlockVisual.bjh",
+    "offset": 224
+  },
+  {
+    "callsite": "0x3805bfc",
+    "target": "QueueGridSystem.Logic.dh.bpj",
+    "ownerCandidate": "QueueGridSystem.Visual.QueueGridVisualManager.blq",
+    "offset": 1440
+  },
+  {
+    "callsite": "0x3806d14",
+    "target": "QueueGridSystem.Logic.dh.bpj",
+    "ownerCandidate": "QueueGridSystem.Visual.QueueGridVisualManager.blr",
+    "offset": 1248
+  },
+  {
+    "callsite": "0x38071dc",
+    "target": "QueueGridSystem.Logic.dh.bpk",
+    "ownerCandidate": "QueueGridSystem.Visual.QueueGridVisualManager.blv",
+    "offset": 456
+  },
+  {
+    "callsite": "0x381fb20",
+    "target": "QueueGridSystem.Logic.dh.bpm",
+    "ownerCandidate": "Gamio.Ant.Gameplay.Boosters.kh.dvi",
+    "offset": 212
+  },
+  {
+    "callsite": "0x3871f74",
+    "target": "QueueGridSystem.Logic.QueueGridManager.bra",
+    "ownerCandidate": "QueueGridSystem.Visual.RowBlockerBlockVisual.bjg",
+    "offset": 576
+  },
+  {
+    "callsite": "0x387697c",
+    "target": "QueueGridSystem.Logic.QueueGridManager.brm",
+    "ownerCandidate": "QueueGridSystem.Test.QueueGridTester.bng",
+    "offset": 620
+  },
+  {
+    "callsite": "0x3876bac",
+    "target": "QueueGridSystem.Logic.QueueGridManager.brz",
+    "ownerCandidate": "QueueGridSystem.Logic.QueueGridManager.brm",
+    "offset": 160
+  },
+  {
+    "callsite": "0x3879fc0",
+    "target": "QueueGridSystem.Logic.QueueGridManager.brz",
+    "ownerCandidate": "QueueGridSystem.Logic.QueueGridManager.brp",
+    "offset": 116
+  },
+  {
+    "callsite": "0x387a1e0",
+    "target": "QueueGridSystem.Logic.QueueGridManager.brz",
+    "ownerCandidate": "QueueGridSystem.Logic.QueueGridManager.brr",
+    "offset": 116
+  },
+  {
+    "callsite": "0x387a400",
+    "target": "QueueGridSystem.Logic.QueueGridManager.brz",
+    "ownerCandidate": "QueueGridSystem.Logic.QueueGridManager.brt",
+    "offset": 116
+  }
+]
