@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <UnityEditorData Condition="'$(UnityEditorData)' == ''">E:/unity/6000.3.15f1/Editor/Data</UnityEditorData>
+    <DefineConstants Condition="'$(CheckEditor)' == 'true'">$(DefineConstants);UNITY_EDITOR</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="IceQueueChecks.cs" />
+    <Compile Include="../../Assets/Scripts/Runtime/*.cs" Link="Runtime/%(Filename)%(Extension)" />
+    <Reference Include="$(UnityEditorData)/Managed/UnityEngine/*.dll" />
+    <Reference Include="../../Library/ScriptAssemblies/UnityEngine.UI.dll" />
+    <Compile Include="../../Assets/Scripts/Editor/*.cs" Link="Editor/%(Filename)%(Extension)" Condition="'$(CheckEditor)' == 'true'" />
+    <Reference Include="$(UnityEditorData)/Managed/UnityEditor*.dll" Exclude="$(UnityEditorData)/Managed/UnityEditor.dll" Condition="'$(CheckEditor)' == 'true'" />
+  </ItemGroup>
+</Project>
