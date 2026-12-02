@@ -82,7 +82,7 @@ Số màu đếm theo các màu xuất hiện trên ô chơi, kể cả màu vi�
 | 74 | Red darter | Côn trùng | 32A | 1027 | 1027 | 12 | 11 |
 | 75 | Red grapes | Hoa quả | 32B | 1027 | 1025 | 12 | 11 |
 | 76 | Aurora basin | Phong cảnh | 32C | 1027 | 1033 | 12 | 11 |
-| 77 | Butterflyfish | Động vật | 33A | 655 | 651 | 7 | 6 |
+| 77 | Robot | Động vật | 33A | 655 | 651 | 7 | 6 |
 | 78 | Rhinoceros beetle | Côn trùng | 33B | 655 | 655 | 7 | 6 |
 | 79 | Plum | Hoa quả | 33C | 655 | 656 | 7 | 7 |
 | 80 | Olive turtle | Động vật | 34A | 678 | 677 | 11 | 10 |
