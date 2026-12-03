@@ -354,6 +354,7 @@ namespace FLow
         public void SelectQueueColumn(int column)
         {
             if (!playing || loading || completed || speedAdPending || queue == null || board == null || ui.IsUfoAnimating || IsChoosingSweetPick) return;
+            if (ui.IsQueueColumnMoving(column)) return;
             var piece = queue.Peek(column);
             if (piece == null) return;
 
@@ -399,6 +400,7 @@ namespace FLow
             // A reserved slime cannot eat before it has a visible slot and starts its jump.
             piece.NextBiteAt = float.PositiveInfinity;
             tray.Add(piece);
+            ui.HoldQueueColumn(column);
             message = piece.Kind == "HiddenQueueBlockDef" ? "Mystery slime selected."
                 : "Slime C" + piece.ColorId + " selected: " + piece.UnitsLeft + " points.";
             if (tray.Count > TrayCapacity) message = "Slime queued for the next free slot.";
@@ -637,6 +639,8 @@ namespace FLow
         private void UFO(bool rewarded)
         {
             if (!playing || loading || completed || speedAdPending || queue == null || ui.IsUfoAnimating || IsChoosingSweetPick) return;
+            for (int column = 0; column < queue.Columns; column++)
+                if (ui.IsQueueColumnMoving(column)) return;
             bool canSwap = false;
             for (int column = 0; column < queue.Columns; column++)
                 canSwap |= queue.CanSwapFront(column);

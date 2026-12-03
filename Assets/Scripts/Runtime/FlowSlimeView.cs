@@ -12,6 +12,8 @@ namespace FLow
         private readonly RectTransform leftEye;
         private readonly RectTransform rightEye;
         private readonly Image skin;
+        private readonly Image leftHand;
+        private readonly Image rightHand;
         private readonly Image crest;
         private readonly Image leftOrnament;
         private readonly Image rightOrnament;
@@ -52,6 +54,9 @@ namespace FLow
             Part(body, "Right blush", circle, new Color(1, .52f, .64f, .6f), .71f, .26f, .90f, .35f);
             Mouth = Part(body, "Mouth", circle, new Color(.23f, .07f, .16f), .42f, .24f, .58f, .33f).rectTransform;
             Part(Mouth, "Pink tongue", circle, new Color(1, .47f, .61f), .15f, .04f, .85f, .40f);
+            leftHand = Part(Root, "Left hand", circle, Color.white, .42f, .44f, .58f, .58f);
+            rightHand = Part(Root, "Right hand", circle, Color.white, .42f, .44f, .58f, .58f);
+            SetCarryPose(null);
             if (showCount)
             {
                 var badge = Part(Root, "Counter badge", circle, new Color(.06f, .12f, .20f, .94f), .04f, -.05f, .96f, .28f);
@@ -75,6 +80,7 @@ namespace FLow
         public void SetColor(Color colour)
         {
             skin.color = colour;
+            leftHand.color = rightHand.color = Color.Lerp(colour, Color.black, .16f);
             Color.RGBToHSV(colour, out float hue, out float saturation, out float value);
             int nextVariant;
             if (saturation < .18f) nextVariant = 8;
@@ -144,6 +150,15 @@ namespace FLow
             image.rectTransform.anchorMin = new Vector2(left, bottom);
             image.rectTransform.anchorMax = new Vector2(right, top);
             image.rectTransform.localRotation = Quaternion.Euler(0f, 0f, angle);
+        }
+
+        internal void SetCarryPose(Vector2? cargoPosition, float cargoWidth = 0f)
+        {
+            var size = Root.rect.size;
+            var center = cargoPosition ?? Vector2.down * (size.y * .08f);
+            float reach = cargoPosition.HasValue ? cargoWidth * .5f : size.x * .36f;
+            leftHand.rectTransform.anchoredPosition = center + Vector2.left * reach;
+            rightHand.rectTransform.anchoredPosition = center + Vector2.right * reach;
         }
 
         public void SetCount(int colorId, int units, bool rocket = false)

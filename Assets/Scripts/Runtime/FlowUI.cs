@@ -13,6 +13,7 @@ namespace FLow
         private readonly FlowGame game;
         private readonly Font font;
         private readonly Sprite rounded;
+        private readonly Sprite roundButton;
         private readonly RectTransform root;
         private readonly RectTransform contentArea;
         private Rect previousViewport;
@@ -50,6 +51,7 @@ namespace FLow
         private readonly RectTransform queueContainer;
         private readonly RectTransform trayContainer;
         private readonly RawImage boardImage;
+        private readonly RectTransform boardGrid;
         private readonly AspectRatioFitter boardFrame;
         private readonly RectTransform keyMarkers;
         private readonly RectTransform cookieMarkers;
@@ -58,6 +60,7 @@ namespace FLow
         private readonly List<(Text Label, BigBoardBlock Block)> bigCounters = new List<(Text, BigBoardBlock)>();
         private readonly RectTransform outcomeOverlay;
         private readonly Text outcomeTitle;
+        private readonly Image outcomeCoin;
         private readonly Text outcomeDescription;
         private readonly Text outcomeAction;
         private readonly List<Image> queueImages = new List<Image>();
@@ -86,6 +89,7 @@ namespace FLow
         private const float CaveHopDuration = .22f;
         private float animationTime;
         private const float CourierLaunchDuration = .17f;
+        private const float PickupLiftDuration = .16f;
         private const float HatchOpeningDuration = .045f;
         private const float HatchClosingDuration = .07f;
         private const float UfoDuration = .90f;
@@ -111,6 +115,7 @@ namespace FLow
             public float HatchUntil;
             public float HatchOpenAmount;
             public Vector2 From;
+            public Vector2 ArrivalTarget;
             public Vector2 Target;
             public float Arrival = 1;
             public float Exit;
@@ -146,6 +151,8 @@ namespace FLow
             get
             {
                 if (IsUfoAnimating || deliveries.Count > 0) return true;
+                foreach (float elapsed in queueRises.Values)
+                    if (elapsed >= 0f) return true;
                 foreach (var slime in slimes.Values)
                     if (slime.Arrival < FlowGame.SlimeArrivalDuration ||
                         slime.Shift < TrayShiftDuration || slime.Piece.UnitsLeft <= 0) return true;
@@ -155,19 +162,18 @@ namespace FLow
 
         private Texture2D boardTexture;
         private FlowBoard board;
-        private const int TilePixels = 6;
+        private const int TilePixels = 24;
+        private const int TileFrontHeight = 9;
+        private const int TileShadowDepth = 4;
         private const float AdBannerHeightFraction = .11f;
-        private static readonly string[] HiddenTileMark = { "0110", "1001", "0010", "0000", "0010" };
-        private static readonly string[] KeyTileMark = { "0110", "1001", "0110", "0010", "0011" };
-        private readonly Color background = FromHex("F3BE91");
-        private readonly Color panel = FromHex("FFF5ED");
-        private readonly Color card = FromHex("E5D6CE");
-        private readonly Color titleColor = FromHex("30283A");
-        private readonly Color secondary = FromHex("594557");
-        private readonly Color accent = FromHex("653C89");
+        private readonly Color background = FromHex("F2BB7A");
+        private readonly Color panel = FromHex("FFF2D8");
+        private readonly Color card = FromHex("F3DFC2");
+        private readonly Color titleColor = FromHex("38243A");
+        private readonly Color secondary = FromHex("684557");
+        private readonly Color accent = FromHex("206D78");
         private Color[] displayPalette;
-        private readonly Color boardSurface = FromHex("E9D9CE");
-        private readonly Color tileShadow = FromHex("674437");
+        private readonly Color boardSurface = FromHex("F1E5D4");
 
         public bool IsPaused => pauseOverlay.gameObject.activeSelf ||
             (speedMenu != null && speedMenu.parent.gameObject.activeSelf);
@@ -177,6 +183,7 @@ namespace FLow
             game = owner;
             font = GetFont();
             rounded = BuildRoundedSprite();
+            roundButton = BuildRoundedSprite(31);
             var canvasGO = new GameObject("FLow UI - generated at runtime", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvas = canvasGO.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -208,9 +215,10 @@ namespace FLow
             Stretch(home);
             homeCanvas = home.gameObject.AddComponent<CanvasGroup>();
             homeGold = AddGoldCounter(home);
-            var homeTitle = AddText(home, "Game Title", "FLOW", 94, FontStyle.Bold, accent, TextAnchor.MiddleCenter);
-            Place(homeTitle.rectTransform, .1f, .79f, .9f, .93f);
-            var stage = AddImageBox(home, "Slime Stage", .11f, .49f, .89f, .775f, panel);
+            var homeTitle = AddPlaque(home, "FLOW", .18f, .807f, .82f, .924f, FromHex("157B86"), 70);
+            homeTitle.color = FromHex("FFF0C5");
+            var stage = AddToyPanel(home, "Slime Stage", .12f, .479f, .88f, .778f, FromHex("D8F3E1"), FromHex("2D8A86"));
+            AddImageBox(stage, "Slime platform", .09f, .11f, .91f, .29f, FromHex("8CC9A8"));
             var mint = new FlowSlimeView(stage, font, "Mint slime", false);
             Place(mint.Root, .09f, .13f, .61f, .92f);
             mint.SetColor(FromHex("37CA87"));
@@ -224,7 +232,7 @@ namespace FLow
             play.resizeTextMaxSize = 34;
             Place(play.rectTransform, .32f, 0f, .82f, 1f);
             AddIcon(play.transform.parent, "play", .17f, .22f, .34f, .78f).color = play.color;
-            var picker = AddImageBox(home, "Level Picker", .085f, .105f, .915f, .253f, panel);
+            var picker = AddToyPanel(home, "Level Picker", .085f, .112f, .915f, .25f, panel, FromHex("B97653"));
             AddIconButton(picker, "Previous level", "left", .045f, .55f, .275f, .93f, () => BrowseLevel(-1));
             AddIconButton(picker, "Next level", "right", .30f, .55f, .53f, .93f, () => BrowseLevel(1));
             AddButton(picker, "+100,000 GOLD", .56f, .55f, .955f, .93f, () =>
@@ -253,27 +261,29 @@ namespace FLow
 
             boardSlot = NewRect("Pixel art area", gameScreen);
             Place(boardSlot, .035f, CaveTop, .965f, .889f);
-            var boardPanel = AddImageBox(boardSlot, "Pixel Art Board", 0f, 0f, 1f, 1f, panel);
+            var boardPanel = AddImageBox(boardSlot, "Pixel Art Board", 0f, 0f, 1f, 1f, FromHex("FFF7E7"));
             var frameShadow = boardPanel.gameObject.AddComponent<Shadow>();
             frameShadow.effectColor = new Color(.40f, .25f, .13f, .40f);
             frameShadow.effectDistance = new Vector2(0f, -BoardShadowDepth);
-            boardFrame = boardPanel.gameObject.AddComponent<AspectRatioFitter>();
+            AddImageBox(boardPanel, "Board surface", .031f, .031f, .969f, .969f, boardSurface);
+            var pictureSlot = NewRect("Artwork bounds", boardPanel);
+            Place(pictureSlot, .031f, .031f, .969f, .969f);
+            var pictureFrame = NewRect("Artwork aspect", pictureSlot);
+            boardFrame = pictureFrame.gameObject.AddComponent<AspectRatioFitter>();
             boardFrame.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             boardImage = new GameObject("Generated Pixel Art", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
-            boardImage.transform.SetParent(boardPanel, false);
-            var pictureShadow = boardImage.gameObject.AddComponent<Shadow>();
-            pictureShadow.effectColor = new Color(.47f, .31f, .19f, .30f);
-            pictureShadow.effectDistance = new Vector2(1f, -2f);
+            boardImage.transform.SetParent(pictureFrame, false);
             boardImage.color = Color.white;
             boardImage.raycastTarget = false;
-            cookieMarkers = NewRect("Cookie counters", boardImage.transform);
+            boardGrid = NewRect("Board grid", boardImage.transform);
+            cookieMarkers = NewRect("Cookie counters", boardGrid);
             Stretch(cookieMarkers);
-            keyMarkers = NewRect("Key markers", boardImage.transform);
+            keyMarkers = NewRect("Key markers", boardGrid);
             Stretch(keyMarkers);
 
 
-            var queuePanel = NewRect("Queue", gameScreen);
-            Place(queuePanel, .035f, .084f, .965f, .306f);
+            var queuePanel = AddToyPanel(gameScreen, "Queue", .035f, .084f, .965f, .306f,
+                FromHex("F4D4A8"), FromHex("BD8055"));
             queueContainer = NewRect("Queue Columns", queuePanel);
             Place(queueContainer, .035f, .055f, .965f, .95f);
 
@@ -292,6 +302,8 @@ namespace FLow
 
             var boosts = NewRect("Booster row", gameScreen);
             Place(boosts, .035f, .006f, .965f, .072f);
+            AddImageBox(boosts, "Booster shelf", 0f, -.02f, 1f, .64f, FromHex("716395"));
+            AddImageBox(boosts, "Shelf edge", .015f, .57f, .985f, .66f, FromHex("A79AC5"));
             AddBoosterButton(boosts, "More Slot", .018f, .318f, game.MoreSlot, FromHex("68DDEE"), "slot", FlowGame.BoosterKind.Slot, FlowGame.MoreSlotPrice);
             AddBoosterButton(boosts, "Sweet Pick", .35f, .655f, game.SweetPick, FromHex("FF9EB7"), "candy", FlowGame.BoosterKind.SweetPick, FlowGame.SweetPickPrice);
             AddBoosterButton(boosts, "UFO", .685f, .982f, game.UFO, FromHex("B8A3F4"), "ufo", FlowGame.BoosterKind.Ufo, FlowGame.UfoPrice);
@@ -307,13 +319,17 @@ namespace FLow
 
             outcomeOverlay = NewRect("Level Outcome Overlay", gameScreen);
             Stretch(outcomeOverlay);
-            var dim = AddImage(outcomeOverlay, "Dim", new Color(.20f, .11f, .21f, .74f));
+            var dim = AddImage(outcomeOverlay, "Dim", new Color(.16f, .09f, .17f, .66f));
             dim.raycastTarget = true;
             Stretch(dim.rectTransform);
-            var outcomePanel = AddImageBox(outcomeOverlay, "Outcome Panel", .13f, .35f, .87f, .66f, panel);
-            outcomeTitle = AddText(outcomePanel, "Outcome Title", "", 38, FontStyle.Bold, accent, TextAnchor.MiddleCenter);
-            Place(outcomeTitle.rectTransform, .06f, .65f, .94f, .9f);
-            outcomeDescription = AddText(outcomePanel, "Outcome Description", "", 19, FontStyle.Normal, titleColor, TextAnchor.MiddleCenter);
+            var outcomePanel = AddToyPanel(outcomeOverlay, "Outcome Panel", .12f, .32f, .88f, .68f,
+                FromHex("DDF3EC"), FromHex("307A84"));
+            outcomeTitle = AddPlaque(outcomePanel, "", .075f, .76f, .925f, 1.06f, FromHex("A24460"), 39);
+            outcomeCoin = AddIcon(outcomePanel, "coin", .35f, .48f, .65f, .74f);
+            outcomeCoin.color = FromHex("D89320");
+            outcomeDescription = AddText(outcomePanel, "Outcome Description", "", 21, FontStyle.Bold, titleColor, TextAnchor.MiddleCenter);
+            outcomeDescription.resizeTextForBestFit = true;
+            outcomeDescription.resizeTextMinSize = 14;
             Place(outcomeDescription.rectTransform, .065f, .3f, .935f, .68f);
             AddButton(outcomePanel, "HOME", .07f, .06f, .42f, .27f, game.ReturnHome);
             outcomeAction = AddButton(outcomePanel, "", .45f, .06f, .93f, .27f, () =>
@@ -325,12 +341,11 @@ namespace FLow
 
             pauseOverlay = NewRect("Pause Overlay", gameScreen);
             Stretch(pauseOverlay);
-            var pauseDim = AddImage(pauseOverlay, "Modal Backdrop", new Color(.20f, .11f, .21f, .74f), false);
+            var pauseDim = AddImage(pauseOverlay, "Modal Backdrop", new Color(.16f, .09f, .17f, .66f), false);
             Stretch(pauseDim.rectTransform);
             pauseDim.raycastTarget = true;
-            var pausePanel = AddImageBox(pauseOverlay, "Pause Panel", .13f, .33f, .87f, .67f, panel);
-            var pauseTitle = AddText(pausePanel, "Pause Title", "PAUSED", 40, FontStyle.Bold, accent, TextAnchor.MiddleCenter);
-            Place(pauseTitle.rectTransform, .1f, .71f, .9f, .95f);
+            var pausePanel = AddToyPanel(pauseOverlay, "Pause Panel", .13f, .31f, .87f, .69f, panel, FromHex("AA6549"));
+            AddPlaque(pausePanel, "PAUSED", .12f, .76f, .88f, 1.06f, FromHex("A85443"), 42);
             var resume = AddButton(pausePanel, "RESUME", .11f, .47f, .89f, .68f, () => SetPaused(false), FromHex("5DDB91"));
             AddButton(pausePanel, "RESTART", .065f, .095f, .345f, .35f, game.Restart);
             AddButton(pausePanel, "HOME", .36f, .095f, .64f, .35f, game.ReturnHome);
@@ -353,29 +368,42 @@ namespace FLow
             Action action, Color tone, string symbol, FlowGame.BoosterKind kind, int price)
         {
             var tile = AddSquareTile(parent, label, left, .08f, right, .97f);
-            tile.localScale = Vector3.one * 1.10f;
             var hit = tile.GetComponent<Image>();
+            hit.color = Color.clear;
             hit.raycastTarget = true;
-            AddTileLayers(tile, false);
-            TintTile(hit, tone);
+
+            var cap = AddImage(tile, "Booster block", tone);
+            Place(cap.rectTransform, .02f, .13f, .98f, .98f);
+            AddTileLayers(cap.rectTransform, true, .39f);
+            TintTile(cap, tone);
+            var face = raisedTiles[cap].Face;
+            AddIcon(face.rectTransform, symbol, .28f, .10f, .72f, .78f).color = FromHex("332846");
+
             var button = tile.gameObject.AddComponent<Button>();
-            button.targetGraphic = raisedTiles[hit].Face;
+            button.targetGraphic = face;
             button.onClick.AddListener(() =>
             {
                 game.Audio.Play(FlowAudio.Cue.Tap);
                 action();
             });
-            AddBoosterArt(tile, symbol);
+            var press = tile.gameObject.AddComponent<EventTrigger>();
+            foreach (var eventType in new[] { EventTriggerType.PointerDown, EventTriggerType.PointerUp, EventTriggerType.PointerExit })
+            {
+                var entry = new EventTrigger.Entry { eventID = eventType };
+                bool pressed = eventType == EventTriggerType.PointerDown;
+                entry.callback.AddListener(_ => cap.rectTransform.anchoredPosition =
+                    Vector2.down * (pressed ? tile.rect.height * .065f : 0f));
+                press.triggers.Add(entry);
+            }
 
-            var countBadge = AddImageBox(tile, "Uses badge", .66f, -.02f, 1.07f, .34f, FromHex("B62540"));
+            var countBadge = AddImageBox(cap.rectTransform, "Uses badge", .69f, .09f, .90f, .31f, FromHex("374159"));
             var count = AddBoosterLabel(countBadge, "", Color.white, .03f, .02f, .97f, .98f);
-            var cost = AddImageBox(tile, "Gold cost", .09f, .02f, .91f, .31f, FromHex("FFF3D3"));
+            var cost = AddImageBox(cap.rectTransform, "Gold cost", .25f, .09f, .75f, .31f, FromHex("FFF3D3"));
             AddIcon(cost, "coin", .06f, .07f, .34f, .93f).color = FromHex("9B560D");
             AddBoosterLabel(cost, price.ToString(), FromHex("55320F"), .33f, .01f, .96f, .99f);
-            var ad = AddImageBox(tile, "Ad badge", .49f, .70f, 1.07f, 1.04f, FromHex("FFF3DF"));
-            var playBadge = AddImageBox(ad, "Play background", .04f, .15f, .45f, .85f, FromHex("614870"));
-            AddIcon(playBadge, "play", .1f, .1f, .9f, .9f).color = Color.white;
-            AddBoosterLabel(ad, "AD", FromHex("B62540"), .46f, .01f, .97f, .99f);
+            var ad = AddImageBox(cap.rectTransform, "Ad badge", .25f, .09f, .75f, .31f, FromHex("FFF3DF"));
+            AddIcon(ad, "play", .07f, .10f, .40f, .90f).color = FromHex("614870");
+            AddBoosterLabel(ad, "AD", FromHex("614870"), .40f, .01f, .97f, .99f);
             boosterStates.Add((kind, price, count, cost, ad));
         }
 
@@ -401,37 +429,6 @@ namespace FLow
             }
         }
 
-
-        private void AddBoosterArt(Transform parent, string symbol)
-        {
-            var art = NewRect("Booster artwork", parent);
-            Place(art, .08f, .14f, .92f, .99f);
-            AddImageBox(art, "Cream badge", .03f, .05f, .97f, .95f, FromHex("FFF3DF"));
-            switch (symbol)
-            {
-                case "slot":
-                    AddImageBox(art, "Slot edge", .18f, .18f, .82f, .71f, FromHex("875775"));
-                    AddImageBox(art, "Slot face", .23f, .27f, .77f, .75f, FromHex("FFAC9A"));
-                    AddImageBox(art, "Plus upright", .43f, .31f, .57f, .84f, FromHex("328654"));
-                    AddImageBox(art, "Plus crossbar", .26f, .48f, .74f, .66f, FromHex("328654"));
-                    break;
-                case "candy":
-                    AddImageBox(art, "Palm", .32f, .24f, .79f, .58f, FromHex("F7AA36"));
-                    var finger = AddImageBox(art, "Pointing finger", .38f, .42f, .54f, .85f, FromHex("FFD56B"));
-                    finger.localRotation = Quaternion.Euler(0f, 0f, 25f);
-                    var thumb = AddImageBox(art, "Thumb", .20f, .33f, .47f, .48f, FromHex("FFD56B"));
-                    thumb.localRotation = Quaternion.Euler(0f, 0f, -25f);
-                    AddImageBox(art, "Cuff", .45f, .18f, .77f, .31f, FromHex("C46B35"));
-                    break;
-                default:
-                    AddImageBox(art, "Glass dome", .32f, .46f, .68f, .82f, FromHex("65D7E3"));
-                    AddImageBox(art, "Glass shine", .39f, .64f, .52f, .76f, FromHex("EDFFFF"));
-                    AddImageBox(art, "Saucer underside", .16f, .24f, .84f, .47f, FromHex("58478A"));
-                    AddImageBox(art, "Saucer rim", .12f, .38f, .88f, .56f, FromHex("9C86E8"));
-                    AddImageBox(art, "Center light", .44f, .38f, .56f, .50f, FromHex("FFE17A"));
-                    break;
-            }
-        }
 
         private void BuildSpeedMenu()
         {
@@ -513,13 +510,16 @@ namespace FLow
             var daily = AddFeaturePanel("Daily Reward", "gift", "Reward calendar");
             for (int day = 1; day <= 7; day++)
             {
-                float left = .055f + (day - 1) * .129f;
-                var tile = AddImageBox(daily, "Day " + day, left, .49f, left + .113f, .71f, card);
-                AddIcon(tile, "gift", .18f, .3f, .82f, .88f);
+                int index = day - 1;
+                float left = (index < 4 ? .075f : .18f) + (index % 4) * .216f;
+                float bottom = index < 4 ? .52f : .27f;
+                var tile = AddToyPanel(daily, "Day " + day, left, bottom, left + .197f, bottom + .21f,
+                    index % 2 == 0 ? FromHex("FFE7D7") : FromHex("F9D4CE"), FromHex("C77976"));
+                AddIcon(tile, "gift", .22f, .29f, .78f, .86f).color = FromHex("BA4A63");
                 var dayNumber = AddText(tile, "Day number", day.ToString(), 19, FontStyle.Bold, titleColor, TextAnchor.MiddleCenter);
                 Place(dayNumber.rectTransform, 0, .04f, 1, .33f);
             }
-            AddFeatureText(daily, "No reward schedule is available.", .30f, .46f);
+            AddFeatureText(daily, "No reward schedule is available.", .08f, .22f);
 
             var rank = AddFeaturePanel("Rank", "trophy", "Leaderboard");
             var headings = AddImageBox(rank, "Leaderboard headings", .08f, .58f, .92f, .73f, card);
@@ -550,14 +550,15 @@ namespace FLow
         {
             var overlay = NewRect(title + " overlay", contentArea);
             Stretch(overlay);
-            var dim = AddImage(overlay, "Backdrop", new Color(.20f, .11f, .21f, .74f), false);
+            var dim = AddImage(overlay, "Backdrop", new Color(.16f, .09f, .17f, .66f), false);
             Stretch(dim.rectTransform);
             dim.raycastTarget = true;
-            var body = AddImageBox(overlay, title, .08f, .28f, .92f, .73f, panel);
-            AddIcon(body, icon, .06f, .8f, .20f, .95f);
-            var label = AddText(body, "Title", title, 32, FontStyle.Bold, accent, TextAnchor.MiddleLeft);
-            Place(label.rectTransform, .23f, .8f, .82f, .96f);
-            AddIconButton(body, "Close " + title, "close", .83f, .82f, .96f, .95f, CloseFeatures);
+            var tone = title == "Settings" || title == "Clear all data?" ? FromHex("A85443") : FromHex("246F80");
+            var body = AddToyPanel(overlay, title, .08f, .28f, .92f, .73f, panel, tone);
+            var label = AddPlaque(body, title, .085f, .79f, .915f, 1.035f, tone, 34);
+            Place(label.rectTransform, .18f, .10f, .88f, .93f);
+            AddIcon(label.transform.parent, icon, .05f, .24f, .17f, .83f).color = FromHex("FFE1A2");
+            AddIconButton(body, "Close " + title, "close", .85f, .80f, 1.01f, 1.02f, CloseFeatures);
             AddFeatureText(body, subtitle, .72f, .81f);
             featurePanels.Add(overlay);
             overlay.gameObject.SetActive(false);
@@ -598,12 +599,9 @@ namespace FLow
 
         private Text AddGoldCounter(RectTransform parent, bool compact = false)
         {
-            var frame = AddImageBox(parent, "Gold frame", compact ? .615f : .58f, compact ? .946f : .941f,
-                .777f, compact ? .984f : .989f, FromHex("FFD66A"));
-            var shadow = frame.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = FromHex("BD7937");
-            shadow.effectDistance = new Vector2(0f, -3f);
-            AddIcon(frame, "coin", .07f, .16f, .31f, .84f);
+            var frame = AddToyPanel(parent, "Gold frame", compact ? .615f : .55f, compact ? .946f : .941f,
+                .777f, compact ? .984f : .989f, FromHex("FFF0A9"), FromHex("B97139"));
+            AddIcon(frame, "coin", .07f, .16f, .31f, .84f).color = FromHex("98601C");
             var balance = AddText(frame, "Gold balance", "", 21, FontStyle.Bold, titleColor, TextAnchor.MiddleCenter);
             balance.resizeTextForBestFit = true;
             balance.resizeTextMinSize = 9;
@@ -620,12 +618,12 @@ namespace FLow
         {
             Color tone = FromHex(icon switch
             {
-                "gear" => "CBB5FA",
-                "gift" => "FFABD0",
-                "trophy" => "FFC64C",
-                "pass" => "92E1BF",
-                "pause" => "FFB17F",
-                "close" => "FF8795",
+                "gear" => "72D5D1",
+                "gift" => "F69FB0",
+                "trophy" => "FFD27A",
+                "pass" => "BCAFED",
+                "pause" => "FFC68C",
+                "close" => "F28F8D",
                 _ => "9ADCF8"
             });
             RectTransform iconSlot = null;
@@ -636,7 +634,7 @@ namespace FLow
             }
             var text = showLabel
                 ? AddButton(parent, label, x0, y0, x1, y1, action, tone)
-                : AddButton(iconSlot, label, 0f, 0f, 1f, 1f, action, tone);
+                : AddButton(iconSlot, label, 0f, 0f, 1f, 1f, action, tone, round: true);
             var button = text.transform.parent;
             if (showLabel)
             {
@@ -649,7 +647,7 @@ namespace FLow
                 var fit = button.gameObject.AddComponent<AspectRatioFitter>();
                 fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
                 fit.aspectRatio = 1f;
-                AddIcon(button, icon, .14f, .14f, .86f, .86f).color = text.color;
+                AddIcon(button, icon, .24f, .25f, .76f, .81f).color = text.color;
             }
         }
 
@@ -657,34 +655,7 @@ namespace FLow
         {
             if (!featureIcons.TryGetValue(icon, out var sprite))
             {
-                string pattern = icon switch
-                {
-                    "coin" => "001111100 011000110 110010011 110110011 110010011 110010011 110111011 011000110 001111100",
-                    "key" => "001111000 011001100 110000110 110000110 011001100 001111000 000110000 000111100 000111000",
-                    "ice-crack" => "110000001 011000011 001100110 000111100 000010000 000011000 000001100 000000110 000000011",
-                    "swap-arrow" => "000001000 000001100 011111110 011111111 000000000 000000000 000000000 000000000 000000000",
-                    "snowflake" => "000010000 010010010 001010100 000111000 111111111 000111000 001010100 010010010 000010000",
-                    "gear" => "000111000 010111010 011111110 111000111 111000111 111000111 011111110 010111010 000111000",
-                    "gift" => "001010100 000101000 111111111 111101111 000000000 011101110 011101110 011101110 011111110",
-                    "trophy" => "001111100 111111111 101111101 011111110 001111100 000111000 000010000 000111000 001111100",
-                    "pass" => "001111100 011111110 111010111 110000011 111000111 110101011 111111111 011111110 001111100",
-                    "play" => "000000000 001000000 001100000 001110000 001111000 001110000 001100000 001000000 000000000",
-                    "slot" => "111111111 100000001 100010001 100010001 101111101 100010001 100010001 100000001 111111111",
-                    "candy" => "000000001 000001111 001111110 011111000 011111000 011111000 011111100 111100000 100000000",
-                    "ufo" => "000000000 000111000 001000100 001000100 011111110 110101011 011111110 001010100 000000000",
-                    "pause" => "000000000 011000110 011000110 011000110 011000110 011000110 011000110 011000110 000000000",
-                    "speed" => "000000000 000000000 010010000 011011000 011101100 011011000 010010000 000000000 000000000",
-                    "left" => "000000000 000010000 000110000 001100000 011111110 001100000 000110000 000010000 000000000",
-                    "right" => "000000000 000010000 000011000 000001100 011111110 000001100 000011000 000010000 000000000",
-                    _ => "000000000 011000110 001101100 000111000 000010000 000111000 001101100 011000110 000000000"
-                };
-                var rows = pattern.Split(' ');
-                var texture = new Texture2D(9, 9, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
-                for (int y = 0; y < 9; y++)
-                    for (int x = 0; x < 9; x++)
-                        texture.SetPixel(x, 8 - y, rows[y][x] == '1' ? Color.white : Color.clear);
-                texture.Apply(false, true);
-                sprite = Sprite.Create(texture, new Rect(0, 0, 9, 9), new Vector2(.5f, .5f));
+                sprite = BuildSmoothIcon(icon);
                 featureIcons.Add(icon, sprite);
             }
             var image = AddImage(parent, icon + " icon", accent, false);
@@ -692,6 +663,106 @@ namespace FLow
             image.preserveAspect = true;
             Place(image.rectTransform, x0, y0, x1, y1);
             return image;
+        }
+
+        private static Sprite BuildSmoothIcon(string icon)
+        {
+            const int size = 64;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                { filterMode = FilterMode.Bilinear };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                var p = new Vector2((x + .5f) / size * 2f - 1f, (y + .5f) / size * 2f - 1f);
+                float Disc(float cx, float cy, float radius) => Vector2.Distance(p, new Vector2(cx, cy)) - radius;
+                float Box(float cx, float cy, float wx, float hy, float radius)
+                {
+                    var q = new Vector2(Mathf.Abs(p.x - cx) - wx + radius, Mathf.Abs(p.y - cy) - hy + radius);
+                    return new Vector2(Mathf.Max(q.x, 0f), Mathf.Max(q.y, 0f)).magnitude
+                        + Mathf.Min(Mathf.Max(q.x, q.y), 0f) - radius;
+                }
+                float Stroke(float x0, float y0, float x1, float y1, float width)
+                {
+                    var start = new Vector2(x0, y0);
+                    var edge = new Vector2(x1, y1) - start;
+                    return Vector2.Distance(p, start + edge * Mathf.Clamp01(Vector2.Dot(p - start, edge) / edge.sqrMagnitude)) - width;
+                }
+
+                float d;
+                switch (icon)
+                {
+                    case "coin":
+                        d = Mathf.Min(Mathf.Abs(Disc(0f, 0f, .68f)) - .13f, Stroke(0f, -.33f, 0f, .33f, .105f));
+                        break;
+                    case "key":
+                        d = Mathf.Min(Mathf.Abs(Disc(-.24f, .32f, .29f)) - .10f,
+                            Mathf.Min(Stroke(-.04f, .10f, .61f, -.56f, .11f), Stroke(.38f, -.34f, .60f, -.11f, .09f)));
+                        break;
+                    case "ice-crack":
+                        d = Mathf.Min(Stroke(-.63f, .72f, -.08f, .14f, .055f),
+                            Mathf.Min(Stroke(-.08f, .14f, .51f, -.63f, .055f), Stroke(-.08f, .14f, .53f, .55f, .055f)));
+                        break;
+                    case "snowflake":
+                        d = Mathf.Min(Stroke(0f, -.77f, 0f, .77f, .075f),
+                            Mathf.Min(Stroke(-.64f, -.39f, .64f, .39f, .075f), Stroke(-.64f, .39f, .64f, -.39f, .075f)));
+                        break;
+                    case "swap-arrow":
+                        d = Mathf.Min(Stroke(-.7f, .27f, .57f, .27f, .11f),
+                            Mathf.Max(Mathf.Abs(p.y - .27f) + .66f * (p.x - .65f), .15f - p.x));
+                        break;
+                    case "gear":
+                        float angle = Mathf.Atan2(p.y, p.x);
+                        d = Mathf.Max(p.magnitude - (.66f + .11f * Mathf.Cos(angle * 8f)), -Disc(0f, 0f, .29f));
+                        break;
+                    case "gift":
+                        d = Mathf.Min(Mathf.Max(Box(0f, -.26f, .59f, .46f, .11f), .07f - Mathf.Abs(p.x)),
+                            Mathf.Min(Box(0f, .17f, .68f, .14f, .08f),
+                                Mathf.Min(Stroke(-.12f, .29f, -.46f, .59f, .12f), Stroke(.12f, .29f, .46f, .59f, .12f))));
+                        break;
+                    case "trophy":
+                        d = Mathf.Min(Box(0f, .31f, .47f, .39f, .23f), Mathf.Min(Stroke(0f, -.45f, 0f, .04f, .12f),
+                            Stroke(-.32f, -.51f, .32f, -.51f, .10f)));
+                        break;
+                    case "pass":
+                        d = Mathf.Max(Box(0f, 0f, .74f, .50f, .17f),
+                            -Mathf.Min(Disc(-.74f, 0f, .16f), Disc(.74f, 0f, .16f)));
+                        break;
+                    case "play":
+                        d = Mathf.Max(-p.x - .33f, Mathf.Abs(p.y) + .68f * (p.x - .62f));
+                        break;
+                    case "slot":
+                        d = Mathf.Min(Stroke(-.49f, 0f, .49f, 0f, .16f), Stroke(0f, -.49f, 0f, .49f, .16f));
+                        break;
+                    case "candy":
+                        d = Mathf.Min(Disc(0f, 0f, .42f), Mathf.Min(
+                            Stroke(-.34f, .18f, -.70f, .39f, .13f), Stroke(.34f, -.18f, .70f, -.39f, .13f)));
+                        break;
+                    case "ufo":
+                        d = Mathf.Min(Disc(0f, .16f, .38f), Box(0f, -.16f, .78f, .24f, .22f));
+                        break;
+                    case "pause":
+                        d = Mathf.Min(Box(-.28f, 0f, .13f, .57f, .085f), Box(.28f, 0f, .13f, .57f, .085f));
+                        break;
+                    case "speed":
+                        d = Mathf.Min(Mathf.Abs(Disc(0f, 0f, .65f)) - .09f, Stroke(0f, -.06f, .32f, .41f, .10f));
+                        break;
+                    case "left":
+                    case "right":
+                        float direction = icon == "right" ? 1f : -1f;
+                        d = Mathf.Min(Stroke(-.64f, 0f, .60f, 0f, .105f),
+                            Mathf.Min(Stroke(.12f * direction, .43f, .60f * direction, 0f, .105f),
+                                Stroke(.12f * direction, -.43f, .60f * direction, 0f, .105f)));
+                        break;
+                    default:
+                        d = Mathf.Min(Stroke(-.42f, -.42f, .42f, .42f, .13f), Stroke(-.42f, .42f, .42f, -.42f, .13f));
+                        break;
+                }
+                pixels[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(.5f - d * size * .5f));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f));
         }
 
         public void RefreshViewport()
@@ -735,7 +806,7 @@ namespace FLow
             SwitchScreen(gameCanvas);
             game.Audio.PlayMusic(true);
             SetPaused(false);
-            boardFrame.gameObject.SetActive(false);
+            boardSlot.gameObject.SetActive(false);
             boardImage.enabled = false;
             keyMarkers.gameObject.SetActive(false);
             cookieMarkers.gameObject.SetActive(false);
@@ -811,29 +882,34 @@ namespace FLow
             bigCounters.Clear();
             if (boardTexture != null) UnityEngine.Object.Destroy(boardTexture);
             if (newBoard == null) { boardImage.texture = null; return; }
-            boardTexture = new Texture2D(board.Width * TilePixels, board.Height * TilePixels, TextureFormat.RGBA32, false);
-            boardTexture.filterMode = FilterMode.Point;
+            int textureHeight = board.Height * TilePixels + TileFrontHeight + TileShadowDepth;
+            boardTexture = new Texture2D(board.Width * TilePixels, textureHeight, TextureFormat.RGBA32, false);
+            boardTexture.filterMode = FilterMode.Bilinear;
             boardTexture.wrapMode = TextureWrapMode.Clamp;
             RedrawBoardPixels();
             boardImage.texture = boardTexture;
             float framedWidth = board.Width + 2f;
-            float framedHeight = board.Height + 2f;
+            float framedHeight = textureHeight / (float)TilePixels + 2f;
             float insetX = 1f / framedWidth;
             float insetY = 1f / framedHeight;
             boardFrame.aspectRatio = framedWidth / framedHeight;
             Place(boardImage.rectTransform, insetX, insetY, 1f - insetX, 1f - insetY);
-            boardFrame.gameObject.SetActive(true);
+            Place(boardGrid, 0f, TileShadowDepth / (float)textureHeight, 1f, 1f - TileFrontHeight / (float)textureHeight);
+            boardSlot.gameObject.SetActive(true);
             CreateBoardCounters();
         }
 
         public void PaintCell(PixelCell cell)
         {
             if (boardTexture == null || cell == null) return;
-            DrawTile(cell, cell.X, cell.Y);
-            DrawTile(board.CellAt(cell.X - 1, cell.Y), cell.X - 1, cell.Y);
-            DrawTile(board.CellAt(cell.X + 1, cell.Y), cell.X + 1, cell.Y);
-            DrawTile(board.CellAt(cell.X, cell.Y - 1), cell.X, cell.Y - 1);
-            DrawTile(board.CellAt(cell.X, cell.Y + 1), cell.X, cell.Y + 1);
+            // Each tile can change its neighbors and projects into the row above.
+            for (int y = cell.Y - 2; y <= cell.Y + 1; y++)
+                DrawTile(board.CellAt(cell.X, y), cell.X, y);
+            for (int y = cell.Y - 1; y <= cell.Y + 1; y++)
+            {
+                DrawTile(board.CellAt(cell.X - 1, y), cell.X - 1, y);
+                DrawTile(board.CellAt(cell.X + 1, y), cell.X + 1, y);
+            }
             if (cell.Kind == "KeyTopBlockDef") RefreshKeyMarkers();
         }
 
@@ -843,7 +919,7 @@ namespace FLow
         {
             courierRoutes = null;
             if (boardTexture == null || board == null) return;
-            for (int y = 0; y < board.Height; y++)
+            for (int y = -1; y <= board.Height; y++)
                 for (int x = 0; x < board.Width; x++) DrawTile(board.CellAt(x, y), x, y);
             FlushBoard();
             RefreshKeyMarkers();
@@ -959,59 +1035,111 @@ namespace FLow
 
         private void DrawTile(PixelCell cell, int x, int y)
         {
-            if (board == null || boardTexture == null || x < 0 || y < 0 || x >= board.Width || y >= board.Height) return;
-            var p = new Color32[TilePixels * TilePixels];
-            Color c = boardSurface;
-            bool drawn = cell != null && !cell.IsCleared;
-            bool shadowFromLeft = !drawn && HasVisibleTile(x - 1, y);
-            bool shadowFromTop = !drawn && HasVisibleTile(x, y - 1);
-            bool cookie = drawn && board.IsCookieCovered(cell);
-            bool obstacle = drawn && board.IsObstacleCovered(cell);
-            bool concealed = drawn && !cookie && !obstacle && board.IsConcealed(cell);
-            var mark = concealed && cell.Group == null ? HiddenTileMark
-                : drawn && !cookie && !obstacle && cell.Kind == "KeyTopBlockDef" ? KeyTileMark : null;
-            if (drawn)
+            if (board == null || boardTexture == null || x < 0 || y < -1 || x >= board.Width || y > board.Height) return;
+            int rows = y == -1 ? TileFrontHeight : y == board.Height ? TileShadowDepth : TilePixels;
+            var pixels = new Color32[TilePixels * rows];
+            Array.Fill(pixels, (Color32)boardSurface);
+            if ((cell == null || cell.IsCleared) && HasVisibleTile(x, y - 1))
             {
-                if (cell.Kind == "WallTopBlockDef") c = FromHex("3C4857");
-                else if (obstacle) c = FromHex("747982");
-                else if (cookie) c = FromHex("C78A49");
-                else if (concealed) c = FromHex("76549C");
-                else
+                bool joinsLeft = HasVisibleTile(x - 1, y - 1) && !HasVisibleTile(x - 1, y);
+                bool joinsRight = HasVisibleTile(x + 1, y - 1) && !HasVisibleTile(x + 1, y);
+                Color shadowColor = FromHex("6A4838");
+                for (int row = 0; row < TileShadowDepth; row++)
                 {
-                    c = DisplayColor(cell.ColorId);
-                    if (cell.Kind == "FrozenTopBlockDef" && !board.CanMeltFrozen) c = Color.Lerp(c, new Color(.49f, .85f, 1f), .58f);
-                    if (cell.Kind == "KeyTopBlockDef") c = Color.Lerp(c, Color.yellow, .65f);
-                    if (cell.Kind == "BigTopBlockDef" || cell.Kind == "CaveTopBlockDef") c = Color.Lerp(c, Color.white, .18f);
+                    float opacity = .16f * (1f - row / (float)TileShadowDepth);
+                    int start = (rows - 1 - row) * TilePixels;
+                    for (int px = 0; px < TilePixels; px++)
+                    {
+                        float leftFade = joinsLeft ? 1f : Mathf.Clamp01((px + 1f) / TileShadowDepth);
+                        float rightFade = joinsRight ? 1f : Mathf.Clamp01((TilePixels - px) / (float)TileShadowDepth);
+                        float edge = Mathf.Min(leftFade, rightFade);
+                        pixels[start + px] = Color.Lerp(boardSurface, shadowColor, opacity * edge);
+                    }
                 }
             }
-            for (int py = 0; py < TilePixels; py++)
+            DrawTileLayer(pixels, cell, 0);
+            DrawTileLayer(pixels, board.CellAt(x, y + 1), -TilePixels);
+            int textureY = y == board.Height ? 0 : TileShadowDepth + (board.Height - y - 1) * TilePixels;
+            boardTexture.SetPixels32(x * TilePixels, textureY, TilePixels, rows, pixels);
+        }
+
+        private void DrawTileLayer(Color32[] pixels, PixelCell cell, int offsetY)
+        {
+            if (cell == null || cell.IsCleared) return;
+            bool cookie = board.IsCookieCovered(cell);
+            bool obstacle = board.IsObstacleCovered(cell);
+            bool concealed = !cookie && !obstacle && board.IsConcealed(cell);
+            Color c;
+            if (cell.Kind == "WallTopBlockDef") c = FromHex("3C4857");
+            else if (obstacle) c = FromHex("747982");
+            else if (cookie) c = FromHex("C78A49");
+            else if (concealed) c = FromHex("76549C");
+            else
+            {
+                c = DisplayColor(cell.ColorId);
+                if (cell.Kind == "FrozenTopBlockDef" && !board.CanMeltFrozen) c = Color.Lerp(c, new Color(.49f, .85f, 1f), .58f);
+                if (cell.Kind == "KeyTopBlockDef") c = Color.Lerp(c, Color.yellow, .65f);
+                if (cell.Kind == "BigTopBlockDef" || cell.Kind == "CaveTopBlockDef") c = Color.Lerp(c, Color.white, .18f);
+            }
+            int right = TilePixels - 1;
+            int top = TilePixels - 1 + TileFrontHeight;
+            bool grouped = !cookie && !obstacle && cell.Group != null;
+            bool front = !HasVisibleTile(cell.X, cell.Y + 1);
+            bool topEdge = !grouped || !SameBigBlock(cell, cell.X, cell.Y - 1);
+            bool roundLeft = !HasVisibleTile(cell.X - 1, cell.Y);
+            bool roundRight = !HasVisibleTile(cell.X + 1, cell.Y);
+            bool roundBottom = !HasVisibleTile(cell.X, cell.Y + 1);
+            bool roundTop = !HasVisibleTile(cell.X, cell.Y - 1);
+            bool rightEdge = !grouped || !SameBigBlock(cell, cell.X + 1, cell.Y);
+            Color frontColor = Color.Lerp(c, Color.black, .34f);
+            for (int py = Mathf.Max(0, offsetY); py <= Mathf.Min(pixels.Length / TilePixels - 1, top + offsetY); py++)
                 for (int px = 0; px < TilePixels; px++)
                 {
-                    Color v = c;
-                    if (drawn)
+                    int localY = py - offsetY;
+                    const float radius = 5f;
+                    float sideDist = Mathf.Min(roundLeft ? px : radius, roundRight ? right - px : radius);
+                    float endDist = Mathf.Min(roundBottom ? localY : radius, roundTop ? top - localY : radius);
+                    float dx = Mathf.Max(0f, radius - sideDist);
+                    float dy = Mathf.Max(0f, radius - endDist);
+                    float coverage = Mathf.Clamp01(radius + .5f - Mathf.Sqrt(dx * dx + dy * dy));
+                    if (coverage <= 0f) continue;
+
+                    float sheenX = (px - TilePixels * .36f) / (TilePixels * .66f);
+                    float sheenY = (localY - (TileFrontHeight + (top - TileFrontHeight) * .68f)) / (TilePixels * .58f);
+                    float sheen = Mathf.Clamp01(1f - sheenX * sheenX - sheenY * sheenY);
+                    Color upper = Color.Lerp(c, Color.white, .055f + sheen * sheen * .12f);
+                    Color v = front
+                        ? Color.Lerp(frontColor, upper, Mathf.SmoothStep(0f, 1f, (localY - TileFrontHeight + 2f) / 2f))
+                        : upper;
+
+                    if (cell.Kind == "WallTopBlockDef") v *= .75f;
+
+                    if (concealed && cell.Group == null)
                     {
-                        if (py == 0 || px == TilePixels - 1) v = Color.Lerp(c, Color.black, .17f);
-                        else if (py == TilePixels - 1 || px == 0) v = Color.Lerp(c, Color.white, .08f);
-                        if (cell.Kind == "WallTopBlockDef") v *= .75f;
+                        float u = (px + .5f) / TilePixels - .5f;
+                        float vMark = (localY + .5f) / TilePixels - .76f;
+                        float arc = Mathf.Abs(new Vector2(u, vMark - .14f).magnitude - .13f) - .038f;
+                        if (u < 0f && vMark < .14f) arc = 1f;
+                        float stem = new Vector2(u - .03f, vMark - .015f).magnitude - .045f;
+                        float dot = new Vector2(u, vMark + .105f).magnitude - .038f;
+                        float opacity = Mathf.Clamp01(.5f - Mathf.Min(arc, Mathf.Min(stem, dot)) * TilePixels);
+                        v = Color.Lerp(v, Color.white, opacity);
                     }
-                    else if ((shadowFromLeft && px < 2) || (shadowFromTop && py >= TilePixels - 2))
+                    if (cookie)
                     {
-                        bool nearEdge = (shadowFromLeft && px == 0) || (shadowFromTop && py == TilePixels - 1);
-                        v = Color.Lerp(c, tileShadow, nearEdge ? .27f : .12f);
+                        float u = (px + .5f) / TilePixels;
+                        float y = (localY + .5f) / TilePixels;
+                        float dot = Mathf.Min(Vector2.Distance(new Vector2(u, y), new Vector2(.30f, .86f)),
+                            Vector2.Distance(new Vector2(u, y), new Vector2(.68f, .62f)));
+                        v = Color.Lerp(v, FromHex("5F3929"), Mathf.Clamp01(.5f + (.065f - dot) * TilePixels));
                     }
-                    int markRow = TilePixels - 1 - py;
-                    if (mark != null && markRow < mark.Length && px >= 1 && px <= 4 &&
-                        mark[markRow][px - 1] == '1')
-                        v = concealed ? Color.white : FromHex("302841");
-                    if (cookie && ((px == 2 && py == 4) || (px == 4 && py == 2))) v = FromHex("5F3929");
-                    if (drawn && !cookie && !obstacle && cell.Group != null &&
-                        (px == 0 && !SameBigBlock(cell, x - 1, y) ||
-                         px == TilePixels - 1 && !SameBigBlock(cell, x + 1, y) ||
-                         py == 0 && !SameBigBlock(cell, x, y + 1) ||
-                         py == TilePixels - 1 && !SameBigBlock(cell, x, y - 1))) v = FromHex("DED4FF");
-                    p[py * TilePixels + px] = v;
+
+                    if (grouped && (rightEdge && px == right ||
+                        front && localY == 0 || topEdge && localY == top))
+                        v = Color.Lerp(v, FromHex("DED4FF"), .4f);
+                    int index = py * TilePixels + px;
+                    pixels[index] = Color.Lerp(pixels[index], v, coverage);
                 }
-            boardTexture.SetPixels32(x * TilePixels, (board.Height - y - 1) * TilePixels, TilePixels, TilePixels, p);
         }
 
         private bool HasVisibleTile(int x, int y)
@@ -1045,9 +1173,51 @@ namespace FLow
             if (showOutcome)
             {
                 outcomeTitle.text = game.IsSuccess ? "LEVEL CLEAR!" : "NO MOVES LEFT";
+                outcomeCoin.gameObject.SetActive(game.IsSuccess);
+                outcomeDescription.resizeTextMaxSize = game.IsSuccess ? 34 : 21;
+                Place(outcomeDescription.rectTransform, .065f, .30f, .935f, game.IsSuccess ? .49f : .68f);
                 outcomeDescription.text = game.IsSuccess ? "+" + FlowGame.WinGold + " GOLD" : game.Message;
                 outcomeAction.text = game.IsSuccess ? "NEXT LEVEL" : "RESTART";
             }
+        }
+
+        private const float QueueRiseDuration = .16f;
+        private readonly Dictionary<int, float> queueRises = new Dictionary<int, float>();
+        private readonly List<int> tickingQueueColumns = new List<int>();
+
+        internal bool IsQueueColumnMoving(int column) => queueRises.ContainsKey(column);
+
+        internal void HoldQueueColumn(int column) => queueRises.Add(column, -1f);
+
+        private void TickQueueRises(float deltaTime)
+        {
+            tickingQueueColumns.Clear();
+            tickingQueueColumns.AddRange(queueRises.Keys);
+            bool refresh = false;
+            foreach (int column in tickingQueueColumns)
+            {
+                float elapsed = queueRises[column];
+                if (elapsed < 0f) continue;
+                elapsed += deltaTime;
+                if (elapsed >= QueueRiseDuration)
+                {
+                    queueRises.Remove(column);
+                    refresh = true;
+                }
+                else queueRises[column] = elapsed;
+
+                float progress = Mathf.Clamp01(elapsed / QueueRiseDuration);
+                float rowHeight = queueContainer.rect.height * QueueRowPitch;
+                float rise = progress * progress * (3f - 2f * progress);
+                float hop = Mathf.Sin(progress * Mathf.PI) * .12f;
+                float offset = (rise + hop) * rowHeight;
+                for (int row = 0; row < PreviewRows; row++)
+                {
+                    var rect = (RectTransform)nextImages[column * PreviewRows + row].transform.parent;
+                    rect.anchoredPosition = elapsed < QueueRiseDuration ? Vector2.up * offset : Vector2.zero;
+                }
+            }
+            if (refresh) ShowQueue();
         }
 
         private const int PreviewRows = 2;
@@ -1070,7 +1240,7 @@ namespace FLow
             return tile;
         }
 
-        private void AddTileLayers(RectTransform root, bool rim)
+        private void AddTileLayers(RectTransform root, bool rim, float frontHeight = .17f)
         {
             var depth = root.gameObject.AddComponent<Shadow>();
             depth.effectColor = new Color(.28f, .17f, .17f, .31f);
@@ -1078,7 +1248,7 @@ namespace FLow
             if (rim)
                 AddImageBox(root, "Ivory rim", .012f, .025f, .988f, .975f, FromHex("FFF9F1"));
             var side = rim ? AddImageBox(root, "Lower bevel", .039f, .057f, .961f, .954f, Color.white).GetComponent<Image>() : root.GetComponent<Image>();
-            var face = AddImageBox(root, "Raised face", .055f, .17f, .945f, .95f, Color.white).GetComponent<Image>();
+            var face = AddImageBox(root, "Raised face", .055f, frontHeight, .945f, .95f, Color.white).GetComponent<Image>();
             var highlight = AddImageBox(root, "Upper sheen", .10f, .84f, .90f, .93f, Color.white).GetComponent<Image>();
             raisedTiles.Add(root.GetComponent<Image>(), (side, face, highlight));
         }
@@ -1099,13 +1269,14 @@ namespace FLow
             if (queueImages.Count != n) RebuildQueue(n);
             for (int i = 0; i < n; i++)
             {
-                var front = game.Queue.Peek(i);
+                bool moving = IsQueueColumnMoving(i);
+                var front = moving ? null : game.Queue.Peek(i);
                 UpdateQueueCard(queueImages[i], queueLabels[i], front);
                 frontLocks[i].Root.gameObject.SetActive(front != null && front.IsLocked(game.Board.KeysObtained));
                 for (int row = 0; row < PreviewRows; row++)
                 {
                     int index = i * PreviewRows + row;
-                    var next = game.Queue.Peek(i, row + 1);
+                    var next = game.Queue.Peek(i, moving ? row : row + 1);
                     UpdateQueueCard(nextImages[index], nextLabels[index], next);
                     nextLocks[index].Root.gameObject.SetActive(next != null && next.IsLocked(game.Board.KeysObtained));
                 }
@@ -1237,19 +1408,19 @@ namespace FLow
 
         private void UpdateQueueCard(Image bg, Text label, QueuePiece piece)
         {
-            Color face = panel;
-            if (piece != null)
-                face = piece.Kind == "HiddenQueueBlockDef" ? FromHex("A07BCD") : PieceColour(piece);
+            bg.gameObject.SetActive(piece != null);
+            if (piece == null) return;
+            Color face = piece.Kind == "HiddenQueueBlockDef" ? FromHex("A07BCD") : PieceColour(piece);
             TintTile(bg, face);
             var ice = iceOverlays[bg];
-            bool frozen = piece != null && piece.IsFrozen;
+            bool frozen = piece.IsFrozen;
             ice.Layer.gameObject.SetActive(frozen);
             if (frozen) ice.Count.text = piece.FreezeLeft.ToString();
-            label.text = piece == null || frozen ? "" : piece.Kind == "HiddenQueueBlockDef" ? "?" : piece.UnitsLeft.ToString();
+            label.text = frozen ? "" : piece.Kind == "HiddenQueueBlockDef" ? "?" : piece.UnitsLeft.ToString();
             label.color = ReadableOn(face);
 
             var swap = swapIcons[bg];
-            swap.gameObject.SetActive(piece?.Kind == "ColorSwapQueueBlockDef");
+            swap.gameObject.SetActive(piece.Kind == "ColorSwapQueueBlockDef");
         }
 
         private void EnsureTraySlots()
@@ -1377,6 +1548,7 @@ namespace FLow
             ShowTray();
             if (!slimes.TryGetValue(piece, out var slime)) return;
             slime.From = OnCanvas(queueImages[column].rectTransform);
+            slime.ArrivalTarget = slime.Target;
             slime.Root.anchoredPosition = slime.From;
             slime.Arrival = 0;
             game.Audio.Play(FlowAudio.Cue.Jump);
@@ -1390,7 +1562,8 @@ namespace FLow
 
         internal bool TryDispatchCourier(QueuePiece piece, PixelCell cell)
         {
-            if (!slimes.TryGetValue(piece, out var slime)) return false;
+            if (!slimes.TryGetValue(piece, out var slime) ||
+                slime.Arrival < FlowGame.SlimeArrivalDuration || slime.Shift < TrayShiftDuration) return false;
 
             Delivery delivery;
             if (availableRunners.Count > 0) delivery = availableRunners.Pop();
@@ -1398,8 +1571,9 @@ namespace FLow
             {
                 var runner = new FlowSlimeView(slimeLayer, font, "Slime courier", false);
                 runner.Root.anchorMin = runner.Root.anchorMax = new Vector2(.5f, .5f);
-                var cargo = AddImage(runner.Root, "Carried pixel", Color.white, false);
-                Place(cargo.rectTransform, .34f, .58f, .86f, 1f);
+                var cargo = AddImage(runner.Root, "Carried color block", Color.white);
+                Place(cargo.rectTransform, .30f, .30f, .70f, .70f);
+                AddTileLayers(cargo.rectTransform, false, .30f);
                 delivery = new Delivery { Runner = runner, Cargo = cargo };
             }
 
@@ -1428,8 +1602,9 @@ namespace FLow
             delivery.Runner.Root.localScale = Vector3.one;
             delivery.Runner.Root.SetAsLastSibling();
             delivery.Runner.SetColor(PieceColour(piece));
+            delivery.Runner.SetCarryPose(null);
             delivery.Runner.Root.gameObject.SetActive(true);
-            delivery.Cargo.color = DisplayColor(cell.ColorId);
+            TintTile(delivery.Cargo, DisplayColor(cell.ColorId));
             delivery.Cargo.gameObject.SetActive(false);
             deliveries.Add(delivery);
             return true;
@@ -1437,10 +1612,10 @@ namespace FLow
 
         private Vector2 CellOnCanvas(int x, int y)
         {
-            var rect = boardImage.rectTransform.rect;
+            var rect = boardGrid.rect;
             var local = new Vector3(rect.xMin + (x + .5f) / board.Width * rect.width,
                 rect.yMax - (y + .5f) / board.Height * rect.height, 0f);
-            return slimeLayer.InverseTransformPoint(boardImage.rectTransform.TransformPoint(local));
+            return slimeLayer.InverseTransformPoint(boardGrid.TransformPoint(local));
         }
 
         public void AnimateUfo(Action swapFronts)
@@ -1509,6 +1684,7 @@ namespace FLow
         {
             TickUfo(deltaTime);
             TickDeliveries(deltaTime);
+            TickQueueRises(deltaTime);
             for (int i = breakingLocks.Count - 1; i >= 0; i--)
             {
                 var effect = breakingLocks[i];
@@ -1542,8 +1718,20 @@ namespace FLow
                     slime.Arrival += deltaTime;
                     float t = Mathf.Clamp01(slime.Arrival / FlowGame.SlimeArrivalDuration);
                     float ease = t * t * (3 - 2 * t);
-                    slime.Root.anchoredPosition = Vector2.Lerp(slime.From, slime.Target, ease) + Vector2.up * Mathf.Sin(t * Mathf.PI) * 70;
-                    if (t >= 1) game.Audio.Play(FlowAudio.Cue.Land);
+                    slime.Root.anchoredPosition = Vector2.Lerp(slime.From, slime.ArrivalTarget, ease) + Vector2.up * Mathf.Sin(t * Mathf.PI) * 70;
+                    if (t >= 1)
+                    {
+                        game.Audio.Play(FlowAudio.Cue.Land);
+                        int column = slime.Piece.Column;
+                        queueRises[column] = 0f;
+                        for (int row = PreviewRows - 1; row >= 0; row--)
+                            nextImages[column * PreviewRows + row].transform.parent.SetAsLastSibling();
+                        if (slime.ArrivalTarget != slime.Target)
+                        {
+                            slime.ShiftFrom = slime.ArrivalTarget;
+                            slime.Shift = 0f;
+                        }
+                    }
                     if (t >= 1 && slime.HiddenInFlight)
                     {
                         slime.HiddenInFlight = false;
@@ -1551,7 +1739,7 @@ namespace FLow
                         revealed = true;
                     }
                 }
-                if (slime.Shift < TrayShiftDuration)
+                else if (slime.Shift < TrayShiftDuration)
                 {
                     slime.Shift += deltaTime;
                     float t = Mathf.Clamp01(slime.Shift / TrayShiftDuration);
@@ -1621,7 +1809,27 @@ namespace FLow
                 float hop = 0f;
                 if (returning)
                 {
-                    distance *= ReturnRunSpeed / PickupRunSpeed;
+                    float liftTime = distance / PickupRunSpeed;
+                    if (!delivery.PickedUp)
+                    {
+                        delivery.PickedUp = true;
+                        courierRoutes = null;
+                        game.CompleteCourierPickup(delivery.Cell, delivery.IsRocket);
+                        delivery.Cargo.gameObject.SetActive(true);
+                        game.Audio.Play(delivery.IsRocket ? FlowAudio.Cue.Rocket : FlowAudio.Cue.Eat);
+                    }
+
+                    var cargo = delivery.Cargo.rectTransform;
+                    var pixel = CellOnCanvas(delivery.Cell.X, delivery.Cell.Y);
+                    var aboveHead = Vector2.up * (delivery.Runner.Root.rect.height * .66f);
+                    float t = Mathf.Clamp01(liftTime / PickupLiftDuration);
+                    float eased = t * t * (3f - 2f * t);
+                    cargo.anchoredPosition = Vector2.Lerp(pixel - position, aboveHead, eased)
+                        + Vector2.up * (4f * t * (1f - t) * 5f);
+                    cargo.localScale = Vector3.one * (Mathf.Lerp(.72f, 1f, eased) + .15f * Mathf.Sin(t * Mathf.PI));
+                    cargo.localRotation = Quaternion.Euler(0f, 0f, -15f * Mathf.Sin(t * Mathf.PI));
+                    delivery.Runner.SetCarryPose(cargo.anchoredPosition, cargo.rect.width * cargo.localScale.x);
+                    distance = Mathf.Max(0f, liftTime - PickupLiftDuration) * ReturnRunSpeed;
                     bool outside = true;
                     for (int step = path.Count - 2; outside && step >= 0; step--)
                         outside = MoveAlong(ref position, CellOnCanvas(path[step].X, path[step].Y), ref distance);
@@ -1629,16 +1837,6 @@ namespace FLow
                 }
 
                 delivery.Runner.Root.anchoredPosition = position;
-
-                if (returning && !delivery.PickedUp)
-                {
-                    delivery.PickedUp = true;
-                    courierRoutes = null;
-                    game.CompleteCourierPickup(delivery.Cell, delivery.IsRocket);
-                    delivery.Cargo.gameObject.SetActive(true);
-                    game.Audio.Play(delivery.IsRocket
-                        ? FlowAudio.Cue.Rocket : FlowAudio.Cue.Eat);
-                }
 
                 if (hop < 1f)
                 {
@@ -1709,6 +1907,9 @@ namespace FLow
         public void ResetSlimeAnimations()
         {
             ClearUfo();
+            queueRises.Clear();
+            foreach (var image in nextImages)
+                ((RectTransform)image.transform.parent).anchoredPosition = Vector2.zero;
             foreach (var delivery in deliveries) RecycleDelivery(delivery);
             deliveries.Clear();
             courierRoutes = null;
@@ -1795,18 +1996,56 @@ namespace FLow
             game.Open(number);
         }
 
-        private Text AddButton(Transform parent, string label, float x0, float y0, float x1, float y1, Action pressed, Color? tone = null)
+        private RectTransform AddToyPanel(Transform parent, string name, float left, float bottom, float right, float top,
+            Color surface, Color edge)
         {
-            var image = AddImage(parent, "Button " + label, tone ?? FromHex("F8BF87"));
+            var backing = AddImageBox(parent, name, left, bottom, right, top, edge);
+            var shadow = backing.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(.24f, .12f, .18f, .37f);
+            shadow.effectDistance = new Vector2(0f, -5f);
+            AddImageBox(backing, "Panel surface", .022f, .042f, .978f, .978f, surface);
+            return backing;
+        }
+
+        private Text AddPlaque(Transform parent, string label, float left, float bottom, float right, float top, Color tone, int size)
+        {
+            var plaque = AddToyPanel(parent, "Title plaque", left, bottom, right, top, tone, Color.Lerp(tone, titleColor, .51f));
+            AddImageBox(plaque, "Plaque sheen", .075f, .82f, .925f, .91f, new Color(1f, 1f, 1f, .19f));
+            var text = AddText(plaque, "Plaque title", label, size, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 14;
+            text.resizeTextMaxSize = size;
+            Place(text.rectTransform, .07f, .12f, .93f, .94f);
+            var stroke = text.gameObject.AddComponent<Outline>();
+            stroke.effectColor = Color.Lerp(tone, titleColor, .62f);
+            stroke.effectDistance = new Vector2(2f, -2f);
+            return text;
+        }
+
+        private Text AddButton(Transform parent, string label, float x0, float y0, float x1, float y1, Action pressed, Color? tone = null, bool round = false)
+        {
+            Color faceColor = tone ?? FromHex("FFD18D");
+            var image = AddImage(parent, "Button " + label, Color.Lerp(faceColor, titleColor, .48f));
             Place(image.rectTransform, x0, y0, x1, y1);
             image.raycastTarget = true;
             var depth = image.gameObject.AddComponent<Shadow>();
             depth.effectColor = Color.Lerp(image.color, FromHex("422C31"), .58f);
             depth.effectDistance = new Vector2(0f, -5f);
-            var gloss = AddImage(image.transform, "Top highlight", new Color(1f, 1f, 1f, .31f));
-            Place(gloss.rectTransform, .12f, .81f, .88f, .94f);
+            var face = AddImage(image.transform, "Button face", faceColor);
+            Place(face.rectTransform, .035f, .14f, .965f, .985f);
+            if (round)
+            {
+                image.sprite = face.sprite = roundButton;
+                image.type = face.type = Image.Type.Simple;
+                Place(face.rectTransform, .065f, .17f, .935f, .97f);
+            }
+            else
+            {
+                var gloss = AddImage(image.transform, "Top highlight", new Color(1f, 1f, 1f, .27f));
+                Place(gloss.rectTransform, .10f, .82f, .90f, .92f);
+            }
             var button = image.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
+            button.targetGraphic = face;
             var colors = button.colors;
             colors.highlightedColor = Color.white;
             colors.pressedColor = new Color(.76f, .76f, .76f);
@@ -1819,11 +2058,11 @@ namespace FLow
                 game.Audio.Play(FlowAudio.Cue.Tap);
                 pressed?.Invoke();
             });
-            var text = AddText(image.transform, "Button Text", label, 17, FontStyle.Bold, ReadableOn(image.color), TextAnchor.MiddleCenter);
+            var text = AddText(image.transform, "Button Text", label, 17, FontStyle.Bold, ReadableOn(faceColor), TextAnchor.MiddleCenter);
             text.resizeTextForBestFit = true;
             text.resizeTextMinSize = 10;
             text.resizeTextMaxSize = 17;
-            Place(text.rectTransform, .045f, .04f, .955f, .96f);
+            Place(text.rectTransform, .045f, .14f, .955f, .95f);
             return text;
         }
 
@@ -1844,7 +2083,7 @@ namespace FLow
         {
             Color linear = bg.linear;
             float luminance = linear.r * .2126f + linear.g * .7152f + linear.b * .0722f;
-            return luminance > .22f ? FromHex("30283A") : Color.white;
+            return luminance > .22f ? FromHex("38243A") : Color.white;
         }
         private Texture2D BuildWoodBackground()
         {
@@ -1852,8 +2091,8 @@ namespace FLow
             const int height = 128;
             var pixels = new Color32[width * height];
             var bands = new[] { 0, 33, 69, 101, 143, 177, 212, width };
-            var light = FromHex("FFD8B5");
-            var dark = FromHex("DA9C76");
+            var light = FromHex("FFE1AB");
+            var dark = FromHex("AD653B");
             for (int band = 0; band < bands.Length - 1; band++)
             {
                 int start = bands[band];
@@ -1867,7 +2106,8 @@ namespace FLow
                         float grain = Mathf.PerlinNoise(x * .31f, y * .021f);
                         float longGrain = Mathf.PerlinNoise(x * .115f, y * .008f);
                         var shade = Color.Lerp(background, light, .12f + longGrain * .62f);
-                        pixels[y * width + x] = Color.Lerp(shade, dark, seam * .32f + grain * .15f);
+                        float edgeShade = Mathf.Abs(x / (float)width - .5f);
+                        pixels[y * width + x] = Color.Lerp(shade, dark, seam * .30f + grain * .10f + edgeShade * .20f);
                     }
                 }
             }
@@ -1904,10 +2144,9 @@ namespace FLow
             catch { }
             return Font.CreateDynamicFontFromOSFont("Arial", 16);
         }
-        private static Sprite BuildRoundedSprite()
+        private static Sprite BuildRoundedSprite(int radius = 14)
         {
             const int w = 64;
-            const int radius = 14;
             var tex = new Texture2D(w, w, TextureFormat.RGBA32, false);
             var pix = new Color32[w * w];
             for (int y = 0; y < w; y++)
