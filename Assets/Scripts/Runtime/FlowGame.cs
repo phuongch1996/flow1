@@ -13,15 +13,65 @@ namespace FLow
         internal const float SlimeSpawnInterval = .315f / 1.5f;
         internal enum BoosterKind { Slot, SweetPick, Ufo }
         private const int StartingBoosterUses = 1;
+        internal const int DailyRewardDays = 7;
+        private const string DailyClaimDateKey = "FLow.DailyReward.Date";
+        private const string DailyClaimDayKey = "FLow.DailyReward.Day";
+        private const string DailyPrizeKey = "FLow.DailyReward.Prize";
+        private static readonly int[] DailyCoinRewards = { 50, 75, 100, 125 };
         private static string BoosterUsesKey(BoosterKind kind) => "FLow.BoosterUses." + kind;
         internal int BoosterUses(BoosterKind kind) =>
             Mathf.Max(0, PlayerPrefs.GetInt(BoosterUsesKey(kind), StartingBoosterUses));
+
+        public const int MaxHearts = 5;
+        public const int HeartPrice = 200;
+        private const int HeartInterval = 30 * 60;
+        private const string HeartsFullAtKey = "FLow.Hearts.FullAtUtc";
+        private long heartsFullAt;
+        private long lastHeartDisplaySecond = -1;
 
         public const int WinGold = 20;
         public const int MoreSlotPrice = 200;
         public const int SweetPickPrice = 300;
         public const int UfoPrice = 120;
         public const int Speed2Price = 100;
+        // Stable save IDs. Zero is Basic, 1..10 follow the original two-row sprite sheet.
+        internal const int SlimeSpeciesCount = 11;
+        private const string SlimeUnlocksKey = "FLow.Slimes.Unlocked";
+        private const string SelectedSlimeKey = "FLow.Slimes.Selected";
+        internal bool OwnsSlime(int id) => id == 0 || (id > 0 && id < SlimeSpeciesCount &&
+            (PlayerPrefs.GetInt(SlimeUnlocksKey, 0) & (1 << id)) != 0);
+        internal int SelectedSlime
+        {
+            get
+            {
+                int saved = PlayerPrefs.GetInt(SelectedSlimeKey, 0);
+                return OwnsSlime(saved) ? saved : 0;
+            }
+        }
+
+        internal void ChooseSlime(int id, Action<string> finished)
+        {
+            if (playing || loading || speedAdPending || id < 0 || id >= SlimeSpeciesCount) return;
+            void Equip(string error)
+            {
+                if (error == null)
+                {
+                    if (!OwnsSlime(id))
+                    {
+                        int unlocked = PlayerPrefs.GetInt(SlimeUnlocksKey, 0);
+                        PlayerPrefs.SetInt(SlimeUnlocksKey, unlocked | (1 << id));
+                    }
+                    PlayerPrefs.SetInt(SelectedSlimeKey, id);
+                    PlayerPrefs.Save();
+                }
+                finished(error);
+            }
+
+            // Slime unlocks are instant during the prototype until a rewarded provider is installed.
+            if (OwnsSlime(id) || ShowRewardedSpeedAd == null) Equip(null);
+            else RequestRewardedAd(Equip, onHome: true);
+        }
+
         private const string GoldKey = "FLow.Gold";
         private const string SpeedExpiryKey = "FLow.PaidSpeed2Expiry";
         private const float BaseGameplaySpeed = .6f;
@@ -90,6 +140,7 @@ namespace FLow
         {
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            long.TryParse(PlayerPrefs.GetString(HeartsFullAtKey, ""), out heartsFullAt);
             gold = Mathf.Max(0, PlayerPrefs.GetInt(GoldKey, 0));
             long.TryParse(PlayerPrefs.GetString(SpeedExpiryKey, ""), out speed2ExpiryTicks);
             if (speed2ExpiryTicks < 0 || speed2ExpiryTicks > DateTime.MaxValue.Ticks) speed2ExpiryTicks = 0;
@@ -103,7 +154,15 @@ namespace FLow
         {
             if (loading || speedAdPending) return;
 
+            heartsFullAt = 0;
+            PlayerPrefs.DeleteKey(HeartsFullAtKey);
+            PlayerPrefs.DeleteKey("FLow.Vibration");
             PlayerPrefs.DeleteKey(GoldKey);
+            PlayerPrefs.DeleteKey(SlimeUnlocksKey);
+            PlayerPrefs.DeleteKey(SelectedSlimeKey);
+            PlayerPrefs.DeleteKey(DailyClaimDateKey);
+            PlayerPrefs.DeleteKey(DailyClaimDayKey);
+            PlayerPrefs.DeleteKey(DailyPrizeKey);
             foreach (BoosterKind kind in Enum.GetValues(typeof(BoosterKind)))
                 PlayerPrefs.DeleteKey(BoosterUsesKey(kind));
             PlayerPrefs.DeleteKey(SpeedExpiryKey);
@@ -132,6 +191,12 @@ namespace FLow
         public void ReturnHome()
         {
             if (loading || speedAdPending) return;
+            if (!playing) return;
+            if (!success && (completed || lastTrayArrivalFrame >= 0))
+            {
+                long now = UtcSeconds;
+                SetHeartDeadline(now + MissingHeartSeconds(now) + HeartInterval);
+            }
             playing = false;
             if (success) levelNumber = Mathf.Min(levelNumber + 1, FlowLevelRepository.MaxLevel);
             ui.ShowHome();
@@ -140,6 +205,11 @@ namespace FLow
         public void Open(int newLevel)
         {
             if (loading || speedAdPending) return;
+            if (HeartCount(UtcSeconds) == 0)
+            {
+                ui.OpenHeartShop();
+                return;
+            }
             levelNumber = Mathf.Clamp(newLevel, 1, FlowLevelRepository.MaxLevel);
             PlayerPrefs.SetInt("FLow.Level", levelNumber);
             PlayerPrefs.Save();
@@ -180,6 +250,106 @@ namespace FLow
             if (playing || loading) return;
             SetGold((int)Math.Min(int.MaxValue, (long)gold + 100_000));
             PlayerPrefs.Save();
+        }
+
+        private static int LocalCalendarDate
+        {
+            get
+            {
+                var today = DateTime.Today;
+                return today.Year * 10000 + today.Month * 100 + today.Day;
+            }
+        }
+
+        private int LastDailyRewardDay => Mathf.Clamp(PlayerPrefs.GetInt(DailyClaimDayKey, 0), 0, DailyRewardDays);
+        private int LastDailyClaimDate => PlayerPrefs.GetInt(DailyClaimDateKey, 0);
+        internal bool DailyRewardAvailable => LocalCalendarDate > LastDailyClaimDate;
+        internal int DailyRewardDay => DailyRewardAvailable ? LastDailyRewardDay % DailyRewardDays + 1 : LastDailyRewardDay;
+        internal string DailyPrize => PlayerPrefs.GetString(DailyPrizeKey, "");
+
+        internal bool TryClaimDailyReward(int day)
+        {
+            int today = LocalCalendarDate;
+            if (today <= LastDailyClaimDate || day != LastDailyRewardDay % DailyRewardDays + 1) return false;
+
+            int prize = UnityEngine.Random.Range(0, 8);
+            string description;
+            if (prize < DailyCoinRewards.Length)
+            {
+                int amount = DailyCoinRewards[prize];
+                SetGold((int)Math.Min(int.MaxValue, (long)gold + amount));
+                description = "+" + amount + " GOLD";
+            }
+            else
+            {
+                BoosterKind kind = prize switch
+                {
+                    5 => BoosterKind.Slot,
+                    6 => BoosterKind.SweetPick,
+                    7 => BoosterKind.Ufo,
+                    _ => (BoosterKind)UnityEngine.Random.Range(0, 3)
+                };
+                int uses = BoosterUses(kind);
+                PlayerPrefs.SetInt(BoosterUsesKey(kind), (int)Math.Min(int.MaxValue, (long)uses + 1));
+                description = kind switch
+                {
+                    BoosterKind.Slot => "+1 MORE SLOT",
+                    BoosterKind.SweetPick => "+1 SWEET PICK",
+                    _ => "+1 UFO"
+                };
+            }
+
+            PlayerPrefs.SetInt(DailyClaimDateKey, today);
+            PlayerPrefs.SetInt(DailyClaimDayKey, day);
+            PlayerPrefs.SetString(DailyPrizeKey, description);
+            PlayerPrefs.Save();
+            return true;
+        }
+
+        private static long UtcSeconds => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+        // One deadline preserves partially elapsed intervals and handles offline recovery.
+        private int MissingHeartSeconds(long now) =>
+            (int)(Math.Max(now, Math.Min(heartsFullAt, now + MaxHearts * HeartInterval)) - now);
+
+        private int HeartCount(long now) =>
+            MaxHearts - (MissingHeartSeconds(now) + HeartInterval - 1) / HeartInterval;
+
+        private void SetHeartDeadline(long fullAt)
+        {
+            heartsFullAt = fullAt;
+            PlayerPrefs.SetString(HeartsFullAtKey, fullAt.ToString());
+            PlayerPrefs.Save();
+            lastHeartDisplaySecond = -1;
+        }
+
+        internal void RefreshHeartDisplay(bool force = false)
+        {
+            long now = UtcSeconds;
+            if (!force && now == lastHeartDisplaySecond) return;
+            lastHeartDisplaySecond = now;
+            int missing = MissingHeartSeconds(now);
+            ui.RefreshHearts(HeartCount(now), missing == 0 ? 0 : (missing - 1) % HeartInterval + 1);
+        }
+
+        internal void GetHeart(bool useAd, Action<string> finished)
+        {
+            if (playing || loading || speedAdPending) return;
+            if (HeartCount(UtcSeconds) == MaxHearts) { finished("Hearts are full."); return; }
+            if (!useAd && gold < HeartPrice) { finished("Not enough gold."); return; }
+
+            void Grant(string error)
+            {
+                if (error != null) { finished(error); return; }
+                long now = UtcSeconds;
+                int missing = MissingHeartSeconds(now);
+                if (missing == 0) { finished("Hearts are full."); return; }
+                if (!useAd) SetGold(gold - HeartPrice);
+                SetHeartDeadline(now + Math.Max(0, missing - HeartInterval));
+                finished("+1 heart");
+            }
+            if (useAd) RequestRewardedAd(Grant, onHome: true);
+            else Grant(null);
         }
 
         private void SetGold(int balance)
@@ -246,7 +416,7 @@ namespace FLow
             });
         }
 
-        private void RequestRewardedAd(Action<string> finished)
+        private void RequestRewardedAd(Action<string> finished, bool onHome = false)
         {
             if (speedAdPending) return;
             var showAd = ShowRewardedSpeedAd;
@@ -265,7 +435,7 @@ namespace FLow
                 handled = true;
                 if (this == null || requestedAttempt != attemptId) return;
                 speedAdPending = false;
-                if (!playing || completed) return;
+                if (onHome ? playing : (!playing || completed)) return;
                 finished(earned ? null : "Ad not completed. Reward unavailable.");
             }
 
@@ -400,6 +570,9 @@ namespace FLow
             // A reserved slime cannot eat before it has a visible slot and starts its jump.
             piece.NextBiteAt = float.PositiveInfinity;
             tray.Add(piece);
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+            if (PlayerPrefs.GetInt("FLow.Vibration", 1) != 0) Handheld.Vibrate();
+#endif
             ui.HoldQueueColumn(column);
             message = piece.Kind == "HiddenQueueBlockDef" ? "Mystery slime selected."
                 : "Slime C" + piece.ColorId + " selected: " + piece.UnitsLeft + " points.";
@@ -413,6 +586,7 @@ namespace FLow
             if (ui == null) return;
             ui.RefreshViewport();
             ui.TickScreenTransition(Time.unscaledDeltaTime);
+            if (!playing) RefreshHeartDisplay();
             if (!playing || ui.IsScreenTransitioning) return;
             if (gameplaySpeed == 2 && !IsSpeedUnlocked(2))
             {

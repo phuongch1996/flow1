@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace FLow
 {
-    // Procedural uGUI character: shares the existing canvas, needs no art package.
+    // Shared illustrated body with articulated face and hands.
     public sealed class FlowSlimeView
     {
         public readonly RectTransform Root;
@@ -14,22 +14,20 @@ namespace FLow
         private readonly Image skin;
         private readonly Image leftHand;
         private readonly Image rightHand;
-        private readonly Image crest;
-        private readonly Image leftOrnament;
-        private readonly Image rightOrnament;
-        private int variant = -1;
+        private static Sprite[] skins;
+        private static Sprite[] gameplaySkins;
+        private static Sprite basicSkin;
         private readonly Text counter;
         private readonly CanvasGroup opacity;
         private readonly float phase;
-        private static Sprite blob;
         private static Sprite circle;
         public float Eating;
         public float Chewing;
 
         public FlowSlimeView(Transform parent, Font font, string name, bool showCount)
         {
-            if (blob == null) blob = BuildShape(false);
-            if (circle == null) circle = BuildShape(true);
+            if (skins == null) skins = LoadSkins("Flow/BotanicalSlimes");
+            if (circle == null) circle = BuildCircle();
             Root = Rect(name, parent, 0, 0, 1, 1);
             opacity = Root.gameObject.AddComponent<CanvasGroup>();
             opacity.blocksRaycasts = false;
@@ -37,22 +35,14 @@ namespace FLow
             phase = Random.value * 6.28f;
             Part(Root, "Shadow", circle, new Color(0, 0, 0, .22f), .06f, .02f, .94f, .18f);
             body = Rect("Squishy body", Root, .01f, .12f, .99f, 1);
-            Part(body, "Outline", blob, new Color(.08f, .13f, .19f), 0, 0, 1, 1);
-            skin = Part(body, "Jelly", blob, Color.white, .035f, .035f, .965f, .97f);
-            crest = Part(body, "Crest", circle, Color.white, 0, 0, 1, 1);
-            leftOrnament = Part(body, "Left ornament", circle, Color.white, 0, 0, 1, 1);
-            rightOrnament = Part(body, "Right ornament", circle, Color.white, 0, 0, 1, 1);
-            Part(body, "Gloss", circle, new Color(1, 1, 1, .38f), .18f, .67f, .42f, .85f);
-            Part(body, "Gloss dot", circle, new Color(1, 1, 1, .65f), .46f, .77f, .54f, .86f);
-            leftEye = Part(body, "Left eye", circle, Color.white, .23f, .34f, .39f, .60f).rectTransform;
-            rightEye = Part(body, "Right eye", circle, Color.white, .61f, .34f, .77f, .60f).rectTransform;
-            Part(leftEye, "Pupil", circle, new Color(.07f, .12f, .18f), .28f, .08f, .87f, .79f);
-            Part(rightEye, "Pupil", circle, new Color(.07f, .12f, .18f), .13f, .08f, .72f, .79f);
+            skin = Part(body, "Botanical jelly", skins[0], Color.white, 0, 0, 1, 1);
+            leftEye = Part(body, "Left eye", circle, new Color(.13f,.08f,.23f), .32f, .24f, .40f, .36f).rectTransform;
+            rightEye = Part(body, "Right eye", circle, new Color(.13f,.08f,.23f), .60f, .24f, .68f, .36f).rectTransform;
             Part(leftEye, "Eye shine", circle, Color.white, .32f, .54f, .52f, .75f);
             Part(rightEye, "Eye shine", circle, Color.white, .2f, .54f, .4f, .75f);
-            Part(body, "Left blush", circle, new Color(1, .52f, .64f, .6f), .10f, .26f, .29f, .35f);
-            Part(body, "Right blush", circle, new Color(1, .52f, .64f, .6f), .71f, .26f, .90f, .35f);
-            Mouth = Part(body, "Mouth", circle, new Color(.23f, .07f, .16f), .42f, .24f, .58f, .33f).rectTransform;
+            Part(body, "Left blush", circle, new Color(1, .52f, .64f, .6f), .21f, .22f, .32f, .27f);
+            Part(body, "Right blush", circle, new Color(1, .52f, .64f, .6f), .68f, .22f, .79f, .27f);
+            Mouth = Part(body, "Mouth", circle, new Color(.23f, .07f, .16f), .45f, .17f, .55f, .23f).rectTransform;
             Part(Mouth, "Pink tongue", circle, new Color(1, .47f, .61f), .15f, .04f, .85f, .40f);
             leftHand = Part(Root, "Left hand", circle, Color.white, .42f, .44f, .58f, .58f);
             rightHand = Part(Root, "Right hand", circle, Color.white, .42f, .44f, .58f, .58f);
@@ -77,83 +67,46 @@ namespace FLow
             }
         }
 
-        public void SetColor(Color colour)
+        private static Sprite[] LoadSkins(string resource)
         {
-            skin.color = colour;
-            leftHand.color = rightHand.color = Color.Lerp(colour, Color.black, .16f);
-            Color.RGBToHSV(colour, out float hue, out float saturation, out float value);
-            int nextVariant;
-            if (saturation < .18f) nextVariant = 8;
-            else if (value < .56f && hue < .17f) nextVariant = 9;
-            else nextVariant = Mathf.FloorToInt(hue * 8f + .5f) % 8;
-            if (variant == nextVariant) return;
-            variant = nextVariant;
-
-            switch (variant)
+            var texture = Resources.Load<Texture2D>(resource);
+            var sprites = new Sprite[10];
+            float width = texture.width / 5f, height = texture.height / 2f;
+            for (int i = 0; i < sprites.Length; i++)
             {
-                case 0: // Red: twin horns.
-                    Detail(crest, false, Color.white, 0, 0, 0, 0);
-                    Detail(leftOrnament, true, new Color(.52f, .13f, .20f), .10f, .73f, .32f, 1.03f, 32);
-                    Detail(rightOrnament, true, new Color(.52f, .13f, .20f), .68f, .73f, .90f, 1.03f, -32);
-                    break;
-                case 1: // Orange: sunspots.
-                    Detail(crest, true, new Color(1f, .37f, .13f), .44f, .72f, .66f, .92f, 20);
-                    Detail(leftOrnament, true, new Color(1f, .69f, .26f), .19f, .60f, .30f, .72f);
-                    Detail(rightOrnament, true, new Color(1f, .45f, .15f), .69f, .72f, .80f, .84f);
-                    break;
-                case 2: // Lime: sprout.
-                case 3: // Green: tall sprout.
-                    Detail(crest, true, new Color(.23f, .49f, .13f), .46f, .78f, .54f, 1f);
-                    Detail(leftOrnament, true, new Color(.38f, .78f, .16f), .24f, .90f, .51f, 1.07f, -25);
-                    Detail(rightOrnament, true, new Color(.14f, .62f, .27f), .49f, .92f, .77f, variant == 2 ? 1.10f : 1.19f, 28);
-                    break;
-                case 4: // Cyan: curled ears.
-                    Detail(crest, false, Color.white, 0, 0, 0, 0);
-                    Detail(leftOrnament, true, new Color(.85f, 1f, .94f), -.04f, .65f, .23f, .91f, -34);
-                    Detail(rightOrnament, true, new Color(.85f, 1f, .94f), .77f, .65f, 1.04f, .91f, 34);
-                    break;
-                case 5: // Blue: snow cap.
-                    Detail(crest, true, new Color(.92f, .98f, 1f), .20f, .70f, .80f, .96f);
-                    Detail(leftOrnament, true, new Color(.67f, .91f, 1f), .17f, .61f, .39f, .81f, 20);
-                    Detail(rightOrnament, true, new Color(.76f, .94f, 1f), .62f, .62f, .83f, .84f, -20);
-                    break;
-                case 6: // Violet: antenna.
-                    Detail(crest, true, new Color(.82f, .65f, 1f), .44f, .98f, .62f, 1.15f);
-                    Detail(leftOrnament, true, new Color(.53f, .32f, .83f), .47f, .77f, .56f, 1.04f, -12);
-                    Detail(rightOrnament, false, Color.white, 0, 0, 0, 0);
-                    crest.transform.SetAsLastSibling();
-                    break;
-                case 7: // Pink: bow.
-                    Detail(crest, true, new Color(1f, .81f, .89f), .48f, .79f, .62f, .94f);
-                    Detail(leftOrnament, true, new Color(.87f, .25f, .55f), .29f, .76f, .53f, .95f, -30);
-                    Detail(rightOrnament, true, new Color(.97f, .36f, .66f), .57f, .76f, .81f, .95f, 30);
-                    break;
-                case 8: // Neutral: pearl crest.
-                    Detail(crest, true, new Color(.95f, .95f, 1f), .39f, .80f, .61f, 1.06f);
-                    Detail(leftOrnament, true, new Color(.73f, .81f, .88f), .25f, .70f, .39f, .83f);
-                    Detail(rightOrnament, true, new Color(.73f, .81f, .88f), .61f, .70f, .75f, .83f);
-                    break;
-                case 9: // Brown: chocolate ears.
-                    Detail(crest, true, new Color(.77f, .48f, .31f), .37f, .72f, .63f, .88f);
-                    Detail(leftOrnament, true, new Color(.35f, .16f, .10f), .09f, .74f, .32f, 1.03f, 30);
-                    Detail(rightOrnament, true, new Color(.35f, .16f, .10f), .68f, .74f, .91f, 1.03f, -30);
-                    break;
+                var cell = new Rect(i % 5 * width, (1 - i / 5) * height, width, height);
+                sprites[i] = Sprite.Create(texture, cell, new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
             }
+            return sprites;
         }
 
-        private static void Detail(Image image, bool visible, Color color,
-            float left, float bottom, float right, float top, float angle = 0f)
+        internal void SetSpecies(int species, Color colour, bool gameplay)
         {
-            image.gameObject.SetActive(visible);
-            if (!visible) return;
-            image.color = color;
-            image.rectTransform.anchorMin = new Vector2(left, bottom);
-            image.rectTransform.anchorMax = new Vector2(right, top);
-            image.rectTransform.localRotation = Quaternion.Euler(0f, 0f, angle);
+            if (species == 0)
+            {
+                if (basicSkin == null)
+                {
+                    var texture = Resources.Load<Texture2D>("Flow/BasicSlime");
+                    basicSkin = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                        new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
+                }
+                skin.sprite = basicSkin;
+            }
+            else if (gameplay)
+            {
+                if (gameplaySkins == null) gameplaySkins = LoadSkins("Flow/BotanicalSlimeShading");
+                skin.sprite = gameplaySkins[species - 1];
+            }
+            else skin.sprite = skins[species - 1];
+
+            skin.color = gameplay || species == 0 ? colour :
+                Color.Lerp(Color.white, colour, species == 9 ? .90f : .16f);
+            leftHand.color = rightHand.color = gameplay ? colour : Color.Lerp(colour, Color.black, .16f);
         }
 
         internal void SetCarryPose(Vector2? cargoPosition, float cargoWidth = 0f)
         {
+            leftHand.enabled = rightHand.enabled = cargoPosition.HasValue;
             var size = Root.rect.size;
             var center = cargoPosition ?? Vector2.down * (size.y * .08f);
             float reach = cargoPosition.HasValue ? cargoWidth * .5f : size.x * .36f;
@@ -206,7 +159,7 @@ namespace FLow
             return image;
         }
 
-        private static Sprite BuildShape(bool ellipse)
+        private static Sprite BuildCircle()
         {
             const int size = 96;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
@@ -216,17 +169,8 @@ namespace FLow
                 {
                     float nx = (x + .5f) / size * 2 - 1;
                     float ny = (y + .5f) / size;
-                    float distance = ellipse
-                        ? nx * nx + (ny * 2 - 1) * (ny * 2 - 1)
-                        : nx * nx / .92f + (ny - .46f) * (ny - .46f) / .235f;
-                    float alpha = Mathf.Clamp01((1 - distance) * 48);
-                    if (!ellipse)
-                    {
-                        float floor = .09f + .035f * Mathf.Cos(nx * 13);
-                        alpha *= Mathf.Clamp01((ny - floor) * 96);
-                    }
-                    float light = ellipse ? 1 : .80f + ny * .20f;
-                    pixels[y * size + x] = new Color(light, light, light, alpha);
+                    float distance = nx * nx + (ny * 2 - 1) * (ny * 2 - 1);
+                    pixels[y * size + x] = new Color(1, 1, 1, Mathf.Clamp01((1 - distance) * 48));
                 }
             tex.SetPixels32(pixels);
             tex.Apply();
