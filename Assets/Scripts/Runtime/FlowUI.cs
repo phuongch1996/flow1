@@ -607,6 +607,13 @@ namespace FLow
             var panelTexture = Resources.Load<Texture2D>("Flow/DailyFrame");
             panelImage.sprite = Sprite.Create(panelTexture,new Rect(0,0,panelTexture.width,panelTexture.height),new Vector2(.5f,.5f));
             var panelRect = panelImage.rectTransform;
+            var dailyTitle = AddText(panelRect,"Daily title","Daily Reward",44,FontStyle.Bold,Color.white,TextAnchor.MiddleCenter);
+            Place(dailyTitle.rectTransform,.16f,.864f,.84f,.977f);
+            dailyTitle.resizeTextForBestFit = true;
+            dailyTitle.resizeTextMaxSize = 44;
+            var titleEdge = dailyTitle.gameObject.AddComponent<Outline>();
+            titleEdge.effectColor = FromHex("924516");
+            titleEdge.effectDistance = new Vector2(2,-2);
             var fit = panelImage.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = (float)panelTexture.width / panelTexture.height;
@@ -646,7 +653,7 @@ namespace FLow
                 reveal.gameObject.SetActive(false);
                 bool available = game.DailyRewardAvailable;
                 foreach (var button in baskets) button.interactable = available;
-                status.text = available ? "Pick a mystery box" : game.DailyPrize + "  -  Next gift tomorrow";
+                status.text = available ? "Pick a mystery box" : "Next gift tomorrow";
             }
             void SelectBasket()
             {
@@ -722,12 +729,8 @@ namespace FLow
             var panelFit = frame.gameObject.AddComponent<AspectRatioFitter>();
             panelFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             panelFit.aspectRatio = (float)texture.width / texture.height;
-            // Extend the blank strip beside the Daily title across its lettering.
-            var ribbon = AddImage(slimeCollection,"Collection title background",Color.white,false);
-            ribbon.sprite = Sprite.Create(texture,new Rect(85,560,2,62),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect);
-            Place(ribbon.rectTransform,98f/492f,560f/644f,386f/492f,622f/644f);
-            var title = AddText(ribbon.transform,"Title","Slimes",44,FontStyle.Bold,Color.white,TextAnchor.MiddleCenter);
-            Stretch(title.rectTransform);
+            var title = AddText(slimeCollection,"Title","Slimes",44,FontStyle.Bold,Color.white,TextAnchor.MiddleCenter);
+            Place(title.rectTransform,.16f,.864f,.84f,.977f);
             var outline = title.gameObject.AddComponent<Outline>();
             outline.effectColor = FromHex("924516");
             outline.effectDistance = new Vector2(2,-2);
