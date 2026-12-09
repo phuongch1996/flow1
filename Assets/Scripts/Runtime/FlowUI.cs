@@ -16,11 +16,14 @@ namespace FLow
         private readonly Sprite roundButton;
         private readonly Sprite lacqueredButton;
         private readonly Sprite lacqueredRoundButton;
+        private const float HomeSettingsWidth = .15f;
+        private const float HomeHeaderBottom = .911f;
+        private const float HomeHeaderTop = .98f;
         private enum HomeTone { Blue, Violet, Orange, Lime, White }
         private readonly Sprite[] homeSkins = new Sprite[5];
         private readonly Image homeSky;
         private RectTransform slimeCollection;
-        private readonly Text[] slimeActions = new Text[FlowGame.SlimeSpeciesCount];
+        private readonly Button[] slimeActions = new Button[FlowGame.SlimeSpeciesCount];
         private Text slimeFeedback;
         private readonly List<FlowSlimeView> collectionSlimes = new List<FlowSlimeView>();
         private readonly RectTransform root;
@@ -42,6 +45,8 @@ namespace FLow
         private readonly Dictionary<string, Sprite> featureIcons = new Dictionary<string, Sprite>();
         private readonly InputField levelInput;
         private readonly Text homeLevel;
+        private readonly Sprite[] popupArt = new Sprite[8];
+        private enum PopupFace { Replay, Home, CloseGameSettings, CloseHomeSettings, BuyHeart, WatchHeart, CloseHeart, CloseDaily }
         private readonly Sprite[] settingsArt = new Sprite[5];
         private Action refreshSettings;
 
@@ -248,16 +253,22 @@ namespace FLow
             Stretch(home);
             homeCanvas = home.gameObject.AddComponent<CanvasGroup>();
             homeGold = AddGoldCounter(home);
-            var hearts = AddCounterFrame(home, "Heart counter", "HeartCounter", .225f, .90f, .58f, .992f);
+            var hearts = AddHomeCounterFrame("Heart counter", "HeartCounter", .4025f, 173f);
             homeHearts = AddText(hearts, "Heart count", "", 35, FontStyle.Bold, FromHex("FFF1BC"), TextAnchor.MiddleCenter);
             Place(homeHearts.rectTransform, .02f, .32f, .32f, .91f);
+            homeHearts.resizeTextForBestFit = true;
+            homeHearts.resizeTextMinSize = 7;
+            homeHearts.resizeTextMaxSize = 35;
             var countOutline = homeHearts.gameObject.AddComponent<Outline>();
             countOutline.effectColor = FromHex("74230E");
-            countOutline.effectDistance = new Vector2(2, -2);
+            countOutline.effectDistance = new Vector2(1, -1);
             heartRefillStatus = AddText(hearts, "Heart refill status", "", 27, FontStyle.Bold, FromHex("163857"), TextAnchor.MiddleCenter);
             Place(heartRefillStatus.rectTransform, .41f, .24f, .94f, .80f);
+            heartRefillStatus.resizeTextForBestFit = true;
+            heartRefillStatus.resizeTextMinSize = 7;
+            heartRefillStatus.resizeTextMaxSize = 27;
             var getHearts = AddImage(hearts, "Get hearts", Color.clear, false);
-            Stretch(getHearts.rectTransform);
+            Place(getHearts.rectTransform, 0f, -.5f, 1f, 1.5f);
             getHearts.raycastTarget = true;
             var heartButton = getHearts.gameObject.AddComponent<FlowPressButton>();
             heartButton.targetGraphic = getHearts;
@@ -379,6 +390,18 @@ namespace FLow
             var pauseDim = AddImage(pauseOverlay, "Modal Backdrop", new Color(.16f, .09f, .17f, .66f), false);
             Stretch(pauseDim.rectTransform);
             pauseDim.raycastTarget = true;
+            var faces = Resources.Load<Texture2D>("Flow/PopupButtons");
+            RectInt[] faceRects = {
+                new RectInt(0,0,294,118), new RectInt(300,0,294,120), new RectInt(610,0,98,104),
+                new RectInt(716,0,98,104), new RectInt(0,140,315,105), new RectInt(325,140,315,105),
+                new RectInt(650,140,73,94), new RectInt(730,140,73,94)
+            };
+            for (int i = 0; i < faceRects.Length; i++)
+            {
+                var r = faceRects[i];
+                popupArt[i] = Sprite.Create(faces, new Rect(r.x, faces.height-r.yMax, r.width, r.height),
+                    new Vector2(.5f,.5f), 100f, 0, SpriteMeshType.FullRect);
+            }
             var sheet = Resources.Load<Texture2D>("Flow/SettingsArt");
             Rect[] regions = { new Rect(0,316,605,708), new Rect(620,619,605,405),
                 new Rect(620,458,133,136), new Rect(760,458,133,136), new Rect(900,458,133,136) };
@@ -406,27 +429,22 @@ namespace FLow
             var shopFit = shopFace.gameObject.AddComponent<AspectRatioFitter>();
             shopFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             shopFit.aspectRatio = 492f / 644f;
-            Button ShopButton(string name, float left, float bottom, float right, float top, Action action)
+            Button ShopButton(string name, PopupFace art, float x, float y, Action action)
             {
-                var hit = AddImage(heartShop, name, Color.clear, false);
-                Place(hit.rectTransform,left,bottom,right,top);
-                hit.raycastTarget = true;
-                var button = hit.gameObject.AddComponent<FlowPressButton>();
-                button.targetGraphic = hit;
-                button.PressRegion(shopFace, hit.rectTransform);
+                var button = AddPopupButton(heartShop, name, popupArt[(int)art], x, y, 492, 644);
                 button.onClick.AddListener(() => { game.Audio.Play(FlowAudio.Cue.Tap); action(); });
                 return button;
             }
-            ShopButton("Close heart shop", .84f,.81f,1f,.96f,CloseFeatures);
+            ShopButton("Close heart shop", PopupFace.CloseHeart, 419, 30, CloseFeatures);
             heartSummary = AddText(heartShop, "Heart status", "", 29, FontStyle.Bold, FromHex("693411"), TextAnchor.MiddleCenter);
             Place(heartSummary.rectTransform,.04f,.50f,.96f,.64f);
-            buyHeart = ShopButton("Buy one heart", .19f,.335f,.81f,.485f,() => ClaimHeart(false));
-            var price = AddText(buyHeart.transform,"Price",FlowGame.HeartPrice.ToString(),34,FontStyle.Bold,Color.white,TextAnchor.MiddleCenter);
+            buyHeart = ShopButton("Buy one heart", PopupFace.BuyHeart, 88, 327,() => ClaimHeart(false));
+            var price = AddText(buyHeart.targetGraphic.transform,"Price",FlowGame.HeartPrice.ToString(),34,FontStyle.Bold,Color.white,TextAnchor.MiddleCenter);
             Place(price.rectTransform,.47f,.11f,.76f,.94f);
             var outline = price.gameObject.AddComponent<Outline>();
             outline.effectColor = FromHex("35551A");
             outline.effectDistance = new Vector2(2,-2);
-            watchHeartAd = ShopButton("Ad for one heart", .19f,.17f,.81f,.32f,() => ClaimHeart(true));
+            watchHeartAd = ShopButton("Ad for one heart", PopupFace.WatchHeart, 88, 433,() => ClaimHeart(true));
             heartFeedback = AddText(heartShop, "Shop feedback", "", 18, FontStyle.Bold, FromHex("693411"), TextAnchor.MiddleCenter);
             Place(heartFeedback.rectTransform,.03f,.066f,.97f,.157f);
             featurePanels.Add(shopOverlay);
@@ -592,11 +610,7 @@ namespace FLow
             var fit = panelImage.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = (float)panelTexture.width / panelTexture.height;
-            var close = AddImage(panelRect,"Close daily",Color.clear,false);
-            Place(close.rectTransform,.84f,.81f,1f,.96f);
-            close.raycastTarget = true;
-            var closeDaily = close.gameObject.AddComponent<FlowPressButton>();
-            closeDaily.PressRegion(panelImage, close.rectTransform);
+            var closeDaily = AddPopupButton(panelRect, "Close daily", popupArt[(int)PopupFace.CloseDaily], 419,30,492,644);
             closeDaily.onClick.AddListener(CloseFeatures);
             var status = AddText(panelRect,"Daily status","",26,FontStyle.Bold,FromHex("743917"),TextAnchor.MiddleCenter);
             Place(status.rectTransform,.10f,.095f,.90f,.18f);
@@ -682,7 +696,7 @@ namespace FLow
             AddFeatureText(pass, "No active season.", .30f, .50f);
 
             BuildSlimeCollection();
-            AddHomeControl(home, "Settings", "gear", "", .06f, .911f, .21f, .98f, HomeTone.Blue, () => OpenFeature((RectTransform)settings.parent));
+            AddHomeControl(home, "Settings", "gear", "", .06f, HomeHeaderBottom, .06f + HomeSettingsWidth, HomeHeaderTop, HomeTone.Blue, () => OpenFeature((RectTransform)settings.parent));
             AddHomeControl(home, "Daily Reward", "gift", "Daily", .025f, .72f, .235f, .84f, HomeTone.Blue, () =>
             {
                 RefreshDailyReward();
@@ -699,10 +713,44 @@ namespace FLow
             var dim = AddImage(overlay, "Backdrop", new Color(.15f,.09f,.08f,.64f), false);
             Stretch(dim.rectTransform);
             dim.raycastTarget = true;
-            slimeCollection = AddToyPanel(overlay, "Slime collection", .075f,.085f,.925f,.885f,
-                FromHex("F3CD96"), FromHex("A85517"));
-            AddPlaque(slimeCollection, "Slimes", .12f,.905f,.88f,1.05f,FromHex("F6A23F"),38);
-            AddIconButton(slimeCollection,"Close collection","close",.84f,.92f,1.01f,1.047f,CloseFeatures);
+            var area = NewRect("Collection area", overlay);
+            Place(area,.045f,.12f,.955f,.965f);
+            var frame = AddImage(area,"Slime collection",Color.white,false);
+            var texture = Resources.Load<Texture2D>("Flow/DailyFrame");
+            frame.sprite = Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f));
+            slimeCollection = frame.rectTransform;
+            var panelFit = frame.gameObject.AddComponent<AspectRatioFitter>();
+            panelFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            panelFit.aspectRatio = (float)texture.width / texture.height;
+            // Extend the blank strip beside the Daily title across its lettering.
+            var ribbon = AddImage(slimeCollection,"Collection title background",Color.white,false);
+            ribbon.sprite = Sprite.Create(texture,new Rect(85,560,2,62),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect);
+            Place(ribbon.rectTransform,98f/492f,560f/644f,386f/492f,622f/644f);
+            var title = AddText(ribbon.transform,"Title","Slimes",44,FontStyle.Bold,Color.white,TextAnchor.MiddleCenter);
+            Stretch(title.rectTransform);
+            var outline = title.gameObject.AddComponent<Outline>();
+            outline.effectColor = FromHex("924516");
+            outline.effectDistance = new Vector2(2,-2);
+            AddPopupButton(slimeCollection,"Close collection",popupArt[(int)PopupFace.CloseDaily],419,30,492,644)
+                .onClick.AddListener(CloseFeatures);
+
+            // Cover the footer baked into the Daily frame with its plain interior.
+            var interior = AddImage(slimeCollection,"Collection lower interior",Color.white,false);
+            interior.sprite = Sprite.Create(texture,new Rect(230,310,4,4),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect);
+            Place(interior.rectTransform,.073f,.072f,.927f,.183f);
+            var viewport = AddImage(slimeCollection,"Slime cards",Color.clear,false);
+            Place(viewport.rectTransform,.066f,.075f,.934f,.795f);
+            viewport.raycastTarget = true;
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var grid = NewRect("Collection rows",viewport.transform);
+            Place(grid,0,-1f,1,1); // Six rows in total, three visible at a time.
+            grid.pivot = Vector2.up;
+            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = viewport.rectTransform;
+            scroll.content = grid;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 35;
             var types = new (string Name, string Color)[] {
                 ("Basic","86E9D1"), ("Rosebud","EB5252"), ("Honeycomb","FFAA49"),
                 ("Sprout","B4E74F"), ("Cactus","53D677"),
@@ -713,68 +761,55 @@ namespace FLow
             for (int i = 0; i < types.Length; i++)
             {
                 int species = i;
-                float x = .045f + i % 3 * .307f;
-                float y = .70f - i / 3 * .20f;
-                var card = AddToyPanel(slimeCollection, types[i].Name, x,y,x+.29f,y+.184f,
-                    Color.white, FromHex("C5BBD0"));
+                float x = .079f + i % 2 * .43f;
+                float top = .995f - i / 2 / 6f;
+                var card = AddHomeSurface(grid, types[i].Name, x,top-.158f,x+.412f,top,HomeTone.White);
                 var modelArea = NewRect("Preview area", card);
-                Place(modelArea,.09f,.39f,.91f,.98f);
-                var slime = new FlowSlimeView(modelArea,font,types[i].Name + " preview",false);
-                var fit = slime.Root.gameObject.AddComponent<AspectRatioFitter>();
-                fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-                fit.aspectRatio = 1.18f;
+                Place(modelArea,.055f,.36f,.945f,.99f);
+                var slime = new FlowSlimeView(modelArea,font,types[i].Name + " preview",false, collectionPreview: true);
                 slime.SetSpecies(species, FromHex(types[i].Color), false);
                 collectionSlimes.Add(slime);
                 var label = AddText(card,"Name",types[i].Name,22,FontStyle.Bold,FromHex("71391D"),TextAnchor.MiddleCenter);
-                Place(label.rectTransform,.03f,.227f,.97f,.425f);
+                Place(label.rectTransform,.02f,.25f,.98f,.43f);
                 label.resizeTextForBestFit = true;
                 label.resizeTextMaxSize = 22;
-                var action = AddText(card, "Action", "", 16, FontStyle.Bold, FromHex("234F81"), TextAnchor.MiddleCenter);
-                Place(action.rectTransform,.03f,.057f,.97f,.234f);
-                action.resizeTextForBestFit = true;
-                action.resizeTextMaxSize = 16;
-                slimeActions[i] = action;
-                var target = card.GetComponent<Image>();
-                target.raycastTarget = true;
-                var choose = card.gameObject.AddComponent<FlowPressButton>();
-                choose.targetGraphic = target;
-                choose.transition = Selectable.Transition.None;
-                choose.onClick.AddListener(() =>
-                {
-                    if (game.IsSpeedAdPending) return;
-                    slimeFeedback.text = game.OwnsSlime(species) ? "" : "Opening rewarded ad...";
-                    game.ChooseSlime(species, RefreshSlimeCollection);
-                });
+                if (species == 0) continue;
+                var button = AddHomeControl(card, "Unlock status", null, "Watch Ads",
+                    .13f,.025f,.87f,.255f,HomeTone.Lime, () =>
+                    {
+                        if (game.IsSpeedAdPending) return;
+                        slimeFeedback.text = "Opening rewarded ad...";
+                        game.UnlockSlime(species, RefreshSlimeCollection);
+                    });
+                var caption = button.GetComponentInChildren<Text>();
+                Place(caption.rectTransform,.27f,.14f,.94f,.92f);
+                var adIcon = AddIcon(button.transform, "play", .08f,.21f,.26f,.85f);
+                adIcon.preserveAspect = true;
+                adIcon.raycastTarget = false;
+                adIcon.color = caption.color;
+                slimeActions[i] = button;
             }
             slimeFeedback = AddText(slimeCollection, "Ad feedback", "", 17, FontStyle.Bold,
-                FromHex("71391D"), TextAnchor.MiddleCenter);
-            Place(slimeFeedback.rectTransform,.05f,.028f,.95f,.094f);
+                Color.white, TextAnchor.MiddleCenter);
+            Place(slimeFeedback.rectTransform,.02f,-.084f,.98f,-.012f);
+            var feedbackShadow = slimeFeedback.gameObject.AddComponent<Shadow>();
+            feedbackShadow.effectColor = FromHex("522F22");
+            feedbackShadow.effectDistance = new Vector2(1,-2);
+            slimeFeedback.resizeTextForBestFit = true;
+            slimeFeedback.resizeTextMinSize = 11;
+            slimeFeedback.resizeTextMaxSize = 22;
             featurePanels.Add(overlay);
             overlay.gameObject.SetActive(false);
-            var button = AddHomeControl(home, "Slimes", null, "", .765f,.56f,.975f,.68f,
-                HomeTone.Blue, () => { RefreshSlimeCollection(null); OpenFeature(slimeCollection); });
-            var iconArea = NewRect("Slime icon area",button.transform);
-            Place(iconArea,.13f,.31f,.87f,.86f);
-            var icon = new FlowSlimeView(iconArea,font,"Basic slime icon",false);
-            var iconFit = icon.Root.gameObject.AddComponent<AspectRatioFitter>();
-            iconFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            iconFit.aspectRatio = 1.18f;
-            icon.SetSpecies(0, FromHex(types[0].Color), false);
-            var caption = AddText(button.transform,"Caption","Slimes",23,FontStyle.Bold,FromHex("154877"),TextAnchor.MiddleCenter);
-            Place(caption.rectTransform,.04f,.12f,.96f,.37f);
+            AddHomeControl(home, "Slimes", "home-slimes", "Slimes", .765f,.56f,.975f,.68f,
+                HomeTone.Blue, () => { RefreshSlimeCollection(null); OpenFeature(area); scroll.verticalNormalizedPosition = 1f; });
         }
 
         private void RefreshSlimeCollection(string error)
         {
-            slimeFeedback.text = error ?? "";
-            for (int i = 0; i < slimeActions.Length; i++)
+            slimeFeedback.text = error ?? "Unlocked slimes appear at random in game.";
+            for (int i = 1; i < slimeActions.Length; i++)
             {
-                bool selected = i == game.SelectedSlime;
-                bool owned = game.OwnsSlime(i);
-                slimeActions[i].text = selected ? "Selected" : owned ? "Select" : "Watch Ad";
-                slimeActions[i].color = FromHex(owned ? "326020" : "234F81");
-                var card = slimeActions[i].transform.parent;
-                card.Find("Panel surface").GetComponent<Image>().color = selected ? FromHex("C6EAA3") : Color.white;
+                slimeActions[i].gameObject.SetActive(!game.OwnsSlime(i));
             }
         }
 
@@ -805,6 +840,24 @@ namespace FLow
             return image;
         }
 
+        private FlowPressButton AddPopupButton(RectTransform parent, string name, Sprite sprite,
+            float x, float y, float panelWidth, float panelHeight)
+        {
+            var hit = AddImage(parent, name, Color.clear, false);
+            Place(hit.rectTransform, x/panelWidth, 1f-(y+sprite.rect.height)/panelHeight,
+                (x+sprite.rect.width)/panelWidth, 1f-y/panelHeight);
+            hit.raycastTarget = true;
+            var face = AddImage(hit.transform, "Button face", Color.white, false);
+            face.sprite = sprite;
+            Stretch(face.rectTransform);
+            face.rectTransform.pivot = new Vector2(.5f, 0f);
+            var button = hit.gameObject.AddComponent<FlowPressButton>();
+            button.Visual = face.rectTransform;
+            button.targetGraphic = face;
+            button.transition = Selectable.Transition.None;
+            return button;
+        }
+
         private RectTransform BuildSettings(RectTransform overlay, bool inGame, Action close)
         {
             var slot = NewRect("Settings area", overlay);
@@ -815,28 +868,22 @@ namespace FLow
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = 605f / height;
 
-            void Control(string name, int art, float x, float y, float w, float h, Action action, Func<bool> enabled = null)
+            void Control(string name, Sprite art, float x, float y, Action action, Func<bool> enabled = null)
             {
-                var face = AddImage(frame, name, art < 0 ? Color.clear : Color.white, false);
-                Place(face.rectTransform, x/605f, 1f-(y+h)/height, (x+w)/605f, 1f-y/height);
-                if (art >= 0) face.sprite = settingsArt[art];
-                face.raycastTarget = true;
-                var button = face.gameObject.AddComponent<FlowPressButton>();
-                button.targetGraphic = face;
-                if (art < 0) button.PressRegion(frame.GetComponent<Image>(), face.rectTransform);
+                var button = AddPopupButton(frame, name, art, x,y,605,height);
                 if (enabled != null)
-                    refreshSettings += () => face.color = enabled() ? Color.white : new Color(.45f,.45f,.47f);
+                    refreshSettings += () => button.targetGraphic.color = enabled() ? Color.white : new Color(.45f,.45f,.47f);
                 button.onClick.AddListener(() => { action(); refreshSettings(); game.Audio.Play(FlowAudio.Cue.Tap); });
             }
-            Control("Close",-1,510,38,94,96,close);
-            Control("Sound",2,83,179,133,136,() => game.Audio.SetEffects(!game.Audio.EffectsEnabled), () => game.Audio.EffectsEnabled);
-            Control("Music",3,234,179,133,136,() => game.Audio.SetMusic(!game.Audio.MusicEnabled), () => game.Audio.MusicEnabled);
+            Control("Close",popupArt[(int)(inGame ? PopupFace.CloseGameSettings : PopupFace.CloseHomeSettings)],507,35,close);
+            Control("Sound",settingsArt[2],83,179,() => game.Audio.SetEffects(!game.Audio.EffectsEnabled), () => game.Audio.EffectsEnabled);
+            Control("Music",settingsArt[3],234,179,() => game.Audio.SetMusic(!game.Audio.MusicEnabled), () => game.Audio.MusicEnabled);
             bool Vibrates() => PlayerPrefs.GetInt("FLow.Vibration",1) != 0;
-            Control("Vibration",4,397,179,133,136,() => { PlayerPrefs.SetInt("FLow.Vibration",Vibrates() ? 0 : 1); PlayerPrefs.Save(); }, Vibrates);
+            Control("Vibration",settingsArt[4],397,179,() => { PlayerPrefs.SetInt("FLow.Vibration",Vibrates() ? 0 : 1); PlayerPrefs.Save(); }, Vibrates);
             if (inGame)
             {
-                Control("Replay",-1,158,380,282,108,game.Restart);
-                Control("Home",-1,162,512,282,109,game.ReturnHome);
+                Control("Replay",popupArt[(int)PopupFace.Replay],154,376,game.Restart);
+                Control("Home",popupArt[(int)PopupFace.Home],157,508,game.ReturnHome);
             }
             refreshSettings();
             return frame;
@@ -874,10 +921,25 @@ namespace FLow
             return frame.rectTransform;
         }
 
+        private RectTransform AddHomeCounterFrame(string name, string asset, float centerX, float visiblePixels)
+        {
+            // Match the heart or coin emblem to the gear, excluding the balance pill. Fit both
+            // limits of its slot so the visible widths also match on wider screens.
+            const float counterAspect = 540f / 204f;
+            const float homeCounterScale = .95f;
+            float paddingScale = homeCounterScale * (130f / 134f) / (visiblePixels / 540f);
+            float halfWidth = .5f * HomeSettingsWidth * paddingScale;
+            float halfHeight = .5f * (HomeHeaderTop - HomeHeaderBottom) * (134f / 138f) * paddingScale / counterAspect;
+            const float centerY = (HomeHeaderTop + HomeHeaderBottom) * .5f;
+            return AddCounterFrame(home, name, asset, centerX - halfWidth, centerY - halfHeight,
+                centerX + halfWidth, centerY + halfHeight);
+        }
+
         private Text AddGoldCounter(RectTransform parent, bool compact = false)
         {
-            var frame = AddCounterFrame(parent, "Gold counter", "GoldCounter", compact ? .60f : .59f,
-                compact ? .94f : .90f, compact ? .80f : .94f, compact ? .994f : .992f);
+            var frame = compact
+                ? AddCounterFrame(parent, "Gold counter", "GoldCounter", .60f, .94f, .80f, .994f)
+                : AddHomeCounterFrame("Gold counter", "GoldCounter", .765f, 180f);
             int size = compact ? 22 : 34;
             var balance = AddText(frame.transform, "Gold balance", "", size, FontStyle.Bold, FromHex("66300F"), TextAnchor.MiddleCenter);
             balance.resizeTextForBestFit = true;
@@ -933,7 +995,7 @@ namespace FLow
             string badge = parent == home ? icon switch
             {
                 "gear" => "HomeSettings", "gift" => "HomeDaily", "home-trophy" => "HomeRank",
-                "home-ticket" => "HomePass", _ => null
+                "home-ticket" => "HomePass", "home-slimes" => "HomeSlimes", _ => null
             } : null;
             var surface = badge == null ? AddHomeSurface(parent, name, left, bottom, right, top, tone)
                 : AddImage(parent, name, Color.white, false).rectTransform;
@@ -1970,7 +2032,7 @@ namespace FLow
             delivery.Runner.Root.localScale = Vector3.one;
             delivery.Runner.Root.SetAsLastSibling();
             Color pixelColor = DisplayColor(cell.ColorId);
-            delivery.Runner.SetSpecies(game.SelectedSlime, pixelColor, true);
+            delivery.Runner.SetSpecies(game.RandomUnlockedSlime(), pixelColor, true);
             delivery.Runner.SetCarryPose(null);
             delivery.Runner.Root.gameObject.SetActive(true);
             TintTile(delivery.Cargo, pixelColor);
@@ -2397,9 +2459,10 @@ namespace FLow
             Place(image.rectTransform, .18f, .39f, .82f, .39f);
             var fit = image.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight;
-            var texture = Resources.Load<Texture2D>("Flow/HomePlay");
-            fit.aspectRatio = (float)texture.width / texture.height;
-            image.sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f));
+            fit.aspectRatio = 2.75f;
+            image.sprite = homeSkins[(int)HomeTone.Lime];
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = .5f;
             image.raycastTarget = true;
             var button = image.gameObject.AddComponent<FlowPressButton>();
             button.targetGraphic = image;
@@ -2414,7 +2477,7 @@ namespace FLow
                 game.Restart();
             });
             var label = AddText(image.transform, "Level", "", 49, FontStyle.Bold,
-                FromHex("367A09"), TextAnchor.MiddleCenter);
+                FromHex("336900"), TextAnchor.MiddleCenter);
             Place(label.rectTransform, .08f, .22f, .92f, .91f);
             label.resizeTextForBestFit = true;
             label.resizeTextMinSize = 14;

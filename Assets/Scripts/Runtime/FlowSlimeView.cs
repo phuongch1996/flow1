@@ -12,10 +12,13 @@ namespace FLow
         private readonly RectTransform leftEye;
         private readonly RectTransform rightEye;
         private readonly Image skin;
+        private readonly AspectRatioFitter artFit;
         private readonly Image leftHand;
         private readonly Image rightHand;
         private static Sprite[] skins;
         private static Sprite[] gameplaySkins;
+        // Visible silhouette widths in the original botanical sheet, in species order.
+        private static readonly int[] courierVisibleWidths = { 317, 305, 281, 331, 293, 315, 325, 357, 339, 327 };
         private static Sprite basicSkin;
         private readonly Text counter;
         private readonly CanvasGroup opacity;
@@ -24,7 +27,7 @@ namespace FLow
         public float Eating;
         public float Chewing;
 
-        public FlowSlimeView(Transform parent, Font font, string name, bool showCount)
+        public FlowSlimeView(Transform parent, Font font, string name, bool showCount, bool collectionPreview = false)
         {
             if (skins == null) skins = LoadSkins("Flow/BotanicalSlimes");
             if (circle == null) circle = BuildCircle();
@@ -33,16 +36,22 @@ namespace FLow
             opacity.blocksRaycasts = false;
             opacity.interactable = false;
             phase = Random.value * 6.28f;
-            Part(Root, "Shadow", circle, new Color(0, 0, 0, .22f), .06f, .02f, .94f, .18f);
+            if (collectionPreview)
+                Part(Root, "Shadow", circle, new Color(0, 0, 0, .09f), .29f, .085f, .71f, .15f);
+            else
+                Part(Root, "Shadow", circle, new Color(0, 0, 0, .22f), .06f, .02f, .94f, .18f);
             body = Rect("Squishy body", Root, .01f, .12f, .99f, 1);
-            skin = Part(body, "Botanical jelly", skins[0], Color.white, 0, 0, 1, 1);
-            leftEye = Part(body, "Left eye", circle, new Color(.13f,.08f,.23f), .32f, .24f, .40f, .36f).rectTransform;
-            rightEye = Part(body, "Right eye", circle, new Color(.13f,.08f,.23f), .60f, .24f, .68f, .36f).rectTransform;
+            var art = Rect("Artwork", body, 0, 0, 1, 1);
+            artFit = art.gameObject.AddComponent<AspectRatioFitter>();
+            artFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            skin = Part(art, "Botanical jelly", skins[0], Color.white, 0, 0, 1, 1);
+            leftEye = Part(art, "Left eye", circle, new Color(.13f,.08f,.23f), .32f, .24f, .40f, .36f).rectTransform;
+            rightEye = Part(art, "Right eye", circle, new Color(.13f,.08f,.23f), .60f, .24f, .68f, .36f).rectTransform;
             Part(leftEye, "Eye shine", circle, Color.white, .32f, .54f, .52f, .75f);
             Part(rightEye, "Eye shine", circle, Color.white, .2f, .54f, .4f, .75f);
-            Part(body, "Left blush", circle, new Color(1, .52f, .64f, .6f), .21f, .22f, .32f, .27f);
-            Part(body, "Right blush", circle, new Color(1, .52f, .64f, .6f), .68f, .22f, .79f, .27f);
-            Mouth = Part(body, "Mouth", circle, new Color(.23f, .07f, .16f), .45f, .17f, .55f, .23f).rectTransform;
+            Part(art, "Left blush", circle, new Color(1, .52f, .64f, .6f), .21f, .22f, .32f, .27f);
+            Part(art, "Right blush", circle, new Color(1, .52f, .64f, .6f), .68f, .22f, .79f, .27f);
+            Mouth = Part(art, "Mouth", circle, new Color(.23f, .07f, .16f), .45f, .17f, .55f, .23f).rectTransform;
             Part(Mouth, "Pink tongue", circle, new Color(1, .47f, .61f), .15f, .04f, .85f, .40f);
             leftHand = Part(Root, "Left hand", circle, Color.white, .42f, .44f, .58f, .58f);
             rightHand = Part(Root, "Right hand", circle, Color.white, .42f, .44f, .58f, .58f);
@@ -99,6 +108,13 @@ namespace FLow
             }
             else skin.sprite = skins[species - 1];
 
+            artFit.aspectRatio = skin.sprite.rect.width / skin.sprite.rect.height;
+            // Both sprite sets fit by height in a square courier slot. Match the visible
+            // width of Basic (1153 pixels in a 1199-high frame), including atlas padding.
+            float scale = gameplay && species > 0
+                ? (1153f / 1199f) * (793f / 2f) / courierVisibleWidths[species - 1]
+                : 1f;
+            artFit.transform.localScale = new Vector3(scale, scale, 1f);
             skin.color = gameplay || species == 0 ? colour :
                 Color.Lerp(Color.white, colour, species == 9 ? .90f : .16f);
             leftHand.color = rightHand.color = gameplay ? colour : Color.Lerp(colour, Color.black, .16f);
@@ -128,8 +144,7 @@ namespace FLow
         {
             float idle = Mathf.Sin(time * 3.4f + phase);
             float chew = Mathf.Sin(Chewing * 22f) * Mathf.Clamp01(Chewing * 4f);
-            body.localScale = new Vector3(1 + idle * .035f + chew * .14f,
-                1 - idle * .045f - chew * .12f, 1);
+            body.localScale = new Vector3(1 + chew * .14f, 1 - chew * .12f, 1);
             body.anchoredPosition = new Vector2(0, Mathf.Max(0, idle) * 3);
             float blink = Mathf.Repeat(time + phase, 4.3f) < .12f ? .13f : 1;
             leftEye.localScale = rightEye.localScale = new Vector3(1, blink, 1);

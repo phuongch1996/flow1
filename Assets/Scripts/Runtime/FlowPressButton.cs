@@ -1,59 +1,78 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace FLow
 {
     public sealed class FlowPressButton : Button
     {
+        private const float DownTime = .05f;
+        private const float ReturnTime = .08f;
         public RectTransform Visual;
-        private FlowPressRegion region;
-        private Rect bounds;
-        private bool pressed;
-        private float amount;
-        private Vector3 rest;
+        private Vector2 rest;
+        private Vector2 lastPosition;
+        private float travel;
+        private float elapsed;
         private bool animating;
+        private bool clickPending;
         private RectTransform Target => Visual != null ? Visual : (RectTransform)transform;
 
-        public void PressRegion(Image artwork, RectTransform hit)
+        public override void OnPointerDown(PointerEventData eventData)
         {
-            region = artwork.GetComponent<FlowPressRegion>();
-            if (region == null) region = artwork.gameObject.AddComponent<FlowPressRegion>();
-            bounds = Rect.MinMaxRect(hit.anchorMin.x, hit.anchorMin.y, hit.anchorMax.x, hit.anchorMax.y);
+            base.OnPointerDown(eventData);
+            if (eventData.button == PointerEventData.InputButton.Left && IsInteractable())
+                StartBounce();
         }
 
-        protected override void DoStateTransition(SelectionState state, bool instant)
+        public override void OnPointerClick(PointerEventData eventData)
         {
-            base.DoStateTransition(state, instant);
-            pressed = state == SelectionState.Pressed;
-            if (pressed && !animating && isActiveAndEnabled)
-            {
-                rest = Target.localScale;
-                animating = true;
-                // Give even a quick tap a visible first frame.
-                Apply(.48f);
-            }
+            if (eventData.button != PointerEventData.InputButton.Left || !IsInteractable()) return;
+            if (animating) clickPending = true;
+            else base.OnPointerClick(eventData);
+        }
+
+        public override void OnSubmit(BaseEventData eventData)
+        {
+            if (!IsActive() || !IsInteractable()) return;
+            StartBounce();
+            clickPending = true;
+        }
+
+        private void StartBounce()
+        {
+            if (animating) return;
+            rest = lastPosition = Target.anchoredPosition;
+            travel = Mathf.Clamp(Target.rect.height * .025f, 1.5f, 3f);
+            elapsed = 0f;
+            animating = true;
         }
 
         private void LateUpdate()
         {
             if (!animating) return;
-            Apply(Mathf.MoveTowards(amount, pressed ? 1f : 0f,
-                Time.unscaledDeltaTime / (pressed ? .065f : .115f)));
-            if (!pressed && amount == 0f) animating = false;
+            elapsed += Mathf.Min(Time.unscaledDeltaTime, DownTime);
+            float fraction = elapsed < DownTime ? elapsed / DownTime :
+                1f - Mathf.Clamp01((elapsed - DownTime) / ReturnTime);
+            Apply(Mathf.SmoothStep(0f, 1f, fraction));
+            if (elapsed < DownTime + ReturnTime) return;
+            animating = false;
+            bool invoke = clickPending && IsInteractable();
+            clickPending = false;
+            if (invoke) onClick.Invoke();
         }
 
-        private void Apply(float value)
+        private void Apply(float amount)
         {
-            amount = value;
-            float ease = value * (2f - value);
-            Target.localScale = Vector3.Scale(rest, new Vector3(1f - .035f * ease, 1f - .105f * ease, 1f));
-            if (region != null) region.SetPress(this, bounds, ease);
+            var target = Target;
+            if (target.anchoredPosition != lastPosition) rest = target.anchoredPosition;
+            lastPosition = rest + Vector2.down * (travel * amount);
+            target.anchoredPosition = lastPosition;
         }
 
         protected override void OnDisable()
         {
             if (animating) Apply(0f);
-            animating = pressed = false;
+            animating = clickPending = false;
             base.OnDisable();
         }
     }

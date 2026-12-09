@@ -40,36 +40,37 @@ namespace FLow
         private const string SelectedSlimeKey = "FLow.Slimes.Selected";
         internal bool OwnsSlime(int id) => id == 0 || (id > 0 && id < SlimeSpeciesCount &&
             (PlayerPrefs.GetInt(SlimeUnlocksKey, 0) & (1 << id)) != 0);
-        internal int SelectedSlime
+        internal int RandomUnlockedSlime()
         {
-            get
-            {
-                int saved = PlayerPrefs.GetInt(SelectedSlimeKey, 0);
-                return OwnsSlime(saved) ? saved : 0;
-            }
+            int mask = PlayerPrefs.GetInt(SlimeUnlocksKey, 0) | 1;
+            int count = 0;
+            for (int i = 0; i < SlimeSpeciesCount; i++)
+                if ((mask & (1 << i)) != 0) count++;
+
+            int index = UnityEngine.Random.Range(0, count);
+            for (int i = 0; i < SlimeSpeciesCount; i++)
+                if ((mask & (1 << i)) != 0 && index-- == 0) return i;
+            return 0;
         }
 
-        internal void ChooseSlime(int id, Action<string> finished)
+        internal void UnlockSlime(int id, Action<string> finished)
         {
             if (playing || loading || speedAdPending || id < 0 || id >= SlimeSpeciesCount) return;
-            void Equip(string error)
+            if (OwnsSlime(id)) { finished(null); return; }
+
+            void Grant(string error)
             {
                 if (error == null)
                 {
-                    if (!OwnsSlime(id))
-                    {
-                        int unlocked = PlayerPrefs.GetInt(SlimeUnlocksKey, 0);
-                        PlayerPrefs.SetInt(SlimeUnlocksKey, unlocked | (1 << id));
-                    }
-                    PlayerPrefs.SetInt(SelectedSlimeKey, id);
+                    int unlocked = PlayerPrefs.GetInt(SlimeUnlocksKey, 0);
+                    PlayerPrefs.SetInt(SlimeUnlocksKey, unlocked | (1 << id));
                     PlayerPrefs.Save();
                 }
                 finished(error);
             }
 
-            // Slime unlocks are instant during the prototype until a rewarded provider is installed.
-            if (OwnsSlime(id) || ShowRewardedSpeedAd == null) Equip(null);
-            else RequestRewardedAd(Equip, onHome: true);
+            if (ShowRewardedSpeedAd == null) Grant(null);
+            else RequestRewardedAd(Grant, onHome: true);
         }
 
         private const string GoldKey = "FLow.Gold";
