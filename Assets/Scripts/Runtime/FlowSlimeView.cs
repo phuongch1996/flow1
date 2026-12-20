@@ -24,10 +24,12 @@ namespace FLow
         private readonly CanvasGroup opacity;
         private readonly float phase;
         private static Sprite circle;
+        internal static Sprite CircleSprite => circle == null ? (circle = BuildCircle()) : circle;
         public float Eating;
         public float Chewing;
 
-        public FlowSlimeView(Transform parent, Font font, string name, bool showCount, bool collectionPreview = false)
+        public FlowSlimeView(Transform parent, Font font, string name, bool showCount, bool collectionPreview = false,
+            bool drawShadow = true)
         {
             if (skins == null) skins = LoadSkins("Flow/BotanicalSlimes");
             if (circle == null) circle = BuildCircle();
@@ -36,9 +38,9 @@ namespace FLow
             opacity.blocksRaycasts = false;
             opacity.interactable = false;
             phase = Random.value * 6.28f;
-            if (collectionPreview)
+            if (drawShadow && collectionPreview)
                 Part(Root, "Shadow", circle, new Color(0, 0, 0, .09f), .29f, .085f, .71f, .15f);
-            else
+            else if (drawShadow)
                 Part(Root, "Shadow", circle, new Color(0, 0, 0, .22f), .06f, .02f, .94f, .18f);
             body = Rect("Squishy body", Root, .01f, .12f, .99f, 1);
             var art = Rect("Artwork", body, 0, 0, 1, 1);

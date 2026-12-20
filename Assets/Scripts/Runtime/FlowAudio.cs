@@ -60,14 +60,6 @@ namespace FLow
             bites = new[] { cues[(int)Cue.Eat], MakeCue("Eat high", .09f, 72, 60), MakeCue("Eat low", .11f, 65, 56) };
         }
 
-        public void ResetPreferences()
-        {
-            PlayerPrefs.DeleteKey("FLow.AudioEnabled");
-            PlayerPrefs.DeleteKey(MusicKey);
-            PlayerPrefs.DeleteKey(EffectsKey);
-            MusicEnabled = EffectsEnabled = true;
-        }
-
         public void SetMusic(bool enabled)
         {
             MusicEnabled = enabled;

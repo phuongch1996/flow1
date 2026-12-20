@@ -7,14 +7,66 @@ namespace FLow
 {
     // Original game code is ARM64 IL2CPP, and was not reconstructed. This is a
     // playable, intentionally documented mechanics prototype using genuine level JSON.
-    public sealed class FlowGame : MonoBehaviour
+    public sealed partial class FlowGame : MonoBehaviour
     {
-        internal const float SlimeArrivalDuration = .38f;
+#if UNITY_ANDROID && !UNITY_EDITOR
+        internal bool TestMode { get; set; }
+#elif UNITY_IOS && !UNITY_EDITOR
+        internal bool TestMode => false;
+#else
+        internal bool TestMode => Application.isEditor || Debug.isDebugBuild;
+#endif
+        // Scale only queue and tray movement. The first bite follows the landing.
+        internal const float BlockMoveSpeedMultiplier = 1.30f;
+        internal const float SlimeArrivalDuration = .38f / BlockMoveSpeedMultiplier;
         internal const float SlimeSpawnInterval = .315f / 1.5f;
-        internal enum BoosterKind { Slot, SweetPick, Ufo }
+        internal enum BoosterKind { Slot, SweetPick, Ufo, Blaster }
+        internal static int BoosterLevel(BoosterKind kind) => kind switch
+        {
+            BoosterKind.Slot => 3,
+            BoosterKind.SweetPick => 5,
+            BoosterKind.Blaster => 7,
+            BoosterKind.Ufo => 9,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+        internal bool BoosterUnlocked(BoosterKind kind) => levelNumber >= BoosterLevel(kind);
+        internal const int SpeedLevel = 2;
+        internal bool SpeedUnlocked => levelNumber >= SpeedLevel;
+        internal bool WinAdUnlocked => levelNumber >= 10;
+        private const int FirstHeartLevel = 6;
+        private const int HomeUnlockWin = 10;
+        private const string DailyUnlockSeenKey = "FLow.DailyReward.UnlockSeen";
+        internal bool HomeUnlocked => highestLevel > HomeUnlockWin;
+        internal bool DailyUnlockDue => FirstDailyClaim && !PlayerPrefs.HasKey(DailyUnlockSeenKey);
+        internal bool FirstDailyClaim => DailyUnlocked && LastDailyClaimDate == 0;
+        private bool waitingForHeart;
+
+        // Home features remain available when an earlier level is replayed.
+        private const string ProgressKey = "FLow.HighestLevel";
+        private int highestLevel;
+        internal bool DailyUnlocked => HomeUnlocked;
+        internal bool RankUnlocked => highestLevel >= 30;
+        private const int PassLevel = 36;
+        internal bool PassUnlocked => highestLevel >= PassLevel;
+
+        private void ReachLevel(int level)
+        {
+            if (level <= highestLevel) return;
+            highestLevel = level;
+            PlayerPrefs.SetInt(ProgressKey, level);
+            RefreshSeason();
+        }
+        internal static string BoosterName(BoosterKind kind) => kind switch
+        {
+            BoosterKind.Slot => "Slime Slot",
+            BoosterKind.SweetPick => "Slime Pick",
+            BoosterKind.Blaster => "Slime Smash",
+            _ => "Cosmic Slime"
+        };
         private const int StartingBoosterUses = 1;
         internal const int DailyRewardDays = 7;
         private const string DailyClaimDateKey = "FLow.DailyReward.Date";
+        private const string DailyShownKey = "FLow.DailyReward.Shown";
         private const string DailyClaimDayKey = "FLow.DailyReward.Day";
         private const string DailyPrizeKey = "FLow.DailyReward.Prize";
         private static readonly int[] DailyCoinRewards = { 50, 75, 100, 125 };
@@ -29,11 +81,15 @@ namespace FLow
         private long heartsFullAt;
         private long lastHeartDisplaySecond = -1;
 
-        public const int WinGold = 20;
-        public const int MoreSlotPrice = 200;
-        public const int SweetPickPrice = 300;
-        public const int UfoPrice = 120;
-        public const int Speed2Price = 100;
+        public const int WinGold = 40;
+        internal static int BoosterPrice(BoosterKind kind) => kind switch
+        {
+            BoosterKind.Slot or BoosterKind.SweetPick => 1500,
+            BoosterKind.Blaster => 1700,
+            BoosterKind.Ufo => 1900,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+        public const int Speed2Price = 1_000;
         // Stable save IDs. Zero is Basic, 1..10 follow the original two-row sprite sheet.
         internal const int SlimeSpeciesCount = 11;
         private const string SlimeUnlocksKey = "FLow.Slimes.Unlocked";
@@ -75,7 +131,8 @@ namespace FLow
 
         private const string GoldKey = "FLow.Gold";
         private const string SpeedExpiryKey = "FLow.PaidSpeed2Expiry";
-        private const float BaseGameplaySpeed = .6f;
+        private const string DoubleSpeedExpiryKey = "FLow.DoubleSpeedExpiry";
+        private const float BaseGameplaySpeed = .48f;
 
         private FlowUI ui;
         internal FlowAudio Audio { get; private set; }
@@ -87,8 +144,8 @@ namespace FLow
         private readonly System.Random replayRandom = new System.Random(Guid.NewGuid().GetHashCode());
         private int levelNumber = 1;
         private int blockedSlots;
-        private int extraSlots;
-        internal bool IsChoosingSweetPick { get; private set; }
+        internal bool SlimeSlotUsed { get; private set; }
+        internal BoosterKind? Targeting { get; private set; }
         private bool loading;
         private bool playing;
         private bool completed;
@@ -98,6 +155,7 @@ namespace FLow
         private int lastTrayArrivalFrame = -1;
         private int gold;
         private long speed2ExpiryTicks;
+        private long doubleSpeedExpiryTicks;
         private int gameplaySpeed = 1;
         private bool rewardedSpeed2;
         private bool rewardedSpeed3;
@@ -124,7 +182,10 @@ namespace FLow
             }
         }
         public int BlockedSlots => blockedSlots;
-        public int TrayCapacity => level == null ? 5 : Mathf.Max(0, level.tray.capacity - blockedSlots + extraSlots);
+        // An empty block still owns its slot until its exit animation finishes.
+        internal bool HasFreeTraySlot => tray.Count < TrayCapacity;
+        public int TrayCapacity => level == null ? 5 : Mathf.Max(0, level.tray.capacity - blockedSlots
+            + (SlimeSlotUsed ? 1 : 0));
         public int RemovedCount => removedCount;
         public int InitialTileCount => board != null ? board.InitialColoredCount : 0;
         public int Difficulty => level != null ? level.difficulty : 0;
@@ -132,10 +193,34 @@ namespace FLow
         public bool IsCompleted => completed;
         public bool IsSuccess => success;
         public int GameplaySpeed => gameplaySpeed;
+        // Finish at 2x without changing the selected speed, its timer or the HUD.
+        internal float EffectiveSpeedMultiplier =>
+            queue != null && OccupiedTraySlots + queue.VisiblePieceCount <= TrayCapacity
+                ? 2f : SpeedMultiplier(gameplaySpeed);
         internal static float SpeedMultiplier(int tier) => 1f + (tier - 1) * .5f;
         public int Gold => gold;
+        internal int WinGoldGranted { get; private set; }
         public TimeSpan PaidSpeed2Remaining => TimeSpan.FromTicks(Math.Max(0, speed2ExpiryTicks - DateTime.UtcNow.Ticks));
+        internal TimeSpan DoubleSpeedRemaining => TimeSpan.FromTicks(Math.Max(0, doubleSpeedExpiryTicks - DateTime.UtcNow.Ticks));
         public bool IsSpeedAdPending => speedAdPending;
+
+        private static long LoadSpeedExpiry(string key) =>
+            long.TryParse(PlayerPrefs.GetString(key, ""), out var ticks) && ticks > 0 && ticks <= DateTime.MaxValue.Ticks
+                ? ticks : 0;
+
+        private void LoadSpeedTimers()
+        {
+            // Legacy saves used the same timer for gold purchases and pass rewards.
+            speed2ExpiryTicks = LoadSpeedExpiry(SpeedExpiryKey);
+            doubleSpeedExpiryTicks = LoadSpeedExpiry(DoubleSpeedExpiryKey);
+        }
+
+        private void GrantDoubleSpeed(int minutes)
+        {
+            long start = Math.Max(DateTime.UtcNow.Ticks, doubleSpeedExpiryTicks);
+            doubleSpeedExpiryTicks = Math.Min(DateTime.MaxValue.Ticks, start + TimeSpan.FromMinutes(minutes).Ticks);
+            PlayerPrefs.SetString(DoubleSpeedExpiryKey, doubleSpeedExpiryTicks.ToString());
+        }
 
         private void Start()
         {
@@ -143,57 +228,42 @@ namespace FLow
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             long.TryParse(PlayerPrefs.GetString(HeartsFullAtKey, ""), out heartsFullAt);
             gold = Mathf.Max(0, PlayerPrefs.GetInt(GoldKey, 0));
-            long.TryParse(PlayerPrefs.GetString(SpeedExpiryKey, ""), out speed2ExpiryTicks);
-            if (speed2ExpiryTicks < 0 || speed2ExpiryTicks > DateTime.MaxValue.Ticks) speed2ExpiryTicks = 0;
+            LoadSpeedTimers();
             Audio = new FlowAudio(gameObject);
-            ui = new FlowUI(this);
+            if (Application.isMobilePlatform && !Application.isEditor && ShowRewardedSpeedAd == null)
+                videoAds = gameObject.AddComponent<FlowVideoAds>();
             levelNumber = Mathf.Clamp(PlayerPrefs.GetInt("FLow.Level", 1), 1, FlowLevelRepository.MaxLevel);
-            ui.ShowHome();
+            highestLevel = Math.Max(levelNumber, PlayerPrefs.GetInt(ProgressKey, 1));
+            PlayerPrefs.SetInt(ProgressKey, highestLevel);
+            InitializeRank();
+            LoadPass();
+            ui = new FlowUI(this);
+            if (HomeUnlocked) ui.ShowHome();
+            else Open(levelNumber);
         }
 
         internal void ClearSavedProgress()
         {
-            if (loading || speedAdPending) return;
+            if (!TestMode || !isActiveAndEnabled || loading || speedAdPending) return;
 
-            heartsFullAt = 0;
-            PlayerPrefs.DeleteKey(HeartsFullAtKey);
-            PlayerPrefs.DeleteKey("FLow.Vibration");
-            PlayerPrefs.DeleteKey(GoldKey);
-            PlayerPrefs.DeleteKey(SlimeUnlocksKey);
-            PlayerPrefs.DeleteKey(SelectedSlimeKey);
-            PlayerPrefs.DeleteKey(DailyClaimDateKey);
-            PlayerPrefs.DeleteKey(DailyClaimDayKey);
-            PlayerPrefs.DeleteKey(DailyPrizeKey);
-            foreach (BoosterKind kind in Enum.GetValues(typeof(BoosterKind)))
-                PlayerPrefs.DeleteKey(BoosterUsesKey(kind));
-            PlayerPrefs.DeleteKey(SpeedExpiryKey);
-            PlayerPrefs.DeleteKey("FLow.Level");
-            PlayerPrefs.DeleteKey("FLow.Database");
-            foreach (string set in new[] { "A", "B", "C" })
-            {
-                int max = set == "A" ? FlowLevelRepository.MaxLevel : 370;
-                for (int number = 1; number <= max; number++)
-                {
-                    string suffix = set + "." + number;
-                    PlayerPrefs.DeleteKey("FLow.ReplayLayout." + suffix);
-                    PlayerPrefs.DeleteKey("FLow.ReplaySignature." + suffix);
-                }
-            }
-            Audio.ResetPreferences();
+            // Include legacy and future save keys, then run the normal first-launch path.
+            PlayerPrefs.DeleteAll();
             PlayerPrefs.Save();
-
-            playing = completed = success = rewardedSpeed2 = rewardedSpeed3 = false;
-            gold = 0;
-            speed2ExpiryTicks = 0;
-            levelNumber = gameplaySpeed = 1;
-            ui.ShowHome();
+            ui.DestroyCanvas();
+            gameObject.SetActive(false);
+            Destroy(gameObject);
+            FlowBootstrap.CreateGame(TestMode);
+            Resources.UnloadUnusedAssets();
         }
+
+        internal bool LeavingCostsHeart => levelNumber >= FirstHeartLevel && playing && !lossSettled && InfiniteSeconds == 0 && !success &&
+            (completed || lastTrayArrivalFrame >= 0);
 
         public void ReturnHome()
         {
-            if (loading || speedAdPending) return;
+            if (!HomeUnlocked || DailyUnlockDue || loading || speedAdPending) return;
             if (!playing) return;
-            if (!success && (completed || lastTrayArrivalFrame >= 0))
+            if (LeavingCostsHeart)
             {
                 long now = UtcSeconds;
                 SetHeartDeadline(now + MissingHeartSeconds(now) + HeartInterval);
@@ -205,14 +275,23 @@ namespace FLow
 
         public void Open(int newLevel)
         {
-            if (loading || speedAdPending) return;
-            if (HeartCount(UtcSeconds) == 0)
+            if (loading || speedAdPending || FirstDailyClaim) return;
+            if (newLevel >= FirstHeartLevel && InfiniteSeconds == 0 && HeartCount(UtcSeconds) == 0)
             {
+                if (!HomeUnlocked)
+                {
+                    playing = false;
+                    waitingForHeart = true;
+                    levelNumber = newLevel;
+                    ui.ShowGame();
+                }
+                else if (playing && lossSettled) ReturnHome();
                 ui.OpenHeartShop();
                 return;
             }
             levelNumber = Mathf.Clamp(newLevel, 1, FlowLevelRepository.MaxLevel);
             PlayerPrefs.SetInt("FLow.Level", levelNumber);
+            ReachLevel(levelNumber);
             PlayerPrefs.Save();
             playing = true;
             ui.ShowGame();
@@ -225,12 +304,17 @@ namespace FLow
 
         public bool IsSpeedUnlocked(int speed)
         {
-            return speed == 1 || speed == 2 && (levelNumber <= 3 || rewardedSpeed2 || PaidSpeed2Remaining > TimeSpan.Zero) ||
-                speed == 3 && rewardedSpeed3;
+            if (!SpeedUnlocked) return speed == 1;
+            return speed == 1 || speed == 2 && (rewardedSpeed2 || PaidSpeed2Remaining > TimeSpan.Zero) ||
+                speed == 3 && (rewardedSpeed3 || DoubleSpeedRemaining > TimeSpan.Zero);
         }
+
+        // Tier IDs 1, 2 and 3 correspond to 1x, 1.5x and 2x.
+        private int HighestUnlockedSpeed => IsSpeedUnlocked(3) ? 3 : IsSpeedUnlocked(2) ? 2 : 1;
 
         public string BuySpeed2()
         {
+            if (!SpeedUnlocked) return "Unlocks at Level 2.";
             if (!playing || loading || completed || board == null || speedAdPending)
                 return "Speed can only be changed during play.";
             if (!IsSpeedUnlocked(2))
@@ -248,7 +332,7 @@ namespace FLow
 
         internal void GrantTestGold()
         {
-            if (playing || loading) return;
+            if (!TestMode || playing || loading) return;
             SetGold((int)Math.Min(int.MaxValue, (long)gold + 100_000));
             PlayerPrefs.Save();
         }
@@ -264,16 +348,38 @@ namespace FLow
 
         private int LastDailyRewardDay => Mathf.Clamp(PlayerPrefs.GetInt(DailyClaimDayKey, 0), 0, DailyRewardDays);
         private int LastDailyClaimDate => PlayerPrefs.GetInt(DailyClaimDateKey, 0);
-        internal bool DailyRewardAvailable => LocalCalendarDate > LastDailyClaimDate;
+        internal bool DailyRewardAvailable => DailyUnlocked && LocalCalendarDate > LastDailyClaimDate;
+        internal bool DailyPopupDue => FirstDailyClaim || (DailyRewardAvailable && PlayerPrefs.GetInt(DailyShownKey) != LocalCalendarDate);
+        internal void ContinueToDaily()
+        {
+            if (!DailyUnlockDue) return;
+            PlayerPrefs.SetInt(DailyUnlockSeenKey, 1);
+            PlayerPrefs.Save();
+            if (playing) ReturnHome();
+            else ui.ShowHome();
+        }
+        internal void MarkDailyShown()
+        {
+            if (!DailyPopupDue) return;
+            PlayerPrefs.SetInt(DailyShownKey, LocalCalendarDate);
+            PlayerPrefs.Save();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (focused && !playing && ui != null) ui.RefreshHomeRewards();
+        }
         internal int DailyRewardDay => DailyRewardAvailable ? LastDailyRewardDay % DailyRewardDays + 1 : LastDailyRewardDay;
         internal string DailyPrize => PlayerPrefs.GetString(DailyPrizeKey, "");
+        internal BoosterKind? DailyBooster { get; private set; }
 
         internal bool TryClaimDailyReward(int day)
         {
             int today = LocalCalendarDate;
-            if (today <= LastDailyClaimDate || day != LastDailyRewardDay % DailyRewardDays + 1) return false;
+            if (!DailyUnlocked || today <= LastDailyClaimDate || day != LastDailyRewardDay % DailyRewardDays + 1) return false;
 
             int prize = UnityEngine.Random.Range(0, 8);
+            DailyBooster = null;
             string description;
             if (prize < DailyCoinRewards.Length)
             {
@@ -288,16 +394,12 @@ namespace FLow
                     5 => BoosterKind.Slot,
                     6 => BoosterKind.SweetPick,
                     7 => BoosterKind.Ufo,
-                    _ => (BoosterKind)UnityEngine.Random.Range(0, 3)
+                    _ => (BoosterKind)UnityEngine.Random.Range(0, 4)
                 };
                 int uses = BoosterUses(kind);
                 PlayerPrefs.SetInt(BoosterUsesKey(kind), (int)Math.Min(int.MaxValue, (long)uses + 1));
-                description = kind switch
-                {
-                    BoosterKind.Slot => "+1 MORE SLOT",
-                    BoosterKind.SweetPick => "+1 SWEET PICK",
-                    _ => "+1 UFO"
-                };
+                DailyBooster = kind;
+                description = "+1 " + BoosterName(kind).ToUpperInvariant();
             }
 
             PlayerPrefs.SetInt(DailyClaimDateKey, today);
@@ -311,10 +413,10 @@ namespace FLow
 
         // One deadline preserves partially elapsed intervals and handles offline recovery.
         private int MissingHeartSeconds(long now) =>
-            (int)(Math.Max(now, Math.Min(heartsFullAt, now + MaxHearts * HeartInterval)) - now);
+            (int)(Math.Max(now, Math.Min(heartsFullAt, now + HeartLimit * HeartInterval)) - now);
 
         private int HeartCount(long now) =>
-            MaxHearts - (MissingHeartSeconds(now) + HeartInterval - 1) / HeartInterval;
+            HeartLimit - (MissingHeartSeconds(now) + HeartInterval - 1) / HeartInterval;
 
         private void SetHeartDeadline(long fullAt)
         {
@@ -329,6 +431,7 @@ namespace FLow
             long now = UtcSeconds;
             if (!force && now == lastHeartDisplaySecond) return;
             lastHeartDisplaySecond = now;
+            RefreshSeason();
             int missing = MissingHeartSeconds(now);
             ui.RefreshHearts(HeartCount(now), missing == 0 ? 0 : (missing - 1) % HeartInterval + 1);
         }
@@ -336,7 +439,7 @@ namespace FLow
         internal void GetHeart(bool useAd, Action<string> finished)
         {
             if (playing || loading || speedAdPending) return;
-            if (HeartCount(UtcSeconds) == MaxHearts) { finished("Hearts are full."); return; }
+            if (HeartCount(UtcSeconds) == HeartLimit) { finished("Hearts are full."); return; }
             if (!useAd && gold < HeartPrice) { finished("Not enough gold."); return; }
 
             void Grant(string error)
@@ -360,38 +463,35 @@ namespace FLow
             PlayerPrefs.SetInt(GoldKey, balance);
         }
 
-        private bool AuthorizeBooster(BoosterKind kind, int price, bool rewarded, Action applyReward)
+        private bool ConsumeBooster(BoosterKind kind)
         {
-            if (rewarded) return true;
+            if (freeTrial == kind)
+            {
+                freeTrial = null;
+                return true;
+            }
             int uses = BoosterUses(kind);
-            if (uses > 0)
-            {
-                PlayerPrefs.SetInt(BoosterUsesKey(kind), uses - 1);
-                PlayerPrefs.Save();
-                return true;
-            }
-            if (gold >= price)
-            {
-                SetGold(gold - price);
-                PlayerPrefs.Save();
-                return true;
-            }
-            message = "Opening rewarded ad...";
-            ui.UpdateAll();
-            RequestRewardedAd(error =>
-            {
-                if (error == null) applyReward();
-                else
-                {
-                    message = error;
-                    ui.UpdateAll();
-                }
-            });
-            return false;
+            if (uses == 0) return false;
+            PlayerPrefs.SetInt(BoosterUsesKey(kind), uses - 1);
+            PlayerPrefs.Save();
+            return true;
+        }
+
+        internal void PurchaseBooster(BoosterKind kind, Action<string> finished)
+        {
+            if (!BoosterUnlocked(kind)) return;
+            if (!playing || completed || loading || speedAdPending || ui.ShopBooster != kind) return;
+            int price = BoosterPrice(kind);
+            if (gold < price) { finished("Not enough gold"); return; }
+            SetGold(gold - price);
+            PlayerPrefs.SetInt(BoosterUsesKey(kind), (int)Math.Min(int.MaxValue, (long)BoosterUses(kind) + 3));
+            PlayerPrefs.Save();
+            finished(null);
         }
 
         public void SelectGameplaySpeed(int speed, Action<string> finished)
         {
+            if (!SpeedUnlocked && speed != 1) { finished("Unlocks at Level 2."); return; }
             if (!playing || loading || completed || speed < 1 || speed > 3)
             {
                 finished("Speed can only be changed during play.");
@@ -405,6 +505,8 @@ namespace FLow
                 return;
             }
 
+            var provider = RewardVideoProvider();
+            if (provider == null) { finished("Reward ad unavailable"); return; }
             RequestRewardedAd(error =>
             {
                 if (error == null)
@@ -414,13 +516,14 @@ namespace FLow
                     gameplaySpeed = speed;
                 }
                 finished(error);
-            });
+            }, provider: provider);
         }
 
-        private void RequestRewardedAd(Action<string> finished, bool onHome = false)
+        private void RequestRewardedAd(Action<string> finished, bool onHome = false, Action<Action<bool>> provider = null,
+            bool? expectedSuccess = null)
         {
             if (speedAdPending) return;
-            var showAd = ShowRewardedSpeedAd;
+            var showAd = provider ?? ShowRewardedSpeedAd;
             if (showAd == null)
             {
                 finished("Rewarded ads are unavailable.");
@@ -436,7 +539,8 @@ namespace FLow
                 handled = true;
                 if (this == null || requestedAttempt != attemptId) return;
                 speedAdPending = false;
-                if (onHome ? playing : (!playing || completed)) return;
+                if (onHome ? playing : (!playing || completed != expectedSuccess.HasValue ||
+                    (completed && success != expectedSuccess.Value))) return;
                 finished(earned ? null : "Ad not completed. Reward unavailable.");
             }
 
@@ -449,21 +553,25 @@ namespace FLow
         }
         private IEnumerator OpenLevel()
         {
+            freeTrial = null;
             loading = true;
             completed = false;
             success = false;
             board = null;
             queue = null;
             tray.Clear();
-            IsChoosingSweetPick = false;
+            Targeting = null;
             pickupClaims.Clear();
             ui.ResetSlimeAnimations();
             gameplayTime = 0f;
             lastTrayArrivalFrame = -1;
             attemptId++;
             speedAdPending = rewardedSpeed2 = rewardedSpeed3 = false;
-            gameplaySpeed = PaidSpeed2Remaining > TimeSpan.Zero ? 2 : 1;
-            removedCount = extraSlots = blockedSlots = 0;
+            gameplaySpeed = HighestUnlockedSpeed;
+            SlimeSlotUsed = false;
+            reviveCount = 0;
+            lossSettled = usedReviveAd = HeartLost = false;
+            removedCount = blockedSlots = 0;
             message = "Loading level...";
             ui.UpdateAll();
 
@@ -520,14 +628,20 @@ namespace FLow
             message = "Tap a SLIME. It eats exposed points of the same colour.";
             loading = false;
             ui.UpdateAll();
+            ui.BeginTutorials(loaded);
         }
 
-        public void SelectQueueColumn(int column)
+        public void SelectQueueColumn(int column) => SelectQueuePiece(column, 0);
+
+        internal void SelectQueuePiece(int column, int depth)
         {
-            if (!playing || loading || completed || speedAdPending || queue == null || board == null || ui.IsUfoAnimating || IsChoosingSweetPick) return;
-            if (ui.IsQueueColumnMoving(column)) return;
-            var piece = queue.Peek(column);
-            if (piece == null) return;
+            if (!playing || loading || completed || speedAdPending || queue == null || board == null || ui.IsUfoAnimating) return;
+            if ((ui.IsPaused && !ui.TeachingFirstMove) || ui.IsQueueColumnMoving(column)) return;
+            bool priority = Targeting == BoosterKind.SweetPick;
+            if (!priority && (depth != 0 || Targeting.HasValue)) return;
+            if (!HasFreeTraySlot) return;
+            var piece = queue.Peek(column, depth);
+            if (piece == null || (priority && (!piece.IsToggleOpen || piece.Kind == "PipeQueueBlockDef"))) return;
 
             if (piece.IsFrozen)
             {
@@ -548,20 +662,19 @@ namespace FLow
                 ui.UpdateAll();
                 return;
             }
-            if (queue.ExpandPipe(column))
+            if (!priority && queue.ExpandPipe(column))
             {
                 message = "Pipe expanded into its embedded color sequence (prototype rule).";
                 ui.UpdateAll();
                 return;
             }
-            if (OccupiedTraySlots >= TrayCapacity)
+            if (priority)
             {
-                message = "TRAY FULL. Wait for a color to clear or use MORE SLOT.";
-                ui.UpdateAll();
-                return;
+                if (!ConsumeBooster(BoosterKind.SweetPick)) return;
+                Targeting = null;
+                Audio.Play(FlowAudio.Cue.Booster);
             }
-
-            piece = queue.TakeFront(column);
+            piece = queue.TakeAt(column, depth);
             if (piece == null) return;
             if (piece.Kind == "TrayKeyQueueBlockDef" && blockedSlots > 0) blockedSlots--;
             if (piece.Kind == "IceMelterQueueBlockDef")
@@ -571,13 +684,13 @@ namespace FLow
             // A reserved slime cannot eat before it has a visible slot and starts its jump.
             piece.NextBiteAt = float.PositiveInfinity;
             tray.Add(piece);
+            if (ui.TeachingFirstMove) ui.FinishFirstMove();
 #if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
             if (PlayerPrefs.GetInt("FLow.Vibration", 1) != 0) Handheld.Vibrate();
 #endif
             ui.HoldQueueColumn(column);
             message = piece.Kind == "HiddenQueueBlockDef" ? "Mystery slime selected."
                 : "Slime C" + piece.ColorId + " selected: " + piece.UnitsLeft + " points.";
-            if (tray.Count > TrayCapacity) message = "Slime queued for the next free slot.";
             ui.UpdateAll();
             LaunchNextReservedSlime();
         }
@@ -587,16 +700,34 @@ namespace FLow
             if (ui == null) return;
             ui.RefreshViewport();
             ui.TickScreenTransition(Time.unscaledDeltaTime);
-            if (!playing) RefreshHeartDisplay();
-            if (!playing || ui.IsScreenTransitioning) return;
-            if (gameplaySpeed == 2 && !IsSpeedUnlocked(2))
+            if (!playing || ui.ShopBooster.HasValue) RefreshHeartDisplay();
+            if (waitingForHeart && !speedAdPending && (InfiniteSeconds > 0 || HeartCount(UtcSeconds) > 0))
             {
-                gameplaySpeed = 1;
-                ui.UpdateAll();
+                waitingForHeart = false;
+                Open(levelNumber);
+                return;
             }
+            if (!playing || ui.IsScreenTransitioning) return;
+            if (!IsSpeedUnlocked(gameplaySpeed)) gameplaySpeed = HighestUnlockedSpeed;
             ui.RefreshSpeedPurchase();
-            if (ui.IsPaused || speedAdPending || IsChoosingSweetPick) return;
-            float gameplayDelta = Time.deltaTime * BaseGameplaySpeed * SpeedMultiplier(gameplaySpeed);
+            if (ui.IsUfoAnimating)
+            {
+                ui.TickCosmic(Time.deltaTime);
+                return;
+            }
+            if (Targeting.HasValue)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape)) CancelTarget();
+                else ui.LayoutFocus();
+                return;
+            }
+            if (ui.IsSlamming)
+            {
+                ui.TickSlam(Time.deltaTime);
+                return;
+            }
+            if (ui.IsPaused || speedAdPending) return;
+            float gameplayDelta = Time.deltaTime * BaseGameplaySpeed * EffectiveSpeedMultiplier;
             gameplayTime += gameplayDelta;
             bool wasAnimating = ui.IsSlimeAnimating;
             ui.TickSlimeAnimations(gameplayDelta);
@@ -705,7 +836,7 @@ namespace FLow
             {
                 if (board.CanClear(piece.ColorId, piece.Kind == "RocketQueueBlockDef", ui.CanRouteToTile)) return;
             }
-            bool trayFull = tray.Count >= TrayCapacity;
+            bool trayFull = !HasFreeTraySlot;
             bool lastSlot = tray.Count > 0 && tray.Count == TrayCapacity - 1;
             bool hasSelectableFront = !trayFull && queue.HasSelectableFront(board.KeysObtained);
             if (hasSelectableFront && (!lastSlot || queue.HasSelectableFront(board.KeysObtained, CanRecoverWithLastSlot)))
@@ -719,14 +850,12 @@ namespace FLow
                 return;
             }
 
-            completed = true;
-            success = false;
             message = trayFull
                 ? "The tray is full and none of its slimes can reach a matching tile."
                 : hasSelectableFront
                     ? "None of the front blocks can open a tile with the last tray slot."
                     : "No slime can reach a matching tile, and no front block can be selected.";
-            ui.UpdateAll();
+            ShowFailure();
         }
 
         private bool CanRecoverWithLastSlot(QueuePiece piece)
@@ -737,106 +866,133 @@ namespace FLow
             return board.CanClear(piece.ColorId, piece.Kind == "RocketQueueBlockDef", ui.CanRouteToTile);
         }
 
-        private void FinishWin()
+        internal void AutoWin()
+        {
+            if (!TestMode || !playing || loading || completed || board == null || speedAdPending ||
+                ui.IsPaused || ui.IsScreenTransitioning || Targeting.HasValue) return;
+
+            pickupClaims.Clear();
+            tray.Clear();
+            ui.ResetSlimeAnimations();
+            FinishWin(autoWin: true);
+        }
+
+        private void FinishWin(bool autoWin = false)
         {
             if (completed) return;
             completed = true;
             success = true;
+            WinBoosted = false;
+            int before = gold;
             SetGold((int)Math.Min(int.MaxValue, (long)gold + WinGold));
-            message = "PIXEL ART CLEARED! +" + WinGold + " GOLD";
-            PlayerPrefs.SetInt("FLow.Level", Mathf.Min(FlowLevelRepository.MaxLevel, levelNumber + 1));
+            WinGoldGranted = gold - before;
+            message = "PIXEL ART CLEARED! +" + WinGoldGranted + " GOLD";
+            if (PassUnlocked && levelNumber >= PassLevel)
+            {
+                AdvancePass();
+                message += "   +" + ApplesPerWin + " APPLES";
+            }
+            int next = Mathf.Min(FlowLevelRepository.MaxLevel, levelNumber + 1);
+            PlayerPrefs.SetInt("FLow.Level", next);
+            if (!autoWin) RecordRankWin();
+            ReachLevel(next);
             PlayerPrefs.Save();
             ui.UpdateAll();
         }
 
-        // These buttons are convenience tools for inspecting the extracted data.
-        // The APK has boosters with similar names, but their native algorithms
-        // are not recoverable from the metadata alone.
-        public void MoreSlot() => MoreSlot(false);
-
-        private void MoreSlot(bool rewarded)
+        private bool CanUseBooster(BoosterKind kind)
         {
-            if (!playing || loading || completed || speedAdPending || board == null) return;
-            if (extraSlots >= 3)
+            if (!BoosterUnlocked(kind)) return false;
+            if (Targeting.HasValue && Targeting != kind) return false;
+            if (!playing || loading || completed || speedAdPending || board == null || ui.IsPaused) return false;
+            if (BoosterUses(kind) > 0) return true;
+            Targeting = null;
+            ui.OpenBoosterShop(kind);
+            return false;
+        }
+
+        public void MoreSlot()
+        {
+            if (SlimeSlotUsed || !CanUseBooster(BoosterKind.Slot)) return;
+            if (!ConsumeBooster(BoosterKind.Slot)) return;
+            Targeting = null;
+            SlimeSlotUsed = true;
+            LaunchNextReservedSlime();
+            Audio.Play(FlowAudio.Cue.Booster);
+            message = "SLIME SLOT: tray capacity increased to " + TrayCapacity + ".";
+            ui.UpdateAll();
+        }
+
+        public void SweetPick() => ToggleTarget(BoosterKind.SweetPick);
+        public void UFO() => ToggleTarget(BoosterKind.Ufo);
+        public void StarBlaster() => ToggleTarget(BoosterKind.Blaster);
+
+        internal void CancelTarget()
+        {
+            freeTrial = null;
+            Targeting = null;
+            ui.UpdateAll();
+        }
+
+        private void ToggleTarget(BoosterKind kind)
+        {
+            if (kind == BoosterKind.SweetPick && !HasFreeTraySlot && Targeting != kind) return;
+            if (!CanUseBooster(kind)) return;
+            if (Targeting == kind) { CancelTarget(); return; }
+            else
             {
-                message = "MORE SLOT: maximum extra slots reached.";
+                Targeting = kind;
+            }
+            ui.UpdateAll();
+        }
+
+        internal void UseBoardBooster(int x, int y)
+        {
+            if (!playing || loading || completed || speedAdPending || board == null || ui.IsPaused) return;
+            if (Targeting != BoosterKind.Blaster && Targeting != BoosterKind.Ufo) return;
+            var selected = board.CellAt(x, y);
+            if (!board.CanBoost(selected) || pickupClaims.Contains(selected)) return;
+            var kind = Targeting.Value;
+            bool color = kind == BoosterKind.Ufo;
+            if (!ConsumeBooster(kind)) return;
+
+            Targeting = null;
+            int left = color ? 0 : Mathf.Clamp(x - 1, 0, Mathf.Max(0, board.Width - 4));
+            int top = color ? 0 : Mathf.Clamp(y - 1, 0, Mathf.Max(0, board.Height - 4));
+            int right = color ? board.Width : Mathf.Min(board.Width, left + 4);
+            int bottom = color ? board.Height : Mathf.Min(board.Height, top + 4);
+            if (!color)
+            {
+                ui.BeginSlam(left, top, right, bottom, () => ResolveBoardBooster(left,top,right,bottom,null));
                 ui.UpdateAll();
                 return;
             }
-            if (!AuthorizeBooster(BoosterKind.Slot, MoreSlotPrice, rewarded, () => MoreSlot(true))) return;
-            extraSlots++;
-            LaunchNextReservedSlime();
-            Audio.Play(FlowAudio.Cue.Booster);
-            message = "MORE SLOT: tray capacity increased to " + TrayCapacity + ".";
+            int colorId = selected.ColorId;
+            ui.BeginCosmic(x, y, colorId, () => ResolveBoardBooster(left, top, right, bottom, colorId));
             ui.UpdateAll();
         }
 
-        public void SweetPick()
+        private void ResolveBoardBooster(int left, int top, int right, int bottom, int? color)
         {
-            if (!playing || loading || completed || speedAdPending || board == null || ui.IsUfoAnimating) return;
-            if (!IsChoosingSweetPick && !tray.Exists(CanSelectSweetPickBlock)) return;
-            IsChoosingSweetPick = !IsChoosingSweetPick;
-            ui.UpdateAll();
-        }
-
-        internal bool CanSelectSweetPickBlock(QueuePiece piece) =>
-            piece.UnitsLeft > 0 && ui.IsTrayBlockLanded(piece) &&
-            board.FindPickupTarget(piece.ColorId, false, true, IsUnclaimedPickup) != null;
-
-        private bool IsUnclaimedPickup(PixelCell cell) => !pickupClaims.Contains(cell);
-
-        internal void SelectSweetPickBlock(QueuePiece piece) => SelectSweetPickBlock(piece, false);
-
-        private void SelectSweetPickBlock(QueuePiece piece, bool rewarded)
-        {
-            if (!IsChoosingSweetPick || !playing || loading || completed || speedAdPending ||
-                !tray.Contains(piece) || !CanSelectSweetPickBlock(piece)) return;
-            if (!AuthorizeBooster(BoosterKind.SweetPick, SweetPickPrice, rewarded, () => SelectSweetPickBlock(piece, true))) return;
-
-            IsChoosingSweetPick = false;
             int keys = board.KeysObtained;
-            int removed = 0;
-            while (piece.UnitsLeft > 0 && board.TryClearColorForBooster(piece.ColorId, out _, IsUnclaimedPickup))
+            for (int row = top; row < bottom; row++)
+            for (int col = left; col < right; col++)
             {
-                piece.UnitsLeft--;
-                removed++;
+                var cell = board.CellAt(col, row);
+                if (!board.CanBoost(cell) || pickupClaims.Contains(cell) || (color.HasValue && cell.ColorId != color.Value)) continue;
+                if (!color.HasValue) ui.ScatterPixel(col,row,cell.ColorId);
+                else ui.CaptureCosmicPixel(col, row);
+                var owner = tray.Find(piece => piece.ColorId == cell.ColorId && piece.UnitsLeft > 0);
+                if (owner != null) owner.UnitsLeft--;
+                else queue.SpendColor(cell.ColorId);
+                board.CompletePickup(cell, false);
+                removedCount++;
             }
-            removedCount += removed;
             Audio.Play(FlowAudio.Cue.Booster);
             if (board.KeysObtained > keys) ui.AnimateUnlockedBlocks(keys);
             ui.RedrawBoardPixels();
             if (board.Remaining == 0) FinishWin();
             else ui.UpdateAll();
-        }
-
-        public void UFO() => UFO(false);
-
-        private void UFO(bool rewarded)
-        {
-            if (!playing || loading || completed || speedAdPending || queue == null || ui.IsUfoAnimating || IsChoosingSweetPick) return;
-            for (int column = 0; column < queue.Columns; column++)
-                if (ui.IsQueueColumnMoving(column)) return;
-            bool canSwap = false;
-            for (int column = 0; column < queue.Columns; column++)
-                canSwap |= queue.CanSwapFront(column);
-            if (!canSwap)
-            {
-                message = "UFO: no column has two pieces to swap.";
-                ui.UpdateAll();
-                return;
-            }
-            if (!AuthorizeBooster(BoosterKind.Ufo, UfoPrice, rewarded, () => UFO(true))) return;
-
-            message = "UFO: lifting the front slimes.";
-            Audio.Play(FlowAudio.Cue.Booster);
-            ui.UpdateAll();
-            ui.AnimateUfo(() =>
-            {
-                for (int column = 0; column < queue.Columns; column++)
-                    queue.SwapFrontWithRandomBehind(column, replayRandom);
-                if (!completed) message = "UFO: front pieces swapped within their columns.";
-                ui.UpdateAll();
-            });
         }
     }
 }

@@ -7,6 +7,17 @@ namespace FLow
     {
         private readonly List<QueuePiece>[] lines;
         public int Columns => lines.Length;
+        internal const int VisibleRows = 3;
+        internal int VisiblePieceCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (var line in lines) count += Math.Min(line.Count, VisibleRows);
+                return count;
+            }
+        }
+
         public int RemainingPieces
         {
             get
@@ -96,6 +107,36 @@ namespace FLow
                     (canUse == null || canUse(front))) return true;
             }
             return false;
+        }
+
+        internal void SpendColor(int color)
+        {
+            for (int column = 0; column < Columns; column++)
+            {
+                var line = lines[column];
+                for (int i = 0; i < line.Count; i++)
+                {
+                    var piece = line[i];
+                    if (piece.ColorId != color || piece.UnitsLeft <= 0 || piece.Kind == "PipeQueueBlockDef" ||
+                        piece.Kind == "IceMelterQueueBlockDef" || piece.Kind == "TrayKeyQueueBlockDef") continue;
+                    if (--piece.UnitsLeft == 0)
+                    {
+                        line.RemoveAt(i);
+                        UpdateColumnPositions(column);
+                    }
+                    return;
+                }
+            }
+        }
+
+        internal QueuePiece TakeAt(int column, int depth)
+        {
+            if (depth == 0) return TakeFront(column);
+            var piece = Peek(column, depth);
+            if (piece == null || piece.IsFrozen) return null;
+            lines[column].RemoveAt(depth);
+            lines[column].Insert(0, piece);
+            return TakeFront(column);
         }
 
         public QueuePiece TakeFront(int column)

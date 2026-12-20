@@ -9,6 +9,7 @@ namespace FLow
         private const float DownTime = .05f;
         private const float ReturnTime = .08f;
         public RectTransform Visual;
+        internal System.Action<float> PressEffect;
         private Vector2 rest;
         private Vector2 lastPosition;
         private float travel;
@@ -63,10 +64,17 @@ namespace FLow
 
         private void Apply(float amount)
         {
+            if (PressEffect != null)
+            {
+                PressEffect(amount);
+                return;
+            }
             var target = Target;
             if (target.anchoredPosition != lastPosition) rest = target.anchoredPosition;
-            lastPosition = rest + Vector2.down * (travel * amount);
-            target.anchoredPosition = lastPosition;
+            target.anchoredPosition = rest + Vector2.down * (travel * amount);
+            // RectTransform rounds when converting through local space. Compare against
+            // the stored position next frame so that rounding never rebases the bounce.
+            lastPosition = target.anchoredPosition;
         }
 
         protected override void OnDisable()

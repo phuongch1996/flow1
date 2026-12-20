@@ -8,14 +8,15 @@ namespace FLow
 {
     // Generated uGUI: no purchased sprites, fonts, prefabs or assets are required.
     // Screen-space layout is a portrait prototype, with a responsive canvas scaler.
-    public sealed class FlowUI
+    public sealed partial class FlowUI
     {
         private readonly FlowGame game;
         private readonly Font font;
         private readonly Sprite rounded;
         private readonly Sprite roundButton;
         private readonly Sprite lacqueredButton;
-        private readonly Sprite lacqueredRoundButton;
+        private readonly Sprite settingsIcon;
+        private readonly Sprite closeIcon;
         private const float HomeSettingsWidth = .15f;
         private const float HomeHeaderBottom = .911f;
         private const float HomeHeaderTop = .98f;
@@ -45,12 +46,17 @@ namespace FLow
         private readonly Dictionary<string, Sprite> featureIcons = new Dictionary<string, Sprite>();
         private readonly InputField levelInput;
         private readonly Text homeLevel;
-        private readonly Sprite[] popupArt = new Sprite[8];
-        private enum PopupFace { Replay, Home, CloseGameSettings, CloseHomeSettings, BuyHeart, WatchHeart, CloseHeart, CloseDaily }
-        private readonly Sprite[] settingsArt = new Sprite[5];
+        private readonly Sprite[] popupArt = new Sprite[2];
+        private enum PopupFace { Replay, Home }
+        private readonly Sprite[] settingsArt = new Sprite[3];
         private Action refreshSettings;
 
         private readonly Text homeGold;
+        private readonly RectTransform homeGoldSlot;
+        private readonly RectTransform gameGoldSlot;
+        private readonly RectTransform winGoldSlot;
+        private readonly RectTransform heartGoldSlot;
+        private RectTransform speedGoldSlot;
         private readonly Text homeHearts;
         private readonly Text heartRefillStatus;
         private readonly RectTransform heartShop;
@@ -59,14 +65,19 @@ namespace FLow
         private readonly Button buyHeart;
         private readonly Button watchHeartAd;
         private readonly Text gameGold;
-        private Text buySpeed2;
-        private int lastSpeedPurchaseState = int.MinValue;
+        private Button buySpeed2;
+        private Text speedTimer;
+        private int lastSpeedTier;
+        private int lastPaidSeconds = -1, lastDoubleSeconds = -1;
         private readonly Text homeFeedback;
         private readonly Text speedLabel;
+        private GameObject speedButton;
         private RectTransform speedMenu;
         private Text speedFeedback;
         private readonly Text[] speedOptions = new Text[3];
-        private readonly Image[] speedAdIcons = new Image[3];
+        private readonly Button[] speedAds = new Button[3];
+        private readonly Button[] speedActions = new Button[3];
+        private readonly Text[] speedSelected = new Text[3];
         private readonly Text trayKeyCount;
         private readonly RectTransform trayKeyBadge;
         private readonly RectTransform trayPanel;
@@ -81,10 +92,6 @@ namespace FLow
             new List<(Text, int, bool, bool)>();
         private readonly List<(Text Label, BigBoardBlock Block)> bigCounters = new List<(Text, BigBoardBlock)>();
         private readonly RectTransform outcomeOverlay;
-        private readonly Text outcomeTitle;
-        private readonly Image outcomeCoin;
-        private readonly Text outcomeDescription;
-        private readonly Text outcomeAction;
         private readonly List<Image> queueImages = new List<Image>();
         private readonly List<Text> queueLabels = new List<Text>();
         private readonly List<Image> nextImages = new List<Image>();
@@ -100,7 +107,7 @@ namespace FLow
         private readonly RectTransform slimeCave;
         private readonly RectTransform boardSlot;
         private readonly Canvas canvas;
-        private const float CaveTop = .459f;
+        private const float CaveTop = .477f;
         private const float BoardCaveGapPixels = 10f;
         private const float BoardShadowDepth = 7f;
         private readonly List<Delivery> deliveries = new List<Delivery>();
@@ -114,24 +121,16 @@ namespace FLow
         private const float PickupLiftDuration = .16f;
         private const float HatchOpeningDuration = .045f;
         private const float HatchClosingDuration = .07f;
-        private const float UfoDuration = .90f;
-        private const float UfoSwapTime = .53f;
-        private readonly List<(RectTransform Icon, RectTransform Card, CanvasGroup Block)> ufoFlights =
-            new List<(RectTransform, RectTransform, CanvasGroup)>();
-        private Action ufoSwap;
-        private float ufoTime;
-        public bool IsUfoAnimating => ufoFlights.Count > 0;
-        private const float TrayShiftDuration = .27f;
-        private const float TrayExitJumpDuration = .37f;
-        private const float TrayExitDuration = .47f;
+        public bool IsUfoAnimating => cosmicLayer != null && cosmicLayer.gameObject.activeSelf;
+        private const float TrayShiftDuration = .27f / FlowGame.BlockMoveSpeedMultiplier;
+        private const float TrayExitJumpDuration = .37f / FlowGame.BlockMoveSpeedMultiplier;
+        private const float TrayExitDuration = .47f / FlowGame.BlockMoveSpeedMultiplier;
         private sealed class TraySlime
         {
             public QueuePiece Piece;
             public RectTransform Root;
             public Image Tile;
             public Text Count;
-            public Button PickButton;
-            public Outline PickOutline;
             public RectTransform Hatch;
             public RectTransform HatchLid;
             public float HatchUntil;
@@ -172,7 +171,7 @@ namespace FLow
         {
             get
             {
-                if (IsUfoAnimating || deliveries.Count > 0) return true;
+                if (IsSlamming || IsUfoAnimating || deliveries.Count > 0) return true;
                 foreach (float elapsed in queueRises.Values)
                     if (elapsed >= 0f) return true;
                 foreach (var slime in slimes.Values)
@@ -185,9 +184,9 @@ namespace FLow
         private Texture2D boardTexture;
         private FlowBoard board;
         private const int TilePixels = 24;
-        private const int TileFrontHeight = 9;
+        private const int TileFrontHeight = 6;
         private const int TileShadowDepth = 4;
-        private const float AdBannerHeightFraction = .11f;
+        private const float AdBannerHeightPixels = 70f;
         private readonly Color background = FromHex("F2BB7A");
         private readonly Color panel = FromHex("FFF2D8");
         private readonly Color card = FromHex("F3DFC2");
@@ -195,9 +194,73 @@ namespace FLow
         private readonly Color secondary = FromHex("684557");
         private readonly Color accent = FromHex("206D78");
         private Color[] displayPalette;
+
+        // Median RGB in the central 81 x 81 pixels of each reference swatch.
+        private static readonly Color32[] ReferenceColors =
+        {
+            new Color32(250,   1,   1, 255),
+            new Color32(251,  98,   1, 255),
+            new Color32(251, 249,   3, 255),
+            new Color32(  4, 192,   2, 255),
+            new Color32(  0, 230, 251, 255),
+            new Color32(  0,   1, 251, 255),
+            new Color32(138,   2, 250, 255)
+        };
+
+        private static int ReferenceSwatch(Color color)
+        {
+            Color.RGBToHSV(color, out float hue, out float saturation, out float value);
+            if (saturation < .5f || value < .6f) return -1;
+
+            // Leave intermediate hues (pink, lime, teal) in the level's own palette.
+            float degrees = hue * 360f;
+            if (degrees >= 345f || degrees < 12f) return 0; // Red
+            if (degrees < 45f) return 1;                   // Orange
+            if (degrees < 73f) return 2;                   // Yellow
+            if (degrees >= 95f && degrees < 150f) return 3; // Green
+            if (degrees >= 170f && degrees < 200f) return 4; // Cyan
+            if (degrees >= 210f && degrees < 257f) return 5; // Blue
+            if (degrees >= 257f && degrees < 290f) return 6; // Purple
+            return -1;
+        }
+
+        private static float RgbDistanceSquared(Color a, Color b)
+        {
+            Color delta = a - b;
+            return delta.r * delta.r + delta.g * delta.g + delta.b * delta.b;
+        }
+
+        private static Color[] BuildDisplayPalette(Color[] source)
+        {
+            var result = (Color[])source.Clone();
+            var closest = new int[ReferenceColors.Length];
+            Array.Fill(closest, -1);
+
+            // Only the closest shade in each family takes the sample color.
+            for (int id = 0; id < source.Length; id++)
+            {
+                int swatch = ReferenceSwatch(source[id]);
+                if (swatch < 0) continue;
+
+                int previous = closest[swatch];
+                Color sample = ReferenceColors[swatch];
+                if (previous < 0 || RgbDistanceSquared(source[id], sample) < RgbDistanceSquared(source[previous], sample))
+                    closest[swatch] = id;
+            }
+
+            for (int swatch = 0; swatch < closest.Length; swatch++)
+            {
+                int id = closest[swatch];
+                if (id < 0) continue;
+                Color color = ReferenceColors[swatch];
+                color.a = source[id].a;
+                result[id] = color;
+            }
+            return result;
+        }
         private readonly Color boardSurface = FromHex("F1E5D4");
 
-        public bool IsPaused => pauseOverlay.gameObject.activeSelf ||
+        public bool IsPaused => TutorialOpen || IsSlamming || IsUfoAnimating || ShopBooster.HasValue || pauseOverlay.gameObject.activeSelf || leaveOverlay.gameObject.activeSelf ||
             (speedMenu != null && speedMenu.parent.gameObject.activeSelf);
 
         public FlowUI(FlowGame owner)
@@ -206,8 +269,9 @@ namespace FLow
             font = GetFont();
             rounded = BuildRoundedSprite();
             roundButton = BuildRoundedSprite(31);
-            lacqueredButton = BuildButtonSurface(false);
-            lacqueredRoundButton = BuildButtonSurface(true);
+            lacqueredButton = BuildButtonSurface();
+            settingsIcon = LoadFlowSprite("HomeSettings");
+            closeIcon = LoadFlowSprite("Close");
             var skinSheet = Resources.Load<Texture2D>("Flow/HomeButtons");
             int skinWidth = skinSheet.width / homeSkins.Length;
             for (int i = 0; i < homeSkins.Length; i++)
@@ -253,7 +317,8 @@ namespace FLow
             Stretch(home);
             homeCanvas = home.gameObject.AddComponent<CanvasGroup>();
             homeGold = AddGoldCounter(home);
-            var hearts = AddHomeCounterFrame("Heart counter", "HeartCounter", .4025f, 173f);
+            homeGoldSlot = (RectTransform)homeGold.transform.parent.parent;
+            var hearts = AddHomeCounterFrame("Heart counter", "HeartCounter", .382f, 173f);
             homeHearts = AddText(hearts, "Heart count", "", 35, FontStyle.Bold, FromHex("FFF1BC"), TextAnchor.MiddleCenter);
             Place(homeHearts.rectTransform, .02f, .32f, .32f, .91f);
             homeHearts.resizeTextForBestFit = true;
@@ -268,7 +333,7 @@ namespace FLow
             heartRefillStatus.resizeTextMinSize = 7;
             heartRefillStatus.resizeTextMaxSize = 27;
             var getHearts = AddImage(hearts, "Get hearts", Color.clear, false);
-            Place(getHearts.rectTransform, 0f, -.5f, 1f, 1.5f);
+            Stretch(getHearts.rectTransform);
             getHearts.raycastTarget = true;
             var heartButton = getHearts.gameObject.AddComponent<FlowPressButton>();
             heartButton.targetGraphic = getHearts;
@@ -276,38 +341,39 @@ namespace FLow
             heartButton.onClick.AddListener(() => { game.Audio.Play(FlowAudio.Cue.Tap); OpenHeartShop(); });
             homeLevel = AddHomePlayButton(home);
 
-            var picker = AddImageBox(home, "Level Picker", .085f, .10f, .915f, .255f, FromHex("C9F8FF"));
-            var foot = picker.gameObject.AddComponent<Shadow>();
-            foot.effectColor = FromHex("34BFCB");
-            foot.effectDistance = new Vector2(0f, -5f);
-            AddHomeControl(picker, "Previous level", "left", "", .025f, .51f, .142f, .95f, HomeTone.Blue, () => BrowseLevel(-1));
-            AddHomeControl(picker, "Next level", "right", "", .151f, .51f, .268f, .95f, HomeTone.Blue, () => BrowseLevel(1));
-            AddHomeControl(picker, "Grant test gold", null, "+100,000 GOLD", .279f, .51f, .667f, .95f, HomeTone.Orange, () =>
+            RectTransform picker = null;
+            if (game.TestMode)
             {
-                game.GrantTestGold();
-                homeGold.text = game.Gold.ToString();
-            });
-            levelInput = AddLevelInput(picker);
-            AddHomeControl(picker, "Go to level", null, "GO", .68f, .055f, .965f, .475f, HomeTone.Lime, PlayEnteredLevel);
-            homeFeedback = AddText(home, "Level Input Feedback", "", 20, FontStyle.Bold, FromHex("12437F"), TextAnchor.MiddleCenter);
-            Place(homeFeedback.rectTransform, .08f, .273f, .92f, .319f);
+                picker = AddImageBox(home, "Level Picker", .285f, .05f, .95f, .19f, FromHex("C9F8FF"));
+                var foot = picker.gameObject.AddComponent<Shadow>();
+                foot.effectColor = FromHex("34BFCB");
+                foot.effectDistance = new Vector2(0f, -5f);
+                AddHomeControl(picker, "Grant test gold", null, "+100,000 GOLD", .025f, .51f, .565f, .95f, HomeTone.Orange, () =>
+                {
+                    int before = game.Gold;
+                    game.GrantTestGold();
+                    FlyGold(picker, game.Gold - before);
+                });
+                levelInput = AddLevelInput(picker);
+                AddHomeControl(picker, "Go to level", null, "GO", .68f, .055f, .965f, .475f, HomeTone.Lime, PlayEnteredLevel);
+                homeFeedback = AddText(home, "Level Input Feedback", "", 20, FontStyle.Bold, FromHex("12437F"), TextAnchor.MiddleCenter);
+                Place(homeFeedback.rectTransform, .285f, .194f, .95f, .238f);
+            }
 
             gameScreen = NewRect("In game", contentArea);
             Stretch(gameScreen);
             gameCanvas = gameScreen.gameObject.AddComponent<CanvasGroup>();
             levelText = AddText(gameScreen, "Level", "", 32, FontStyle.Bold, titleColor, TextAnchor.MiddleCenter);
             Place(levelText.rectTransform, .23f, .938f, .77f, .991f);
-            speedLabel = AddButton(gameScreen, "1×", .825f, .946f, .956f, .984f, OpenSpeedMenu, FromHex("158CC8"));
-            speedLabel.fontSize = 20;
-            speedLabel.resizeTextMaxSize = 20;
-            Place(speedLabel.rectTransform, .47f, 0, .94f, 1);
-            AddIcon(speedLabel.transform.parent, "speed", .08f, .18f, .47f, .82f).color = speedLabel.color;
             gameGold = AddGoldCounter(gameScreen, compact: true);
-            Place(levelText.rectTransform, .23f, .938f, .57f, .991f);
-            AddIconButton(gameScreen, "Settings", "gear", .044f, .941f, .21f, .989f, () => SetPaused(true));
+            gameGoldSlot = (RectTransform)gameGold.transform.parent.parent;
+            // Popups move the counter into their own visible slot.
+            gameGoldSlot.gameObject.SetActive(false);
+            speedLabel = BuildSpeedButton();
+            AddIconButton(gameScreen, "Button Settings", settingsIcon, .044f, .941f, .21f, .989f, () => SetPaused(true));
 
             boardSlot = NewRect("Pixel art area", gameScreen);
-            Place(boardSlot, .035f, CaveTop, .965f, .889f);
+            Place(boardSlot, .035f, CaveTop, .965f, .907f);
             var boardPanel = AddImageBox(boardSlot, "Pixel Art Board", 0f, 0f, 1f, 1f, FromHex("FFF7E7"));
             var frameShadow = boardPanel.gameObject.AddComponent<Shadow>();
             frameShadow.effectColor = new Color(.40f, .25f, .13f, .40f);
@@ -323,19 +389,33 @@ namespace FLow
             boardImage.color = Color.white;
             boardImage.raycastTarget = false;
             boardGrid = NewRect("Board grid", boardImage.transform);
+            var target = boardGrid.gameObject.AddComponent<Image>();
+            target.color = Color.clear;
+            var trigger = boardGrid.gameObject.AddComponent<EventTrigger>();
+            var click = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
+            click.callback.AddListener(data =>
+            {
+                var pointer = (PointerEventData)data;
+                if (board == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    boardGrid, pointer.position, pointer.pressEventCamera, out var point)) return;
+                var rect = boardGrid.rect;
+                game.UseBoardBooster(Mathf.FloorToInt((point.x - rect.xMin) * board.Width / rect.width),
+                    Mathf.FloorToInt((rect.yMax - point.y) * board.Height / rect.height));
+            });
+            trigger.triggers.Add(click);
             cookieMarkers = NewRect("Cookie counters", boardGrid);
             Stretch(cookieMarkers);
             keyMarkers = NewRect("Key markers", boardGrid);
             Stretch(keyMarkers);
 
 
-            var queuePanel = AddToyPanel(gameScreen, "Queue", .035f, .084f, .965f, .306f,
-                FromHex("F4D4A8"), FromHex("BD8055"));
+            var queuePanel = NewRect("Queue", gameScreen);
+            Place(queuePanel, .035f, QueueBottom, .965f, QueueBottom + QueueHeight);
             queueContainer = NewRect("Queue Columns", queuePanel);
-            Place(queueContainer, .035f, .055f, .965f, .95f);
+            queueContainer.gameObject.AddComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.FitInParent;
 
             trayPanel = NewRect("Tray", gameScreen);
-            Place(trayPanel, .035f, .318f, .965f, .403f);
+            Place(trayPanel, .035f, .336f, .965f, .421f);
             trayKeyBadge = AddImageBox(trayPanel, "Collected keys badge", .79f, .77f, .98f, .99f, card);
             AddIcon(trayKeyBadge, "key", .06f, .05f, .36f, .95f);
             trayKeyCount = AddText(trayKeyBadge, "Collected keys", "", 16, FontStyle.Bold, titleColor, TextAnchor.MiddleCenter);
@@ -347,43 +427,39 @@ namespace FLow
             trayContainer = NewRect("Tray Slots", trayPanel);
             Place(trayContainer, .02f, .04f, .98f, .75f);
 
-            var boosts = NewRect("Booster row", gameScreen);
-            Place(boosts, .035f, .006f, .965f, .072f);
-            AddImageBox(boosts, "Booster shelf", 0f, -.02f, 1f, .64f, FromHex("716395"));
-            AddImageBox(boosts, "Shelf edge", .015f, .57f, .985f, .66f, FromHex("A79AC5"));
-            AddBoosterButton(boosts, "More Slot", .018f, .318f, game.MoreSlot, FromHex("68DDEE"), "slot", FlowGame.BoosterKind.Slot, FlowGame.MoreSlotPrice);
-            AddBoosterButton(boosts, "Sweet Pick", .35f, .655f, game.SweetPick, FromHex("FF9EB7"), "candy", FlowGame.BoosterKind.SweetPick, FlowGame.SweetPickPrice);
-            AddBoosterButton(boosts, "UFO", .685f, .982f, game.UFO, FromHex("B8A3F4"), "ufo", FlowGame.BoosterKind.Ufo, FlowGame.UfoPrice);
+            var boostArea = NewRect("Booster area", gameScreen);
+            Place(boostArea, .035f, BoosterBottom, .965f, BoosterBottom + BoosterHeight);
+            var boosts = NewRect("Booster row", boostArea);
+            var boostFit = boosts.gameObject.AddComponent<AspectRatioFitter>();
+            boostFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            // Match the four queue columns above the boosters.
+            boostFit.aspectRatio = 4 * QueueColumnPitch * QueueRowPitch * QueueHeight / BoosterHeight;
+            AddBoosterButton(boosts, .01f, .24f, game.MoreSlot, "Slot", FlowGame.BoosterKind.Slot);
+            AddBoosterButton(boosts, .26f, .49f, game.SweetPick, "Pick", FlowGame.BoosterKind.SweetPick);
+            AddBoosterButton(boosts, .51f, .74f, game.StarBlaster, "Blaster", FlowGame.BoosterKind.Blaster);
+            AddBoosterButton(boosts, .76f, .99f, game.UFO, "Ufo", FlowGame.BoosterKind.Ufo);
 
 
-            slimeCave = AddImageBox(gameScreen, "Slime cave", .397f, .407f, .603f, CaveTop, FromHex("AA725B"));
+            slimeCave = AddImageBox(gameScreen, "Slime cave", .397f, .425f, .603f, CaveTop, FromHex("AA725B"));
             AddImageBox(slimeCave, "Cave stone", .035f, .13f, .965f, .98f, FromHex("DAA384"));
             AddImageBox(slimeCave, "Cave opening", .21f, .10f, .79f, .80f, FromHex("573132"));
             AddImageBox(slimeCave, "Cave floor", .17f, .03f, .83f, .16f, FromHex("BB8368"));
+
+            if (game.TestMode)
+                AddHomeControl(gameScreen, "Auto Win", null, "AUTO WIN", .685f, .429f, .961f, .469f, HomeTone.Orange, game.AutoWin);
 
             slimeLayer = NewRect("Slime animation layer", gameScreen);
             Stretch(slimeLayer);
 
             outcomeOverlay = NewRect("Level Outcome Overlay", gameScreen);
             Stretch(outcomeOverlay);
-            var dim = AddImage(outcomeOverlay, "Dim", new Color(.16f, .09f, .17f, .66f));
+            var dim = AddImage(outcomeOverlay, "Dim", new Color(.16f, .09f, .17f, .66f), false);
             dim.raycastTarget = true;
             Stretch(dim.rectTransform);
-            var outcomePanel = AddToyPanel(outcomeOverlay, "Outcome Panel", .12f, .32f, .88f, .68f,
-                FromHex("DDF3EC"), FromHex("307A84"));
-            outcomeTitle = AddPlaque(outcomePanel, "", .075f, .76f, .925f, 1.06f, FromHex("A24460"), 39);
-            outcomeCoin = AddIcon(outcomePanel, "coin", .35f, .48f, .65f, .74f);
-            outcomeDescription = AddText(outcomePanel, "Outcome Description", "", 21, FontStyle.Bold, titleColor, TextAnchor.MiddleCenter);
-            outcomeDescription.resizeTextForBestFit = true;
-            outcomeDescription.resizeTextMinSize = 14;
-            Place(outcomeDescription.rectTransform, .065f, .3f, .935f, .68f);
-            AddButton(outcomePanel, "HOME", .07f, .06f, .42f, .27f, game.ReturnHome);
-            outcomeAction = AddButton(outcomePanel, "", .45f, .06f, .93f, .27f, () =>
-            {
-                if (game.IsSuccess) game.NextLevel();
-                else game.Restart();
-            }, FromHex("5DDB91"));
+            BuildVictory();
+            winGoldSlot = PopupGoldSlot(outcomeOverlay, gameGoldSlot);
             outcomeOverlay.gameObject.SetActive(false);
+            BuildRevive();
 
             pauseOverlay = NewRect("Pause Overlay", gameScreen);
             Stretch(pauseOverlay);
@@ -392,9 +468,7 @@ namespace FLow
             pauseDim.raycastTarget = true;
             var faces = Resources.Load<Texture2D>("Flow/PopupButtons");
             RectInt[] faceRects = {
-                new RectInt(0,0,294,118), new RectInt(300,0,294,120), new RectInt(610,0,98,104),
-                new RectInt(716,0,98,104), new RectInt(0,140,315,105), new RectInt(325,140,315,105),
-                new RectInt(650,140,73,94), new RectInt(730,140,73,94)
+                new RectInt(0,0,294,118), new RectInt(300,0,294,120)
             };
             for (int i = 0; i < faceRects.Length; i++)
             {
@@ -403,18 +477,24 @@ namespace FLow
                     new Vector2(.5f,.5f), 100f, 0, SpriteMeshType.FullRect);
             }
             var sheet = Resources.Load<Texture2D>("Flow/SettingsArt");
-            Rect[] regions = { new Rect(0,316,605,708), new Rect(620,619,605,405),
-                new Rect(620,458,133,136), new Rect(760,458,133,136), new Rect(900,458,133,136) };
+            Rect[] regions = { new Rect(620,458,133,136), new Rect(760,458,133,136), new Rect(900,458,133,136) };
             for (int i = 0; i < regions.Length; i++)
                 settingsArt[i] = Sprite.Create(sheet, regions[i], new Vector2(.5f,.5f));
             var pausePanel = BuildSettings(pauseOverlay, true, () => SetPaused(false));
-            var clear = AddFeaturePanel("Clear all data?", "gear", "Reset saved progress");
-            AddHomeControl(picker, "Clear saved data", null, "Clear Data", .678f, .51f, .975f, .95f, HomeTone.Violet, () => OpenFeature(clear));
-            AddFeatureText(clear, "This erases gold, level progress and settings.", .37f, .66f);
-            AddButton(clear, "CANCEL", .10f, .10f, .48f, .27f, CloseFeatures);
-            AddButton(clear, "CLEAR ALL", .52f, .10f, .90f, .27f, game.ClearSavedProgress, FromHex("FF8795"));
-            AddButton(pausePanel, "Clear data", .34f, -.13f, .66f, -.025f, () => OpenFeature(clear));
-            BuildFeatureMenus();
+            RegisterPopup(pauseOverlay, pausePanel);
+            BuildLeaveWarning();
+            RectTransform clear = null;
+            if (game.TestMode)
+            {
+                clear = AddFeaturePanel("Clear all data?", "gear", "Reset saved progress");
+                AddHomeControl(picker, "Clear saved data", null, "Clear Data", .58f, .51f, .975f, .95f, HomeTone.Violet, () => OpenFeature(clear));
+                AddFeatureText(clear, "Erase all player data and start over at Level 1? This cannot be undone.", .37f, .66f);
+                AddButton(clear, "CANCEL", .10f, .10f, .48f, .27f, CloseFeatures);
+                AddButton(clear, "CLEAR ALL", .52f, .10f, .90f, .27f, game.ClearSavedProgress, FromHex("FF8795"));
+                openLevelPicker = BuildTestLevelPicker();
+                AddTestSettingsButtons(pausePanel, clear);
+            }
+            BuildFeatureMenus(clear);
             var shopOverlay = NewRect("Heart shop overlay", contentArea);
             Stretch(shopOverlay);
             var backdrop = AddImage(shopOverlay, "Backdrop", new Color(.07f, .16f, .28f, .65f), false);
@@ -422,73 +502,88 @@ namespace FLow
             backdrop.raycastTarget = true;
             var shopArea = NewRect("Heart shop area", shopOverlay);
             Place(shopArea, .10f, .15f, .90f, .88f);
-            var shopFace = AddImage(shopArea, "Heart shop", Color.white, false);
-            var shopTexture = Resources.Load<Texture2D>("Flow/HeartShop");
-            shopFace.sprite = Sprite.Create(shopTexture, new Rect(0,0,shopTexture.width,shopTexture.height), new Vector2(.5f,.5f));
-            heartShop = shopFace.rectTransform;
-            var shopFit = shopFace.gameObject.AddComponent<AspectRatioFitter>();
-            shopFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            shopFit.aspectRatio = 492f / 644f;
-            Button ShopButton(string name, PopupFace art, float x, float y, Action action)
+            heartGoldSlot = PopupGoldSlot(shopOverlay);
+            heartShop = RewardFrame(shopArea, "Heart shop", "Get Hearts");
+            var heartArt = Resources.Load<Texture2D>("Flow/HeartShop");
+            FramePart(heartShop, heartArt, new Rect(144, 140, 194, 98), 492, 644, 149, 140);
+            heartShopClose = AddFrameClose(heartShop, "Close heart shop");
+            heartSummary = AddText(heartShop, "Heart status", "", 29, FontStyle.Bold, FromHex("693411"), TextAnchor.MiddleCenter);
+            Place(heartSummary.rectTransform, .05f, .50f, .95f, .635f);
+            heartSummary.resizeTextForBestFit = true;
+            heartSummary.resizeTextMaxSize = 29;
+            Button ShopButton(string name, float bottom, bool ad)
             {
-                var button = AddPopupButton(heartShop, name, popupArt[(int)art], x, y, 492, 644);
-                button.onClick.AddListener(() => { game.Audio.Play(FlowAudio.Cue.Tap); action(); });
+                var face = AddHomeSurface(heartShop, name, .19f, bottom, .81f, bottom + .14f, HomeTone.Lime);
+                var button = AddPressButton(face.GetComponent<Image>(), () => ClaimHeart(ad));
+                var icon = AddIcon(face, ad ? "play" : "coin", ad ? .09f : .23f, .25f, ad ? .25f : .42f, .84f);
+                if (ad) icon.color = FromHex("336900");
+                var label = AddText(face, ad ? "Ad" : "Price", ad ? "Watch Ad" : FlowGame.HeartPrice.ToString(),
+                    34, FontStyle.Bold, FromHex("336900"), TextAnchor.MiddleCenter);
+                Place(label.rectTransform, ad ? .25f : .42f, .15f, ad ? .94f : .8f, .93f);
+                label.resizeTextForBestFit = true;
+                label.resizeTextMaxSize = 34;
                 return button;
             }
-            ShopButton("Close heart shop", PopupFace.CloseHeart, 419, 30, CloseFeatures);
-            heartSummary = AddText(heartShop, "Heart status", "", 29, FontStyle.Bold, FromHex("693411"), TextAnchor.MiddleCenter);
-            Place(heartSummary.rectTransform,.04f,.50f,.96f,.64f);
-            buyHeart = ShopButton("Buy one heart", PopupFace.BuyHeart, 88, 327,() => ClaimHeart(false));
-            var price = AddText(buyHeart.targetGraphic.transform,"Price",FlowGame.HeartPrice.ToString(),34,FontStyle.Bold,Color.white,TextAnchor.MiddleCenter);
-            Place(price.rectTransform,.47f,.11f,.76f,.94f);
-            var outline = price.gameObject.AddComponent<Outline>();
-            outline.effectColor = FromHex("35551A");
-            outline.effectDistance = new Vector2(2,-2);
-            watchHeartAd = ShopButton("Ad for one heart", PopupFace.WatchHeart, 88, 433,() => ClaimHeart(true));
-            heartFeedback = AddText(heartShop, "Shop feedback", "", 18, FontStyle.Bold, FromHex("693411"), TextAnchor.MiddleCenter);
-            Place(heartFeedback.rectTransform,.03f,.066f,.97f,.157f);
+            buyHeart = ShopButton("Buy one heart", .343f, false);
+            watchHeartAd = ShopButton("Ad for one heart", .18f, true);
+            heartFeedback = AddText(heartShop, "Shop feedback", "", 21, FontStyle.Bold, FromHex("693411"), TextAnchor.MiddleCenter);
+            Place(heartFeedback.rectTransform, .08f, .08f, .92f, .17f);
+            heartFeedback.resizeTextForBestFit = true;
+            heartFeedback.resizeTextMaxSize = 21;
             featurePanels.Add(shopOverlay);
             shopOverlay.gameObject.SetActive(false);
             BuildSpeedMenu();
+            BuildBoosterShop();
             SetPaused(false);
             RefreshViewport();
             EnsureTraySlots();
         }
 
-        private readonly List<(FlowGame.BoosterKind Kind, int Price, Text Count, RectTransform Cost, RectTransform Ad)> boosterStates =
-            new List<(FlowGame.BoosterKind, int, Text, RectTransform, RectTransform)>();
+        private readonly List<(FlowGame.BoosterKind Kind, Text Count, RectTransform Tile, Image Plus, Sprite Icon, Image Art, RectTransform Locked)> boosterStates = new();
 
-        private void AddBoosterButton(Transform parent, string label, float left, float right,
-            Action action, Color tone, string symbol, FlowGame.BoosterKind kind, int price)
+        private Image BoosterArt(Transform parent, string path, float x, float y, float right, float top)
         {
-            var tile = AddSquareTile(parent, label, left, .08f, right, .97f);
+            if (!featureIcons.TryGetValue(path, out var sprite))
+            {
+                sprite = LoadFlowSprite(path);
+                featureIcons.Add(path, sprite);
+            }
+            var image = AddImage(parent, path, Color.white, false);
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            Place(image.rectTransform, x, y, right, top);
+            return image;
+        }
+
+        private void AddBoosterButton(Transform parent, float left, float right,
+            Action action, string symbol, FlowGame.BoosterKind kind)
+        {
+            var tile = AddSquareTile(parent, FlowGame.BoosterName(kind), left, .05f, right, .99f);
             var hit = tile.GetComponent<Image>();
             hit.color = Color.clear;
             hit.raycastTarget = true;
 
-            var cap = AddImage(tile, "Booster block", tone);
-            Place(cap.rectTransform, .02f, .13f, .98f, .98f);
-            AddTileLayers(cap.rectTransform, true, .39f);
-            TintTile(cap, tone);
-            var face = raisedTiles[cap].Face;
-            AddIcon(face.rectTransform, symbol, .28f, .10f, .72f, .78f).color = FromHex("332846");
-
+            // BoosterLayout uses a 200-unit hit area, 184-unit frame and 160-unit icon.
+            var face = BoosterArt(tile, "Boosters/Frame", .04f, .04f, .96f, .96f);
+            var icon = BoosterArt(tile, "BattlePass/" + symbol, .10f, .16f, .90f, .96f);
             var button = tile.gameObject.AddComponent<FlowPressButton>();
             button.targetGraphic = face;
             button.onClick.AddListener(() =>
             {
+                if (TutorialOpen && !TryTutorialBooster(kind)) return;
                 game.Audio.Play(FlowAudio.Cue.Tap);
                 action();
             });
-            var countBadge = AddImageBox(cap.rectTransform, "Uses badge", .69f, .09f, .90f, .31f, FromHex("374159"));
-            var count = AddBoosterLabel(countBadge, "", Color.white, .03f, .02f, .97f, .98f);
-            var cost = AddImageBox(cap.rectTransform, "Gold cost", .25f, .09f, .75f, .31f, FromHex("FFF3D3"));
-            AddIcon(cost, "coin", .03f, -.04f, .39f, 1.05f);
-            AddBoosterLabel(cost, price.ToString(), FromHex("55320F"), .33f, .01f, .96f, .99f);
-            var ad = AddImageBox(cap.rectTransform, "Ad badge", .25f, .09f, .75f, .31f, FromHex("FFF3DF"));
-            AddIcon(ad, "play", .07f, .10f, .40f, .90f).color = FromHex("614870");
-            AddBoosterLabel(ad, "AD", FromHex("614870"), .40f, .01f, .97f, .99f);
-            boosterStates.Add((kind, price, count, cost, ad));
+
+            var countBadge = BoosterArt(tile, "Boosters/Count", .632f, .025f, 1.012f, .425f);
+            var plus = BoosterArt(tile, "Boosters/Plus", .632f, .025f, 1.012f, .425f);
+            var count = AddBoosterLabel(countBadge.rectTransform, "", FromHex("532906"), .16f, .22f, .84f, .87f);
+            var locked = NewRect("Locked booster", tile);
+            Stretch(locked);
+            BoosterArt(locked, "BattlePass/Lock", .29f, .34f, .71f, .82f);
+            var tag = AddImageBox(locked, "Unlock level", .10f, .045f, .90f, .355f, FromHex("71402B"));
+            AddBoosterLabel(tag, "Lv. " + FlowGame.BoosterLevel(kind), Color.white, .03f, .02f, .97f, .98f);
+            boosterStates.Add((kind, count, tile, plus, icon.sprite, icon, locked));
         }
 
         private Text AddBoosterLabel(Transform parent, string value, Color color, float left, float bottom, float right, float top)
@@ -503,36 +598,198 @@ namespace FLow
 
         private void RefreshBoosterStates()
         {
+            RefreshFocus();
             foreach (var badge in boosterStates)
             {
+                badge.Tile.localScale = Vector3.one * (game.Targeting == badge.Kind ? 1.13f : 1f);
                 int uses = game.BoosterUses(badge.Kind);
-                badge.Count.transform.parent.gameObject.SetActive(uses > 0);
-                if (uses > 0) badge.Count.text = uses.ToString();
-                badge.Cost.gameObject.SetActive(uses == 0 && game.Gold >= badge.Price);
-                badge.Ad.gameObject.SetActive(uses == 0 && game.Gold < badge.Price);
+                bool used = badge.Kind == FlowGame.BoosterKind.Slot && game.SlimeSlotUsed;
+                bool unlocked = game.BoosterUnlocked(badge.Kind);
+                badge.Tile.GetComponent<FlowPressButton>().interactable = unlocked && !used;
+                badge.Locked.gameObject.SetActive(!unlocked);
+                badge.Art.gameObject.SetActive(unlocked);
+                badge.Count.transform.parent.gameObject.SetActive(unlocked && (used || uses > 0));
+                badge.Plus.gameObject.SetActive(unlocked && !used && uses == 0);
+                badge.Count.text = used ? "–" : uses.ToString();
             }
         }
 
 
+        internal FlowGame.BoosterKind? ShopBooster { get; private set; }
+        private Text shopHearts, shopRefill;
+        private Action<FlowGame.BoosterKind> showBoosterOffer;
+        internal void OpenBoosterShop(FlowGame.BoosterKind kind)
+        {
+            if (game.BoosterUnlocked(kind)) showBoosterOffer(kind);
+        }
+
+        private void BuildBoosterShop()
+        {
+            var overlay = NewRect("Booster shop",contentArea);
+            Stretch(overlay);
+            var dim = AddImage(overlay,"Dim",new Color(.14f,.07f,.1f,.7f),false);
+            Stretch(dim.rectTransform);
+            dim.raycastTarget = true;
+            var slot = PopupGoldSlot(overlay,gameGoldSlot);
+            var hearts = AddCounterFrame(overlay,"Shop hearts","HeartCounter",.36f,.94f,.56f,.994f);
+            shopHearts = AddBoosterLabel(hearts,"",Color.white,.025f,.32f,.32f,.91f);
+            shopRefill = AddBoosterLabel(hearts,"",FromHex("163857"),.41f,.24f,.94f,.80f);
+            var area = NewRect("Booster area",overlay);
+            Place(area,.098f,.13f,.902f,.89f);
+            var panel = RewardFrame(area,"Booster panel","Booster");
+            panel.GetComponent<AspectRatioFitter>().aspectRatio = 322f/454f;
+            AddFrameClose(panel,"Close booster shop");
+            Text Label(string name, int size,float bottom,float top)
+            {
+                var text = AddText(panel,name,"",size,FontStyle.Bold,FromHex("163857"),TextAnchor.MiddleCenter);
+                Place(text.rectTransform,.07f,bottom,.93f,top);
+                text.resizeTextForBestFit = true;
+                text.resizeTextMaxSize = size;
+                return text;
+            }
+            var title = Label("Booster name",39,.70f,.79f);
+            var art = AddImage(panel,"Booster icon",Color.white,false);
+            art.preserveAspect = true;
+            Place(art.rectTransform,.31f,.404f,.69f,.675f);
+            var description = Label("Booster description",25,.286f,.395f);
+            var status = Label("Booster feedback",21,.067f,.122f);
+            var buy = AddHomeControl(panel,"Buy booster",null,"Get x3",.295f,.129f,.705f,.267f,HomeTone.Lime,Purchase);
+            Place(buy.GetComponentInChildren<Text>().rectTransform,.06f,.48f,.94f,.95f);
+            AddIcon(buy.transform,"coin",.24f,.147f,.413f,.49f);
+            var price = AddBoosterLabel(buy.transform,"",FromHex("55320F"),.41f,.15f,.77f,.495f);
+            void Purchase()
+            {
+                if (!ShopBooster.HasValue || game.IsSpeedAdPending) return;
+                game.PurchaseBooster(ShopBooster.Value,error =>
+                {
+                    if (error != null) { status.text = error; return; }
+                    RefreshBoosterStates();
+                    RefreshGold();
+                    CloseFeatures();
+                });
+            }
+            showBoosterOffer = kind =>
+            {
+                var badge = boosterStates.Find(item => item.Kind == kind);
+                title.text = badge.Tile.name;
+                art.sprite = badge.Icon;
+                description.text = kind switch
+                {
+                    FlowGame.BoosterKind.Slot => "Add one tray slot. Once per level.",
+                    FlowGame.BoosterKind.SweetPick => "Pick a block from any visible row.",
+                    FlowGame.BoosterKind.Blaster => "Summon a giant slime to smash a 4 × 4 area.",
+                    _ => "Suck up all pixels of one color."
+                };
+                price.text = FlowGame.BoosterPrice(kind).ToString();
+                status.text = "";
+                UpdateAll();
+                OpenFeature(area,slot);
+                ShopBooster = kind;
+                levelText.enabled = false;
+                game.RefreshHeartDisplay(true);
+            };
+            featurePanels.Add(overlay);
+            overlay.gameObject.SetActive(false);
+        }
+
+        private Text SpeedCaption(Transform parent, string value, int size, float x, float y, float right, float top)
+        {
+            var text = AddText(parent, "Speed caption", value, size, FontStyle.Bold, FromHex("643319"), TextAnchor.MiddleCenter);
+            Place(text.rectTransform, x, y, right, top);
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 9;
+            text.resizeTextMaxSize = size;
+            return text;
+        }
+
+        private Text BuildSpeedButton()
+        {
+            var hit = AddImage(gameScreen, "Speed", Color.clear, false);
+            speedButton = hit.gameObject;
+            float center = (gameGoldSlot.anchorMin.y + gameGoldSlot.anchorMax.y) * .5f;
+            Place(hit.rectTransform, .812f, center - .032f, .982f, center + .032f);
+            var visual = NewRect("Speed press", hit.transform);
+            Stretch(visual);
+            AddPressButton(hit, OpenSpeedMenu).Visual = visual;
+            var face = AddHomeSurface(visual, "Fast forward", 0, 0, 1, 1, HomeTone.Lime);
+            var fit = face.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = 84f / 36f;
+            for (int i = 0; i < 2; i++)
+            {
+                float x = .065f + .13f * i;
+                var arrow = AddIcon(face, "play", x, .27f, x+.17f, .83f);
+                arrow.color = Color.white;
+                var edge = arrow.gameObject.AddComponent<Outline>();
+                edge.effectColor = FromHex("20420C");
+                edge.effectDistance = new Vector2(1,-1);
+            }
+            var label = SpeedCaption(face, SpeedText(1), 29, .37f,.13f,.93f,.96f);
+            label.color = Color.white;
+            var outline = label.gameObject.AddComponent<Outline>();
+            outline.effectColor = FromHex("20420C");
+            outline.effectDistance = new Vector2(1.5f,-1.5f);
+            speedTimer = SpeedCaption(face,"",21,0,-.46f,1,.03f);
+            speedTimer.color = Color.white;
+            speedTimer.gameObject.AddComponent<Outline>().effectColor = FromHex("54270A");
+            return label;
+        }
+
         private void BuildSpeedMenu()
         {
-            speedMenu = AddFeaturePanel("Game speed", "speed", "Choose a speed for this attempt.");
-            for (int i = 0; i < speedOptions.Length; i++)
+            var overlay = NewRect("Speed overlay", contentArea);
+            Stretch(overlay);
+            var dim = AddImage(overlay,"Dim",new Color(.14f,.07f,.1f,.7f),false);
+            // The panel stays in the safe area. Cover the reserved banner and side margins too.
+            Place(dim.rectTransform,-1,-1,2,2);
+            dim.raycastTarget = true;
+            speedGoldSlot = PopupGoldSlot(overlay,gameGoldSlot);
+            speedMenu = NewRect("Speed area",overlay);
+            Place(speedMenu,.098f,.11f,.902f,.89f);
+            var panel = RewardFrame(speedMenu,"Speed panel","Speed Up");
+            AddFrameClose(panel,"Button Close Game speed");
+            speedFeedback = SpeedCaption(panel,"",28,.09f,.718f,.91f,.8f);
+            for (int i = 0; i < 3; i++)
             {
-                int speed = i + 1;
-                float y = .57f - .15f * i;
-                speedOptions[i] = AddButton(speedMenu, "", .1f, y, .9f, y + .12f,
-                    () => ChooseSpeed(speed));
-                speedAdIcons[i] = AddIcon(speedOptions[i].transform.parent, "play", .085f, .24f, .18f, .76f);
+                int speed = i+1;
+                float y = .517f - .20f*i;
+                var row = AddImageBox(panel,"Speed "+speed,.079f,y,.921f,y+.177f,FromHex("FFF9E8"));
+                SpeedCaption(row,SpeedText(speed),43,.015f,.41f,.355f,.94f);
+                speedOptions[i] = SpeedCaption(row,"",22,.008f,.095f,.362f,.445f);
+                speedActions[i] = AddHomeControl(row,"Use speed "+speed,null,"Use",.41f,.16f,.96f,.84f,
+                    HomeTone.Lime,()=>ChooseSpeed(speed));
+                speedSelected[i] = SpeedCaption(row,"Active",29,.41f,.16f,.96f,.84f);
+                speedSelected[i].color = FromHex("407908");
+                if (i == 0) continue;
+                bool dualOffer = i == 1;
+                var ad = AddHomeControl(row,"Watch speed "+speed,null,dualOffer ? "Ad" : "Watch Ad",
+                    dualOffer ? .697f : .41f,.16f,.96f,.84f,
+                    HomeTone.Orange,()=>ChooseSpeed(speed));
+                speedAds[i] = ad;
+                var caption = ad.GetComponentInChildren<Text>();
+                Place(caption.rectTransform,dualOffer ? .38f : .23f,.14f,.91f,.94f);
+                AddIcon(ad.transform,"play",dualOffer ? .065f : .09f,.27f,dualOffer ? .40f : .26f,.8f).color = Color.white;
+                if (!dualOffer) continue;
+                buySpeed2 = AddHomeControl(row,"Buy speed",null,FlowGame.Speed2Price.ToString(),
+                    .37f,.16f,.677f,.84f,HomeTone.Lime,() =>
+                    {
+                        if (game.IsSpeedAdPending) return;
+                        string error = game.BuySpeed2();
+                        if (error == null) CloseFeatures();
+                        else SetSpeedFeedback(error, true);
+                    });
+                Place(buySpeed2.GetComponentInChildren<Text>().rectTransform,.41f,.14f,.92f,.94f);
+                AddIcon(buySpeed2.transform,"coin",.075f,.24f,.415f,.84f);
             }
-            buySpeed2 = AddButton(speedMenu, "", .1f, .121f, .9f, .232f, () =>
-            {
-                string error = game.BuySpeed2();
-                if (error == null) CloseFeatures();
-                else speedFeedback.text = error;
-            });
-            speedFeedback = AddText(speedMenu, "Ad status", "", 19, FontStyle.Bold, secondary, TextAnchor.MiddleCenter);
-            Place(speedFeedback.rectTransform, .08f, .013f, .92f, .11f);
+            featurePanels.Add(overlay);
+            overlay.gameObject.SetActive(false);
+        }
+
+        private void SetSpeedFeedback(string message, bool error = false)
+        {
+            speedFeedback.resizeTextMaxSize = error ? 23 : 28;
+            speedFeedback.text = message;
+            speedFeedback.color = FromHex(error ? "992D10" : "643319");
         }
 
         private static string SpeedText(int tier) =>
@@ -540,52 +797,107 @@ namespace FLow
 
         private void OpenSpeedMenu()
         {
-            for (int i = 0; i < speedOptions.Length; i++)
-            {
-                int speed = i + 1;
-                speedOptions[i].text = SpeedText(speed) + (game.GameplaySpeed == speed ? "   ACTIVE" :
-                    game.IsSpeedUnlocked(speed) ? "" : "   WATCH AD");
-            }
-            for (int i = 0; i < speedOptions.Length; i++)
-                speedAdIcons[i].gameObject.SetActive(!game.IsSpeedUnlocked(i + 1));
-            speedFeedback.text = "";
-            OpenFeature(speedMenu);
-            lastSpeedPurchaseState = int.MinValue;
+            if (!game.SpeedUnlocked) return;
+            if (game.Targeting.HasValue || game.IsSpeedAdPending || game.IsCompleted || (IsPaused && !TeachingSpeed)) return;
+            SetSpeedFeedback("Choose your game speed");
+            OpenFeature(speedMenu, speedGoldSlot);
+            if (TeachingSpeed) GuideSpeedChoice();
+            speedMenu.GetComponent<CanvasGroup>().interactable = true;
+            lastPaidSeconds = -1;
             RefreshSpeedPurchase();
         }
 
+        private static string SpeedTime(int seconds) =>
+            seconds > 0 ? $"{seconds / 60:00}:{seconds % 60:00}" : "";
+
         public void RefreshSpeedPurchase()
         {
+            int paidSeconds = Mathf.CeilToInt((float)game.PaidSpeed2Remaining.TotalSeconds);
+            int doubleSeconds = Mathf.CeilToInt((float)game.DoubleSpeedRemaining.TotalSeconds);
+            if (paidSeconds == lastPaidSeconds && doubleSeconds == lastDoubleSeconds && lastSpeedTier == game.GameplaySpeed) return;
+            lastPaidSeconds = paidSeconds;
+            lastDoubleSeconds = doubleSeconds;
+            lastSpeedTier = game.GameplaySpeed;
+            speedLabel.text = SpeedText(lastSpeedTier);
+            speedTimer.text = SpeedTime(lastSpeedTier == 3 ? doubleSeconds : lastSpeedTier == 2 ? paidSeconds : 0);
             if (!speedMenu.parent.gameObject.activeSelf) return;
-            int seconds = Mathf.CeilToInt((float)game.PaidSpeed2Remaining.TotalSeconds);
-            int state = seconds > 0 ? seconds : game.IsSpeedUnlocked(2) ? -1 : 0;
-            if (state == lastSpeedPurchaseState) return;
-            lastSpeedPurchaseState = state;
-            buySpeed2.transform.parent.GetComponent<Button>().interactable = state == 0;
-            buySpeed2.transform.parent.gameObject.SetActive(state > 0 || state == 0 && game.Gold >= FlowGame.Speed2Price);
-            speedAdIcons[1].gameObject.SetActive(state == 0);
-            if (state > 0) buySpeed2.text = $"{SpeedText(2)} TIME LEFT   {seconds / 60:00}:{seconds % 60:00}";
-            else buySpeed2.text = "BUY " + SpeedText(2) + " · 15 MIN · " + FlowGame.Speed2Price + " GOLD";
-            speedOptions[1].text = SpeedText(2) + (state == 0 ? "   WATCH AD" : game.GameplaySpeed == 2 ? "   ACTIVE" : "");
+            for (int i = 0; i < 3; i++)
+            {
+                bool unlocked = game.IsSpeedUnlocked(i+1);
+                bool selected = unlocked && lastSpeedTier == i+1;
+                speedSelected[i].gameObject.SetActive(selected);
+                speedActions[i].gameObject.SetActive(unlocked && !selected);
+                if (i > 0) speedAds[i].gameObject.SetActive(!unlocked);
+                int seconds = i == 2 ? doubleSeconds : paidSeconds;
+                speedOptions[i].text = i == 0 ? "Always free" : seconds > 0 ? SpeedTime(seconds) :
+                    i == 1 && !unlocked ? "15 min (gold)" : "This level";
+            }
+            buySpeed2.gameObject.SetActive(!game.IsSpeedUnlocked(2));
         }
 
         private void ChooseSpeed(int speed)
         {
-            if (game.IsSpeedAdPending) return;
-            speedFeedback.text = game.IsSpeedUnlocked(speed) ? "" : "Opening rewarded ad…";
+            if (game.IsSpeedAdPending || (TeachingSpeed && speed != 2)) return;
+            var group = speedMenu.GetComponent<CanvasGroup>();
+            if (!game.IsSpeedUnlocked(speed))
+            {
+                SetSpeedFeedback("Opening rewarded ad...");
+                group.interactable = false;
+            }
             game.SelectGameplaySpeed(speed, error =>
             {
+                group.interactable = true;
                 if (error != null)
                 {
-                    speedFeedback.text = error;
+                    SetSpeedFeedback(error, true);
                     return;
                 }
-                speedLabel.text = SpeedText(game.GameplaySpeed);
+                if (TeachingSpeed) FinishSpeedLesson();
                 CloseFeatures();
+                RefreshSpeedPurchase();
             });
         }
 
-        private void BuildFeatureMenus()
+        private Action<float> tickDaily;
+
+        // The four gifts share the same silhouette on 200 x 200 cards.
+        // Trace the ribbon and lid seam in vertical strips, leaving the card behind.
+        private static Sprite GiftPart(Sprite card, bool lid)
+        {
+            var part = Sprite.Create(card.texture, card.rect, Vector2.one * .5f, 100f, 0, SpriteMeshType.FullRect);
+            Vector3[] strips = lid ? new Vector3[]
+            {
+                new(38,55,74), new(41,52,83), new(51,48,89), new(53,39,89),
+                new(58,32,93), new(70,32,98), new(90,41,108), new(101,39,108),
+                new(119,24,103), new(140,25,94), new(146,31,90), new(147,49,90),
+                new(159,54,82), new(161,56,74)
+            } : new Vector3[]
+            {
+                new(44,84,86), new(50,88,124), new(61,93,134), new(90,105,150),
+                new(101,106,150), new(132,94,140), new(147,88,130), new(155,83,85)
+            };
+            var vertices = new Vector2[strips.Length * 2];
+            var indices = new ushort[(strips.Length - 1) * 6];
+            for (int i = 0; i < strips.Length; i++)
+            {
+                Vector3 p = strips[i];
+                vertices[2*i] = new Vector2(p.x, 200f - p.y) * (card.rect.width / 200f);
+                vertices[2*i+1] = new Vector2(p.x, 200f - p.z) * (card.rect.width / 200f);
+                if (i == 0) continue;
+                int offset = (i - 1) * 6;
+                ushort v = (ushort)(2*i);
+                indices[offset] = (ushort)(v-2);
+                indices[offset+1] = v;
+                indices[offset+2] = (ushort)(v-1);
+                indices[offset+3] = (ushort)(v-1);
+                indices[offset+4] = v;
+                indices[offset+5] = (ushort)(v+1);
+            }
+            part.OverrideGeometry(vertices, indices);
+            return part;
+        }
+
+        private void BuildFeatureMenus(RectTransform clearDataPanel)
         {
             var overlay = NewRect("Home settings overlay", contentArea);
             Stretch(overlay);
@@ -593,6 +905,9 @@ namespace FLow
             Stretch(dim.rectTransform);
             dim.raycastTarget = true;
             var settings = BuildSettings(overlay, false, CloseFeatures);
+            var privacyButton = AddSettingsRow(settings, "Ad privacy", clearDataPanel != null ? 2 : 1, () => game.videoAds.Privacy());
+            refreshPrivacy = () => privacyButton.gameObject.SetActive(game.videoAds != null && game.videoAds.NeedsPrivacy);
+            if (clearDataPanel != null) AddTestSettingsButtons(settings, clearDataPanel);
             featurePanels.Add(overlay);
             overlay.gameObject.SetActive(false);
 
@@ -602,23 +917,10 @@ namespace FLow
             Stretch(curtain.rectTransform);
             curtain.raycastTarget = true;
             var daily = NewRect("Daily reward area",dailyOverlay);
-            Place(daily,.045f,.045f,.955f,.965f);
-            var panelImage = AddImage(daily,"Daily reward panel",Color.white,false);
-            var panelTexture = Resources.Load<Texture2D>("Flow/DailyFrame");
-            panelImage.sprite = Sprite.Create(panelTexture,new Rect(0,0,panelTexture.width,panelTexture.height),new Vector2(.5f,.5f));
-            var panelRect = panelImage.rectTransform;
-            var dailyTitle = AddText(panelRect,"Daily title","Daily Reward",44,FontStyle.Bold,Color.white,TextAnchor.MiddleCenter);
-            Place(dailyTitle.rectTransform,.16f,.864f,.84f,.977f);
-            dailyTitle.resizeTextForBestFit = true;
-            dailyTitle.resizeTextMaxSize = 44;
-            var titleEdge = dailyTitle.gameObject.AddComponent<Outline>();
-            titleEdge.effectColor = FromHex("924516");
-            titleEdge.effectDistance = new Vector2(2,-2);
-            var fit = panelImage.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            fit.aspectRatio = (float)panelTexture.width / panelTexture.height;
-            var closeDaily = AddPopupButton(panelRect, "Close daily", popupArt[(int)PopupFace.CloseDaily], 419,30,492,644);
-            closeDaily.onClick.AddListener(CloseFeatures);
+            Place(daily,.045f,.045f,.955f,.90f);
+            var dailyGoldSlot = PopupGoldSlot(dailyOverlay);
+            var panelRect = RewardFrame(daily, "Daily reward panel", "Daily Reward", footer: true);
+            var dailyClose = AddFrameClose(panelRect, "Close daily");
             var status = AddText(panelRect,"Daily status","",26,FontStyle.Bold,FromHex("743917"),TextAnchor.MiddleCenter);
             Place(status.rectTransform,.10f,.095f,.90f,.18f);
             status.resizeTextForBestFit = true;
@@ -626,91 +928,207 @@ namespace FLow
             var baskets = new Button[9];
             var sheet = Resources.Load<Texture2D>("Flow/DailyBoxes");
             var gifts = new Sprite[4];
+            var lids = new Sprite[4];
+            var bases = new Sprite[4];
             int width = sheet.width / gifts.Length;
             for (int i=0;i<gifts.Length;i++)
+            {
                 gifts[i]=Sprite.Create(sheet,new Rect(i*width,0,width,sheet.height),new Vector2(.5f,.5f));
-            var reveal = NewRect("Daily reward reveal", daily);
+                lids[i] = GiftPart(gifts[i], true);
+                bases[i] = GiftPart(gifts[i], false);
+            }
+            BuildDailyUnlock(gifts[0]);
+            var reveal = NewRect("Daily reward reveal", dailyOverlay);
             Stretch(reveal);
+            dailyGoldSlot.SetAsLastSibling();
             var shade = AddImage(reveal,"Reward backdrop",new Color(.19f,.10f,.12f,.84f),false);
             Stretch(shade.rectTransform);
             shade.raycastTarget = true;
+            var box = NewRect("Opening gift", reveal);
+            box.sizeDelta = Vector2.one * 340f;
+            var bottom = AddImage(box, "Box base", Color.white, false);
+            var lid = AddImage(box, "Box lid", Color.white, false);
+            bottom.useSpriteMesh = lid.useSpriteMesh = true;
+            // uGUI normalizes each mesh to its own bounds. Keep both at the same pixel scale.
+            bottom.rectTransform.sizeDelta = (Vector2)bases[0].bounds.size * (340f * bases[0].pixelsPerUnit / width);
+            lid.rectTransform.sizeDelta = (Vector2)lids[0].bounds.size * (340f * lids[0].pixelsPerUnit / width);
             var prizeLabel = AddText(reveal,"Reward amount","",36,FontStyle.Bold,Color.white,TextAnchor.MiddleCenter);
             Place(prizeLabel.rectTransform,.06f,.35f,.94f,.46f);
-            var icons = new Image[4];
-            string[] symbols = { "coin", "slot", "candy", "ufo" };
-            for (int i=0;i<icons.Length;i++)
+            var icons = new[]
             {
-                icons[i]=AddIcon(reveal,symbols[i],.34f,.48f,.66f,.65f);
-                icons[i].color=Color.white;
-            }
+                AddIcon(reveal, "coin", .34f, .48f, .66f, .65f),
+                BoosterArt(reveal, "BattlePass/Slot", .34f, .48f, .66f, .65f),
+                BoosterArt(reveal, "BattlePass/Pick", .34f, .48f, .66f, .65f),
+                BoosterArt(reveal, "BattlePass/Ufo", .34f, .48f, .66f, .65f),
+                BoosterArt(reveal, "BattlePass/Blaster", .34f, .48f, .66f, .65f)
+            };
             var next = AddText(reveal,"Continue","Tap to continue",22,FontStyle.Bold,Color.white,TextAnchor.MiddleCenter);
             Place(next.rectTransform,.08f,.20f,.92f,.31f);
             var dismiss = shade.gameObject.AddComponent<Button>();
+            dismiss.transition = Selectable.Transition.None;
             dismiss.targetGraphic = shade;
             dismiss.onClick.AddListener(CloseFeatures);
+            var revealClose = AddIconButton(reveal, "Close daily reward", closeIcon,
+                .82f, .78f, .95f, .89f, CloseFeatures);
             void RefreshDailyReward()
             {
                 reveal.gameObject.SetActive(false);
+                panelRect.gameObject.SetActive(true);
+                dailyClose.gameObject.SetActive(!game.FirstDailyClaim);
                 bool available = game.DailyRewardAvailable;
+                dailyDot.SetActive(available);
                 foreach (var button in baskets) button.interactable = available;
                 status.text = available ? "Pick a mystery box" : "Next gift tomorrow";
             }
-            void SelectBasket()
+            void SelectBasket(Image selected, int style)
             {
+                if (reveal.gameObject.activeSelf) return;
+                int before = game.Gold;
                 if (!game.TryClaimDailyReward(game.DailyRewardDay)) { RefreshDailyReward(); return; }
-                homeGold.text = gameGold.text = game.Gold.ToString();
                 RefreshBoosterStates();
                 RefreshDailyReward();
                 string reward = game.DailyPrize;
-                int icon = reward.EndsWith("GOLD") ? 0 : reward.EndsWith("SLOT") ? 1 : reward.EndsWith("PICK") ? 2 : 3;
+                int icon = game.DailyBooster.HasValue ? 1 + (int)game.DailyBooster.Value : 0;
                 for (int i=0;i<icons.Length;i++) icons[i].gameObject.SetActive(i==icon);
                 prizeLabel.text = reward;
+                dailyClose.gameObject.SetActive(false);
                 reveal.gameObject.SetActive(true);
+                bottom.sprite = bases[style];
+                lid.sprite = lids[style];
+                var prize = icons[icon].rectTransform;
+                var start = (Vector2)reveal.InverseTransformPoint(selected.transform.position);
+                float elapsed = 0f;
+                void Animate(float dt)
+                {
+                    elapsed += dt;
+                    float lift = Mathf.SmoothStep(0, 1, elapsed / .28f);
+                    float open = Mathf.SmoothStep(0, 1, (elapsed - .42f) / .35f);
+                    float pop = Mathf.SmoothStep(0, 1, (elapsed - .53f) / .26f);
+                    // The footer can land directly behind "Tap to continue" on tall screens.
+                    if (lift >= 1f && panelRect.gameObject.activeSelf) panelRect.gameObject.SetActive(false);
+                    box.anchoredPosition = Vector2.Lerp(start, Vector2.zero, lift);
+                    box.localScale = Vector3.one * Mathf.Lerp(.48f, 1f, lift);
+                    box.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(elapsed * 45f) * 7f * lift * (1f - open));
+                    lid.rectTransform.anchoredPosition = new Vector2(94f, 210f) * open;
+                    lid.rectTransform.localRotation = Quaternion.Euler(0, 0, -38f * open);
+                    bottom.rectTransform.anchoredPosition = Vector2.down * (110f * open);
+                    bottom.color = lid.color = new Color(1, 1, 1, 1f - open);
+                    prize.localScale = Vector3.one * (pop + .18f * Mathf.Sin(pop * Mathf.PI));
+                    prizeLabel.gameObject.SetActive(pop > .4f);
+                    next.gameObject.SetActive(pop >= 1f);
+                    revealClose.gameObject.SetActive(pop >= 1f);
+                    dismiss.interactable = pop >= 1f;
+                    if (pop >= 1f) tickDaily = null;
+                }
+                tickDaily = Animate;
+                Animate(0);
+                FlyGold(icons[0].rectTransform, game.Gold - before, delay: .79f);
             }
             for (int i=0;i<baskets.Length;i++)
             {
-                float x=.082f+i%3*.288f, y=.615f-i/3*.198f;
+                float x=.082f+i%3*.288f, y=.596f-i/3*.198f;
                 var image=AddImage(panelRect,"Mystery box " + (i+1),Color.white,false);
-                Place(image.rectTransform,x,y,x+.26f,y+.198f);
+                Place(image.rectTransform,x,y,x+.26f,y+.19f);
                 image.sprite=gifts[i % gifts.Length];
                 image.preserveAspect=true;
                 image.raycastTarget=true;
                 var button=image.gameObject.AddComponent<FlowPressButton>();
                 button.targetGraphic=image;
-                button.onClick.AddListener(SelectBasket);
+                int style = i % gifts.Length;
+                button.onClick.AddListener(() => SelectBasket(image, style));
                 baskets[i]=button;
             }
-            reveal.SetAsLastSibling();
+            tickGifts = time =>
+            {
+                if (!panelRect.gameObject.activeInHierarchy || !baskets[0].interactable) return;
+                for (int i = 0; i < baskets.Length; i++)
+                {
+                    float phase = time / (3.8f + i * .24f) + i * .381966f;
+                    float wave = Mathf.Sin(phase * Mathf.PI * 2f);
+                    baskets[i].transform.localRotation = Quaternion.Euler(0, 0, 1.5f * wave);
+                }
+            };
             featurePanels.Add(dailyOverlay);
             dailyOverlay.gameObject.SetActive(false);
 
-            var rank = AddFeaturePanel("Rank", "trophy", "Leaderboard");
-            var headings = AddImageBox(rank, "Leaderboard headings", .08f, .58f, .92f, .73f, card);
-            var place = AddText(headings, "Rank column", "RANK", 17, FontStyle.Bold, titleColor, TextAnchor.MiddleCenter);
-            Place(place.rectTransform, 0, 0, .23f, 1);
-            var player = AddText(headings, "Player column", "PLAYER", 17, FontStyle.Bold, titleColor, TextAnchor.MiddleLeft);
-            Place(player.rectTransform, .26f, 0, .68f, 1);
-            var score = AddText(headings, "Score column", "SCORE", 17, FontStyle.Bold, titleColor, TextAnchor.MiddleCenter);
-            Place(score.rectTransform, .7f, 0, 1, 1);
-            AddFeatureText(rank, "No standings are available.", .32f, .56f);
+            BuildProfile();
+            BuildRank();
 
-            var pass = AddFeaturePanel("Battle Pass", "pass", "Season rewards");
-            var tracks = AddImageBox(pass, "Pass tracks", .08f, .52f, .92f, .73f, card);
-            var free = AddText(tracks, "Free track", "FREE", 18, FontStyle.Bold, titleColor, TextAnchor.MiddleCenter);
-            var premium = AddText(tracks, "Premium track", "PREMIUM", 18, FontStyle.Bold, accent, TextAnchor.MiddleCenter);
-            Place(free.rectTransform, 0, 0, .5f, 1);
-            Place(premium.rectTransform, .5f, 0, 1, 1);
-            AddFeatureText(pass, "No active season.", .30f, .50f);
+            BuildPass();
 
             BuildSlimeCollection();
-            AddHomeControl(home, "Settings", "gear", "", .06f, HomeHeaderBottom, .06f + HomeSettingsWidth, HomeHeaderTop, HomeTone.Blue, () => OpenFeature((RectTransform)settings.parent));
-            AddHomeControl(home, "Daily Reward", "gift", "Daily", .025f, .72f, .235f, .84f, HomeTone.Blue, () =>
+            BuildVideoRewards();
+            AddIconButton(home, "Settings", settingsIcon, .06f, HomeHeaderBottom,
+                .06f + HomeSettingsWidth, HomeHeaderTop, () => { refreshPrivacy(); OpenFeature((RectTransform)settings.parent); });
+            openDaily = () =>
             {
+                if (!game.DailyUnlocked) return;
                 RefreshDailyReward();
-                OpenFeature(daily);
-            });
-            AddHomeControl(home, "Rank", "home-trophy", "Rank", .765f, .72f, .975f, .84f, HomeTone.Orange, () => OpenFeature(rank));
-            AddHomeControl(home, "Battle Pass", "home-ticket", "Battle Pass", .025f, .56f, .235f, .68f, HomeTone.Violet, () => OpenFeature(pass));
+                OpenFeature(daily, dailyGoldSlot);
+                game.MarkDailyShown();
+            };
+            dailyButton = AddHomeControl(home, "Daily Reward", "gift", "Daily", .025f, .72f, .235f, .84f, HomeTone.Blue, openDaily);
+            dailyDot = RewardDot(dailyButton,"Daily red dot");
+            rankButton = AddHomeControl(home, "Rank", "home-trophy", "Rank", .765f, .72f, .975f, .84f, HomeTone.Orange,
+                OpenRank);
+            passButton = AddHomeControl(home, "Battle Pass", "home-ticket", "Battle Pass", .025f, .40f, .235f, .52f, HomeTone.Violet, openPass);
+            passDot = RewardDot(passButton,"Pass red dot");
+        }
+
+        private Button dailyButton, rankButton, passButton, heartShopClose;
+        private RectTransform dailyUnlockArea;
+
+        private void BuildDailyUnlock(Sprite gift)
+        {
+            var overlay = NewRect("Daily unlock", contentArea);
+            Stretch(overlay);
+            var dim = AddImage(overlay, "Backdrop", new Color(.15f,.09f,.08f,.68f), false);
+            Place(dim.rectTransform,-1,-1,2,2);
+            dim.raycastTarget = true;
+            dailyUnlockArea = NewRect("Daily unlock area", overlay);
+            Place(dailyUnlockArea,.11f,.17f,.89f,.83f);
+            var panel = RewardFrame(dailyUnlockArea, "Daily unlock panel", "Daily Reward");
+            SpeedCaption(panel,"Unlocked!",42,.10f,.71f,.90f,.84f);
+            var box = AddImage(panel, "Unlocked gift", Color.white, false);
+            box.sprite = gift;
+            box.preserveAspect = true;
+            Place(box.rectTransform,.25f,.405f,.75f,.705f);
+            SpeedCaption(panel,"Come back every day\nto collect a gift!",29,.08f,.24f,.92f,.4f);
+            AddHomeControl(panel,"Go to Daily Reward",null,"Go To",.22f,.075f,.78f,.224f,
+                HomeTone.Orange,game.ContinueToDaily);
+            RegisterPopup(overlay,panel);
+            featurePanels.Add(overlay);
+            overlay.gameObject.SetActive(false);
+        }
+        private GameObject dailyDot, passDot;
+        private Action openDaily;
+
+        private GameObject RewardDot(Button button, string name)
+        {
+            var badge = NewRect("Badge bounds", button.transform);
+            var fit = badge.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            var sprite = button.GetComponent<Image>().sprite;
+            fit.aspectRatio = sprite.rect.width / sprite.rect.height;
+            var ring = AddImageBox(badge,name,.72f,.79f,.92f,.998f,FromHex("FFF8E1"));
+            ring.GetComponent<Image>().sprite = roundButton;
+            AddImageBox(ring,"Red",.09f,.09f,.91f,.91f,FromHex("F62819")).GetComponent<Image>().sprite = roundButton;
+            return ring.gameObject;
+        }
+
+        internal void RefreshHomeRewards()
+        {
+            if (visibleScreen != homeCanvas) return;
+            dailyButton.gameObject.SetActive(game.DailyUnlocked);
+            rankButton.gameObject.SetActive(game.RankUnlocked);
+            passButton.gameObject.SetActive(game.PassUnlocked);
+            dailyDot.SetActive(game.DailyRewardAvailable);
+            passDot.SetActive(game.FirstClaimableStage() >= 0);
+            if (!game.DailyPopupDue || game.IsSpeedAdPending || IsScreenTransitioning) return;
+            foreach (var feature in featurePanels)
+                if (feature.gameObject.activeSelf) return;
+            if (game.DailyUnlockDue) { OpenFeature(dailyUnlockArea); return; }
+            openDaily();
         }
 
         private void BuildSlimeCollection()
@@ -721,26 +1139,10 @@ namespace FLow
             Stretch(dim.rectTransform);
             dim.raycastTarget = true;
             var area = NewRect("Collection area", overlay);
-            Place(area,.045f,.12f,.955f,.965f);
-            var frame = AddImage(area,"Slime collection",Color.white,false);
-            var texture = Resources.Load<Texture2D>("Flow/DailyFrame");
-            frame.sprite = Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f));
-            slimeCollection = frame.rectTransform;
-            var panelFit = frame.gameObject.AddComponent<AspectRatioFitter>();
-            panelFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            panelFit.aspectRatio = (float)texture.width / texture.height;
-            var title = AddText(slimeCollection,"Title","Slimes",44,FontStyle.Bold,Color.white,TextAnchor.MiddleCenter);
-            Place(title.rectTransform,.16f,.864f,.84f,.977f);
-            var outline = title.gameObject.AddComponent<Outline>();
-            outline.effectColor = FromHex("924516");
-            outline.effectDistance = new Vector2(2,-2);
-            AddPopupButton(slimeCollection,"Close collection",popupArt[(int)PopupFace.CloseDaily],419,30,492,644)
-                .onClick.AddListener(CloseFeatures);
-
-            // Cover the footer baked into the Daily frame with its plain interior.
-            var interior = AddImage(slimeCollection,"Collection lower interior",Color.white,false);
-            interior.sprite = Sprite.Create(texture,new Rect(230,310,4,4),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect);
-            Place(interior.rectTransform,.073f,.072f,.927f,.183f);
+            Place(area,.045f,.12f,.955f,.90f);
+            var collectionGoldSlot = PopupGoldSlot(overlay);
+            slimeCollection = RewardFrame(area, "Slime collection", "Slimes");
+            AddFrameClose(slimeCollection, "Close collection");
             var viewport = AddImage(slimeCollection,"Slime cards",Color.clear,false);
             Place(viewport.rectTransform,.066f,.075f,.934f,.795f);
             viewport.raycastTarget = true;
@@ -768,24 +1170,25 @@ namespace FLow
                 float top = .995f - i / 2 / 6f;
                 var card = AddHomeSurface(grid, types[i].Name, x,top-.158f,x+.412f,top,HomeTone.White);
                 var modelArea = NewRect("Preview area", card);
-                Place(modelArea,.055f,.36f,.945f,.99f);
+                Place(modelArea,.055f,.395f,.945f,.99f);
                 var slime = new FlowSlimeView(modelArea,font,types[i].Name + " preview",false, collectionPreview: true);
                 slime.SetSpecies(species, FromHex(types[i].Color), false);
                 collectionSlimes.Add(slime);
                 var label = AddText(card,"Name",types[i].Name,22,FontStyle.Bold,FromHex("71391D"),TextAnchor.MiddleCenter);
-                Place(label.rectTransform,.02f,.25f,.98f,.43f);
+                Place(label.rectTransform,.02f,.295f,.98f,.465f);
                 label.resizeTextForBestFit = true;
                 label.resizeTextMaxSize = 22;
                 if (species == 0) continue;
                 var button = AddHomeControl(card, "Unlock status", null, "Watch Ads",
-                    .13f,.025f,.87f,.255f,HomeTone.Lime, () =>
+                    .13f,.075f,.87f,.29f,HomeTone.Lime, () =>
                     {
                         if (game.IsSpeedAdPending) return;
                         slimeFeedback.text = "Opening rewarded ad...";
                         game.UnlockSlime(species, RefreshSlimeCollection);
                     });
                 var caption = button.GetComponentInChildren<Text>();
-                Place(caption.rectTransform,.27f,.14f,.94f,.92f);
+                Place(caption.rectTransform,.25f,.14f,.92f,.92f);
+                caption.resizeTextMaxSize = 19;
                 var adIcon = AddIcon(button.transform, "play", .08f,.21f,.26f,.85f);
                 adIcon.preserveAspect = true;
                 adIcon.raycastTarget = false;
@@ -804,7 +1207,7 @@ namespace FLow
             featurePanels.Add(overlay);
             overlay.gameObject.SetActive(false);
             AddHomeControl(home, "Slimes", "home-slimes", "Slimes", .765f,.56f,.975f,.68f,
-                HomeTone.Blue, () => { RefreshSlimeCollection(null); OpenFeature(area); scroll.verticalNormalizedPosition = 1f; });
+                HomeTone.Blue, () => { RefreshSlimeCollection(null); OpenFeature(area, collectionGoldSlot); scroll.verticalNormalizedPosition = 1f; });
         }
 
         private void RefreshSlimeCollection(string error)
@@ -825,22 +1228,59 @@ namespace FLow
             dim.raycastTarget = true;
             var tone = title == "Settings" || title == "Clear all data?" ? FromHex("A85443") : FromHex("246F80");
             var body = AddToyPanel(overlay, title, .08f, .28f, .92f, .73f, panel, tone);
-            var label = AddPlaque(body, title, .085f, .79f, .915f, 1.035f, tone, 34);
+            var label = AddPlaque(body, title, .085f, .815f, .915f, 1.06f, tone, 34);
             Place(label.rectTransform, .18f, .10f, .88f, .93f);
-            AddIcon(label.transform.parent, icon, .05f, .24f, .17f, .83f).color = FromHex("FFE1A2");
-            AddIconButton(body, "Close " + title, "close", .85f, .80f, 1.01f, 1.02f, CloseFeatures);
-            AddFeatureText(body, subtitle, .72f, .81f);
+            var emblem = AddIcon(label.transform.parent, icon, .05f, .24f, .17f, .83f);
+            if (icon != "gear") emblem.color = FromHex("FFE1A2");
+            AddIconButton(body, "Button Close " + title, closeIcon, .85f, .825f, 1.01f, 1.045f, CloseFeatures);
+            AddFeatureText(body, subtitle, .707f, .793f);
             featurePanels.Add(overlay);
             overlay.gameObject.SetActive(false);
             return body;
         }
 
-        private Image SettingsImage(Transform parent, string name, int art, float x, float y, float right, float top)
+        // Atlas coordinates use a top-left origin. Keep the bevels and corner radii at their native proportions.
+        private void FramePart(RectTransform frame, Texture2D sheet, Rect source, float width, float height,
+            float x, float y, bool mirror = false)
         {
-            var image = AddImage(parent, name, Color.white, false);
-            image.sprite = settingsArt[art];
-            Place(image.rectTransform, x, y, right, top);
-            return image;
+            var part = AddImage(frame, "Frame detail", Color.white, false);
+            Place(part.rectTransform, x / width, 1f - (y + source.height) / height,
+                (x + source.width) / width, 1f - y / height);
+            source.y = sheet.height - source.yMax;
+            part.sprite = Sprite.Create(sheet, source, Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
+            if (mirror) part.rectTransform.localScale = new Vector3(-1, 1, 1);
+        }
+
+        private RectTransform RewardFrame(RectTransform area, string name, string caption, bool footer = false)
+        {
+            var frame = NewRect(name, area);
+            var fit = frame.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = 492f / 644f;
+            // The atlas has a cutout for an old close icon. Mirror the clean side under the new X.
+            var header = Resources.Load<Texture2D>("Flow/DailyFrame");
+            var body = footer ? header : Resources.Load<Texture2D>("Flow/HeartShop");
+            // Use the same side for the entire rail. The source's right rail is inset by 3 px.
+            void Row(Texture2D sheet, int y, int height)
+            {
+                var half = new Rect(0, y, 246, height);
+                FramePart(frame, sheet, half, 492, 644, 0, y);
+                FramePart(frame, sheet, half, 492, 644, 246, y, mirror: true);
+            }
+            if (footer) Row(header, 0, 644);
+            else
+            {
+                Row(header, 0, 320);
+                Row(body, 320, 324);
+            }
+            var title = AddText(frame, "Title", caption, 44, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            Place(title.rectTransform, .16f, .864f, .84f, .977f);
+            title.resizeTextForBestFit = true;
+            title.resizeTextMaxSize = 44;
+            var outline = title.gameObject.AddComponent<Outline>();
+            outline.effectColor = FromHex("924516");
+            outline.effectDistance = new Vector2(2,-2);
+            return frame;
         }
 
         private FlowPressButton AddPopupButton(RectTransform parent, string name, Sprite sprite,
@@ -861,32 +1301,86 @@ namespace FLow
             return button;
         }
 
+        private readonly Action openLevelPicker;
+
+        private Action BuildTestLevelPicker()
+        {
+            var body = AddFeaturePanel("Select level", "gear", "Enter a level from 1 to " + FlowLevelRepository.MaxLevel);
+            Place(body, .12f, .37f, .88f, .72f);
+            var input = AddLevelInput(body);
+            Place((RectTransform)input.transform, .21f, .43f, .79f, .65f);
+            input.textComponent.fontSize = 32;
+            var feedback = AddText(body, "Level error", "", 18, FontStyle.Bold, FromHex("A52B1C"), TextAnchor.MiddleCenter);
+            Place(feedback.rectTransform, .05f, .30f, .95f, .42f);
+            input.onValueChanged.AddListener(_ => feedback.text = "");
+            AddHomeControl(body, "Start selected level", null, "GO", .26f, .08f, .74f, .29f, HomeTone.Lime,
+                () => PlayEnteredLevel(input, feedback));
+            return () =>
+            {
+                input.SetTextWithoutNotify(game.LevelNumber.ToString());
+                feedback.text = "";
+                OpenFeature(body);
+            };
+        }
+
+        private void AddTestSettingsButtons(RectTransform frame, RectTransform confirmation)
+        {
+            AddSettingsRow(frame, "Clear data", 0, () => OpenFeature(confirmation));
+            AddSettingsRow(frame, "Select level", 1, openLevelPicker);
+        }
+
+        private RectTransform AddSettingsRow(RectTransform frame, string title, int row, Action action)
+        {
+            var label = AddButton(frame, title, .30f, 0, .70f, 0, action);
+            var button = (RectTransform)label.transform.parent;
+            button.offsetMin = new Vector2(0, -76 - row * 72);
+            button.offsetMax = new Vector2(0, -16 - row * 72);
+            return button;
+        }
+
         private RectTransform BuildSettings(RectTransform overlay, bool inGame, Action close)
         {
             var slot = NewRect("Settings area", overlay);
             Place(slot, .19f, inGame ? .50f : .58f, .81f, .97f);
-            var frame = SettingsImage(slot, "Settings", inGame ? 0 : 1, 0,0,1,1).rectTransform;
+            var frame = NewRect("Settings", slot);
             float height = inGame ? 708f : 405f;
             var fit = frame.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            fit.aspectRatio = 605f / height;
+            fit.aspectRatio = 600f / height;
+            var art = settingsArt[0].texture;
+            FramePart(frame, art, new Rect(0, 0, 450, 160), 600, height, 0, 0);
+            FramePart(frame, art, new Rect(0, 0, 150, 160), 600, height, 450, 0, mirror: true);
+            var lower = new Rect(0, 708 - height + 160, 300, height - 160);
+            FramePart(frame, art, lower, 600, height, 0, 160);
+            FramePart(frame, art, lower, 600, height, 300, 160, mirror: true);
 
-            void Control(string name, Sprite art, float x, float y, Action action, Func<bool> enabled = null)
+            FlowPressButton Control(string name, Sprite art, float x, float y, Action action, Func<bool> enabled = null)
             {
                 var button = AddPopupButton(frame, name, art, x,y,605,height);
                 if (enabled != null)
                     refreshSettings += () => button.targetGraphic.color = enabled() ? Color.white : new Color(.45f,.45f,.47f);
                 button.onClick.AddListener(() => { action(); refreshSettings(); game.Audio.Play(FlowAudio.Cue.Tap); });
+                return button;
             }
-            Control("Close",popupArt[(int)(inGame ? PopupFace.CloseGameSettings : PopupFace.CloseHomeSettings)],507,35,close);
-            Control("Sound",settingsArt[2],83,179,() => game.Audio.SetEffects(!game.Audio.EffectsEnabled), () => game.Audio.EffectsEnabled);
-            Control("Music",settingsArt[3],234,179,() => game.Audio.SetMusic(!game.Audio.MusicEnabled), () => game.Audio.MusicEnabled);
+            AddIconButton(frame, "Close", closeIcon, 507f / 605f, 1f - 139f / height, 1f, 1f - 35f / height, close);
+            Control("Sound",settingsArt[0],83,179,() => game.Audio.SetEffects(!game.Audio.EffectsEnabled), () => game.Audio.EffectsEnabled);
+            Control("Music",settingsArt[1],234,179,() => game.Audio.SetMusic(!game.Audio.MusicEnabled), () => game.Audio.MusicEnabled);
             bool Vibrates() => PlayerPrefs.GetInt("FLow.Vibration",1) != 0;
-            Control("Vibration",settingsArt[4],397,179,() => { PlayerPrefs.SetInt("FLow.Vibration",Vibrates() ? 0 : 1); PlayerPrefs.Save(); }, Vibrates);
+            Control("Vibration",settingsArt[2],397,179,() => { PlayerPrefs.SetInt("FLow.Vibration",Vibrates() ? 0 : 1); PlayerPrefs.Save(); }, Vibrates);
             if (inGame)
             {
-                Control("Replay",popupArt[(int)PopupFace.Replay],154,376,game.Restart);
-                Control("Home",popupArt[(int)PopupFace.Home],157,508,game.ReturnHome);
+                var replay = (RectTransform)Control("Replay",popupArt[(int)PopupFace.Replay],154,376,game.Restart).transform;
+                var replayMin = replay.anchorMin;
+                var replayMax = replay.anchorMax;
+                var goHome = Control("Home",popupArt[(int)PopupFace.Home],157,508,
+                    () => { if (game.HomeUnlocked) RequestHome(); });
+                refreshSettings += () =>
+                {
+                    goHome.gameObject.SetActive(game.HomeUnlocked);
+                    var offset = game.HomeUnlocked ? Vector2.zero : Vector2.down * (66f / height);
+                    replay.anchorMin = replayMin + offset;
+                    replay.anchorMax = replayMax + offset;
+                };
             }
             refreshSettings();
             return frame;
@@ -898,15 +1392,244 @@ namespace FLow
             Place(label.rectTransform, .08f, bottom, .92f, top);
         }
 
-        private void OpenFeature(RectTransform body)
+        private RectTransform PopupGoldSlot(RectTransform overlay, RectTransform original = null)
+        {
+            original ??= homeGoldSlot;
+            var slot = NewRect("Reward gold slot", overlay);
+            slot.anchorMin = original.anchorMin;
+            slot.anchorMax = original.anchorMax;
+            slot.offsetMin = original.offsetMin;
+            slot.offsetMax = original.offsetMax;
+            return slot;
+        }
+
+        private RectTransform GoldFrame => (RectTransform)(visibleScreen == gameCanvas ? gameGold : homeGold).transform.parent;
+
+        private sealed class GoldFlight
+        {
+            public RectTransform Coin;
+            public Vector2 Start, Scatter;
+            public float Time;
+            public int Amount;
+        }
+
+        private readonly List<GoldFlight> flyingGold = new List<GoldFlight>();
+        private readonly Stack<GoldFlight> spareGold = new Stack<GoldFlight>();
+        private int pendingGold;
+        private int displayedGold = -1;
+
+        private void RefreshGold()
+        {
+            // The reward has already been saved. Only the visible count waits for the coins.
+            int waiting = pendingGold;
+            if (visibleScreen == gameCanvas && game.IsSuccess && !outcomeOverlay.gameObject.activeSelf)
+                waiting += game.WinGoldGranted;
+            int balance = Math.Max(0, game.Gold - waiting);
+            if (displayedGold == balance) return;
+            displayedGold = balance;
+            homeGold.text = gameGold.text = balance.ToString();
+        }
+
+        private void FlyGold(RectTransform source, int amount, bool alreadyShown = false, float delay = 0f)
+        {
+            if (amount <= 0) return;
+            Canvas.ForceUpdateCanvases();
+            Vector2 start = contentArea.InverseTransformPoint(source.TransformPoint(source.rect.center));
+            int count = Math.Min(amount, 10);
+            // A season can end offline, before the player opens the summary.
+            int toCount = alreadyShown ? 0 : amount;
+            for (int i = 0; i < count; i++)
+            {
+                GoldFlight flight;
+                if (spareGold.Count > 0) flight = spareGold.Pop();
+                else
+                {
+                    var coin = AddIcon(contentArea, "coin", .5f, .5f, .5f, .5f);
+                    coin.rectTransform.sizeDelta = new Vector2(54f, 54f);
+                    flight = new GoldFlight { Coin = coin.rectTransform };
+                }
+                float angle = i * 2.4f;
+                flight.Start = start;
+                flight.Scatter = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (54f + 13f * (i % 3));
+                flight.Time = -delay - .09f - i * .043f;
+                flight.Amount = toCount / count + (i < toCount % count ? 1 : 0);
+                flight.Coin.SetAsLastSibling();
+                flight.Coin.gameObject.SetActive(false);
+                flyingGold.Add(flight);
+            }
+            pendingGold += toCount;
+            RefreshGold();
+        }
+
+        private void TickGoldFlights(float deltaTime)
+        {
+            if (flyingGold.Count == 0) return;
+            var frame = GoldFrame;
+            // Follow the emblem even when a popup closes or the viewport changes.
+            Vector2 emblem = frame.rect.center + Vector2.left * (frame.rect.width * .325f);
+            Vector2 target = contentArea.InverseTransformPoint(frame.TransformPoint(emblem));
+            for (int i = flyingGold.Count - 1; i >= 0; i--)
+            {
+                var flight = flyingGold[i];
+                flight.Time += deltaTime;
+                if (flight.Time < 0f) continue;
+                float t = Mathf.Clamp01((flight.Time - .15f) / .48f);
+                if (t >= 1f)
+                {
+                    pendingGold -= flight.Amount;
+                    flight.Coin.gameObject.SetActive(false);
+                    spareGold.Push(flight);
+                    flyingGold.RemoveAt(i);
+                    continue;
+                }
+
+                var coin = flight.Coin;
+                if (!coin.gameObject.activeSelf) coin.gameObject.SetActive(true);
+                float burst = Mathf.SmoothStep(0f, 1f, flight.Time / .15f);
+                Vector2 from = flight.Start + flight.Scatter * burst;
+                float travel = t * t;
+                float arc = 4f * travel * (1f - travel);
+                coin.anchoredPosition = Vector2.Lerp(from, target, travel) + Vector2.up * (arc * 95f);
+                coin.localScale = Vector3.one * ((.4f + .6f * burst) * (1f - .45f * travel));
+                coin.localRotation = Quaternion.Euler(0f, 0f, flight.Scatter.x * (1f - travel));
+            }
+            RefreshGold();
+        }
+
+        private RectTransform leaveOverlay;
+
+        private void BuildLeaveWarning()
+        {
+            leaveOverlay = NewRect("Leave warning", contentArea);
+            Stretch(leaveOverlay);
+            var shade = AddImage(leaveOverlay, "Dim", new Color(.14f,.07f,.10f,.7f), false);
+            Stretch(shade.rectTransform);
+            shade.raycastTarget = true;
+            var area = NewRect("Leave area", leaveOverlay);
+            Place(area, .0975f,.2386f,.9025f,.7983f);
+            var panel = RewardFrame(area, "Leave level", "Leave Level?");
+            // Flow2's 322 x 362 panel includes another 32 units above the rim for its title.
+            panel.GetComponent<AspectRatioFitter>().aspectRatio = 322f / 394f;
+            void Layout(RectTransform rect, float x, float y, float width, float height) =>
+                Place(rect, x / 322f, 1f - (y + height) / 394f, (x + width) / 322f, 1f - y / 394f);
+            var heart = AddImage(panel, "Bandaged heart", Color.white, false);
+            heart.sprite = LoadFlowSprite("LeaveHeart");
+            heart.preserveAspect = true;
+            Layout(heart.rectTransform,112,88,98,96);
+            void Caption(Transform parent, string value, int size, float y, float height)
+            {
+                var text = AddText(parent, value, value, size, FontStyle.Bold, FromHex("652E0D"), TextAnchor.MiddleCenter);
+                text.resizeTextForBestFit = true;
+                text.resizeTextMaxSize = size;
+                text.horizontalOverflow = HorizontalWrapMode.Wrap;
+                Layout(text.rectTransform,27,y,268,height);
+            }
+            Caption(panel,"You will lose 1 heart!",40,190,42);
+            Caption(panel,"Are you sure you want to leave?",27,233,30);
+            void Cancel() => leaveOverlay.gameObject.SetActive(false);
+            var close = AddIconButton(panel,"Close leave warning",closeIcon,0,0,1,1,Cancel);
+            Layout((RectTransform)close.transform,286,18,36,36);
+            close.targetGraphic.raycastPadding = Vector4.one * -10f;
+            var art = LoadFlowSprite("LeaveButton");
+            void Choice(string name, string caption, float x, float width, Action action)
+            {
+                var face = AddImage(panel,name,Color.white,false);
+                face.sprite = art;
+                Layout(face.rectTransform,x,293,width,54);
+                AddPressButton(face,action);
+                var label = AddText(face.transform,"Caption",caption,36,FontStyle.Bold,Color.white,TextAnchor.MiddleCenter);
+                Place(label.rectTransform,.07f,.16f,.93f,.94f);
+                label.resizeTextForBestFit = true;
+                label.resizeTextMaxSize = 36;
+                var stroke = label.gameObject.AddComponent<Outline>();
+                stroke.effectColor = FromHex("20420C");
+                stroke.effectDistance = new Vector2(2,-2);
+            }
+            Choice("Stay","Continue",26,132,Cancel);
+            Choice("Leave","Home",183,98,game.ReturnHome);
+            RegisterPopup(leaveOverlay, panel);
+            leaveOverlay.gameObject.SetActive(false);
+        }
+
+        private void RequestHome()
+        {
+            if (!game.LeavingCostsHeart) { game.ReturnHome(); return; }
+            SetPaused(false);
+            leaveOverlay.gameObject.SetActive(true);
+            PlayPopup(leaveOverlay);
+        }
+
+        private readonly Dictionary<Transform, RectTransform> popupBodies = new Dictionary<Transform, RectTransform>();
+        private readonly List<(RectTransform Body, CanvasGroup Group, float Age)> entrances =
+            new List<(RectTransform, CanvasGroup, float)>();
+        private RectTransform homeAvatar;
+        private int iconPhase;
+        private Action<float> tickGifts;
+
+        private void RegisterPopup(Transform overlay, RectTransform body) => popupBodies[overlay] = body;
+
+        private void PlayPopup(Transform overlay)
+        {
+            var body = popupBodies[overlay];
+            if (!body.TryGetComponent<CanvasGroup>(out var group))
+                group = body.gameObject.AddComponent<CanvasGroup>();
+            for (int i = entrances.Count - 1; i >= 0; i--)
+                if (entrances[i].Body == body) entrances.RemoveAt(i);
+            group.alpha = .15f;
+            body.localScale = Vector3.one * .84f;
+            entrances.Add((body, group, 0));
+        }
+
+        private void TickPopupMotion(float dt)
+        {
+            for (int i = entrances.Count - 1; i >= 0; i--)
+            {
+                var (body, group, age) = entrances[i];
+                age += dt;
+                float t = body.gameObject.activeInHierarchy ? Mathf.Clamp01(age / .26f) : 1f;
+                group.alpha = Mathf.Clamp01(.15f + t * 2f);
+                float scale = t < .64f ? Mathf.SmoothStep(.84f, 1.035f, t / .64f)
+                    : Mathf.SmoothStep(1.035f, 1f, (t - .64f) / .36f);
+                body.localScale = Vector3.one * scale;
+                if (t >= 1f) entrances.RemoveAt(i);
+                else entrances[i] = (body, group, age);
+            }
+            float time = Time.unscaledTime;
+            if (homeAvatar && home.gameObject.activeInHierarchy)
+                homeAvatar.localScale = Vector3.one * (1f + .032f * Mathf.Sin(time * 2.2f));
+            tickGifts?.Invoke(time);
+            tickVideos?.Invoke(time);
+        }
+
+        private void MoveGameGold(RectTransform slot)
+        {
+            gameGold.transform.parent.SetParent(slot, false);
+            Place(levelText.rectTransform, .23f, .938f, slot == gameGoldSlot ? .77f : .57f, .991f);
+        }
+
+        private void OpenFeature(RectTransform body, RectTransform goldSlot = null)
         {
             CloseFeatures();
             body.parent.gameObject.SetActive(true);
+            if (!popupBodies.ContainsKey(body.parent)) RegisterPopup(body.parent, body);
+            PlayPopup(body.parent);
+            if (goldSlot != null)
+            {
+                if (visibleScreen == gameCanvas) MoveGameGold(goldSlot);
+                else GoldFrame.SetParent(goldSlot, false);
+                RefreshGold();
+            }
         }
 
         private void CloseFeatures()
         {
             if (game.IsSpeedAdPending) return;
+            if (ShopBooster.HasValue) levelText.enabled = true;
+            ShopBooster = null;
+            tickDaily = null;
+            leaveOverlay.gameObject.SetActive(false);
+            homeGold.transform.parent.SetParent(homeGoldSlot, false);
+            MoveGameGold(gameGoldSlot);
             foreach (var feature in featurePanels) feature.gameObject.SetActive(false);
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
         }
@@ -963,8 +1686,9 @@ namespace FLow
 
         internal void OpenHeartShop()
         {
+            heartShopClose.gameObject.SetActive(game.HomeUnlocked);
             heartFeedback.text = "";
-            OpenFeature((RectTransform)heartShop.parent);
+            OpenFeature((RectTransform)heartShop.parent, heartGoldSlot);
             game.RefreshHeartDisplay(true);
         }
 
@@ -981,15 +1705,87 @@ namespace FLow
 
         internal void RefreshHearts(int count, int seconds)
         {
+            RefreshHomeRewards();
             string timer = seconds > 0 ? (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00") : "";
-            homeHearts.text = count.ToString();
-            heartRefillStatus.text = seconds == 0 ? "FULL" : timer;
+            long infinite = game.InfiniteSeconds;
+            homeHearts.text = infinite > 0 ? "INF" : count.ToString();
+            homeHearts.resizeTextMaxSize = infinite > 0 ? 25 : 35;
+            heartRefillStatus.text = infinite > 0 ? ((infinite + 59) / 60) + "m" : seconds == 0 ? "FULL" : timer;
+            if (ShopBooster.HasValue)
+            {
+                shopHearts.text = homeHearts.text;
+                shopRefill.text = heartRefillStatus.text;
+            }
             if (!heartShop.gameObject.activeInHierarchy) return;
-            homeGold.text = game.Gold.ToString();
-            heartSummary.text = count + " / " + FlowGame.MaxHearts + "\n" + (seconds == 0 ? "Hearts are full" : "Next heart in " + timer);
+            RefreshGold();
+            string status = infinite > 0 ? "Infinite hearts · " + heartRefillStatus.text :
+                seconds == 0 ? "Hearts are full" : "Next heart in " + timer;
+            heartSummary.text = count + " / " + game.HeartLimit + "\n" + status;
             bool available = seconds > 0 && !game.IsSpeedAdPending;
             buyHeart.interactable = available;
             watchHeartAd.interactable = available;
+        }
+
+        private FlowPressButton AddPressButton(Image image, Action action)
+        {
+            image.raycastTarget = true;
+            var button = image.gameObject.AddComponent<FlowPressButton>();
+            button.targetGraphic = image;
+            button.onClick.AddListener(() =>
+            {
+                game.Audio.Play(FlowAudio.Cue.Tap);
+                action();
+            });
+            return button;
+        }
+
+        private void AddBackButton(Transform parent, Action action)
+        {
+            AddIconButton(parent, "Button Back", LoadFlowSprite("Back"), .06f, HomeHeaderBottom,
+                .06f + HomeSettingsWidth, HomeHeaderTop, action);
+        }
+
+        private Sprite homeBadgeTop, homeBadgeEnd;
+
+        // Use the Slimes artwork's 218 x 210 layout, with replaceable art and caption.
+        private RectTransform HomeBadgeFrame(RectTransform badge, string captionId, bool roundFrame = true)
+        {
+            if (!homeBadgeTop)
+            {
+                var sheet = Resources.Load<Texture2D>("Flow/HomeSlimes");
+                homeBadgeTop = Sprite.Create(sheet,new Rect(0,59,218,151),Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
+                homeBadgeEnd = Sprite.Create(sheet,new Rect(0,0,45,59),Vector2.one*.5f,160,0,
+                    SpriteMeshType.FullRect,new Vector4(23,0,0,0));
+            }
+            var fit = badge.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = 218f/210f;
+            if (roundFrame)
+            {
+                var frame = AddImage(badge,"Home badge rim",Color.white,false);
+                frame.sprite = homeBadgeTop;
+                Place(frame.rectTransform,0,59f/210f,1,1);
+                var interior = AddImage(badge,"Blue face",FromHex("079AF5"),false);
+                interior.sprite = FlowSlimeView.CircleSprite;
+                Place(interior.rectTransform,39f/218f,57f/210f,176f/218f,195f/210f);
+            }
+            var plate = NewRect(captionId,badge);
+            Place(plate,0,0,1,59f/210f);
+            for(int side=0;side<2;side++)
+            {
+                var half = AddImage(plate,"Caption edge",Color.white,false);
+                half.sprite = homeBadgeEnd;
+                half.type = Image.Type.Sliced;
+                Place(half.rectTransform,side*.5f,0,(side+1)*.5f,1);
+                if(side==1) half.rectTransform.localScale = new Vector3(-1,1,1);
+            }
+            return plate;
+        }
+
+        private static void SetHomePressTarget(FlowPressButton button, RectTransform art)
+        {
+            button.Visual = art;
+            button.transition = Selectable.Transition.None;
         }
 
         private Button AddHomeControl(Transform parent, string name, string icon, string caption,
@@ -997,7 +1793,7 @@ namespace FLow
         {
             string badge = parent == home ? icon switch
             {
-                "gear" => "HomeSettings", "gift" => "HomeDaily", "home-trophy" => "HomeRank",
+                "gift" => "HomeDaily", "home-trophy" => "HomeRank",
                 "home-ticket" => "HomePass", "home-slimes" => "HomeSlimes", _ => null
             } : null;
             var surface = badge == null ? AddHomeSurface(parent, name, left, bottom, right, top, tone)
@@ -1010,16 +1806,12 @@ namespace FLow
                 graphic.sprite = Sprite.Create(art, new Rect(0, 0, art.width, art.height), new Vector2(.5f, .5f));
                 graphic.preserveAspect = true;
             }
-            var image = surface.GetComponent<Image>();
-            image.raycastTarget = true;
-            var button = surface.gameObject.AddComponent<FlowPressButton>();
-            button.targetGraphic = image;
-            button.onClick.AddListener(() =>
+            var button = AddPressButton(surface.GetComponent<Image>(), action);
+            if (badge != null)
             {
-                game.Audio.Play(FlowAudio.Cue.Tap);
-                action();
-            });
-            if (badge != null) return button;
+                surface.gameObject.AddComponent<FlowHomeIcon>().Bind(button,++iconPhase * 1.7f);
+                return button;
+            }
             Color ink = FromHex(tone switch
             {
                 HomeTone.Violet => "581B99",
@@ -1038,34 +1830,35 @@ namespace FLow
             return button;
         }
 
-        private void AddIconButton(Transform parent, string label, string icon, float x0, float y0, float x1, float y1,
+        private Button AddFrameClose(RectTransform frame, string name)
+        {
+            // Shared 492 x 644 frame, including the original close button's touch area.
+            return AddIconButton(frame, name, closeIcon, 419f / 492f, 1f - 124f / 644f, 1f, 1f - 30f / 644f, CloseFeatures);
+        }
+
+        private Button AddIconButton(Transform parent, string label, Sprite icon, float x0, float y0, float x1, float y1,
             Action action)
         {
-            Color tone = FromHex(icon switch
-            {
-                "gear" => "72D5D1",
-                "close" => "F28F8D",
-                _ => "9ADCF8"
-            });
-            var slot = NewRect(label + " slot", parent);
-            Place(slot, x0, y0, x1, y1);
-            var text = AddButton(slot, label, 0f, 0f, 1f, 1f, action, tone, round: true);
-            text.enabled = false;
-            var button = text.transform.parent;
-            var fit = button.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            fit.aspectRatio = 1f;
-            AddIcon(button, icon, .24f, .25f, .76f, .81f).color = text.color;
+            var image = AddImage(parent, label, Color.white, false);
+            image.sprite = icon;
+            image.preserveAspect = true;
+            Place(image.rectTransform, x0, y0, x1, y1);
+            return AddPressButton(image, action);
         }
 
         private Image AddIcon(Transform parent, string icon, float x0, float y0, float x1, float y1)
         {
             if (!featureIcons.TryGetValue(icon, out var sprite))
             {
-                sprite = icon == "coin" ? LoadGoldCoin() : BuildSmoothIcon(icon);
+                sprite = icon switch
+                {
+                    "coin" => LoadGoldCoin(),
+                    "gear" => settingsIcon,
+                    _ => BuildSmoothIcon(icon)
+                };
                 featureIcons.Add(icon, sprite);
             }
-            var image = AddImage(parent, icon + " icon", icon == "coin" ? Color.white : accent, false);
+            var image = AddImage(parent, icon + " icon", icon == "coin" || icon == "gear" ? Color.white : accent, false);
             image.sprite = sprite;
             image.preserveAspect = true;
             Place(image.rectTransform, x0, y0, x1, y1);
@@ -1122,10 +1915,6 @@ namespace FLow
                         d = Mathf.Min(Stroke(-.7f, .27f, .57f, .27f, .11f),
                             Mathf.Max(Mathf.Abs(p.y - .27f) + .66f * (p.x - .65f), .15f - p.x));
                         break;
-                    case "gear":
-                        float angle = Mathf.Atan2(p.y, p.x);
-                        d = Mathf.Max(p.magnitude - (.66f + .11f * Mathf.Cos(angle * 8f)), -Disc(0f, 0f, .29f));
-                        break;
                     case "gift":
                         d = Mathf.Min(Mathf.Max(Box(0f, -.26f, .59f, .46f, .11f), .07f - Mathf.Abs(p.x)),
                             Mathf.Min(Box(0f, .17f, .68f, .14f, .08f),
@@ -1164,12 +1953,13 @@ namespace FLow
                     case "slot":
                         d = Mathf.Min(Stroke(-.49f, 0f, .49f, 0f, .16f), Stroke(0f, -.49f, 0f, .49f, .16f));
                         break;
+                    case "blast":
+                        d = Mathf.Min(Stroke(-.7f, 0, .7f, 0, .1f), Stroke(0, -.7f, 0, .7f, .1f));
+                        d = Mathf.Min(d, Mathf.Min(Stroke(-.45f, -.45f, .45f, .45f, .09f), Stroke(.45f, -.45f, -.45f, .45f, .09f)));
+                        break;
                     case "candy":
                         d = Mathf.Min(Disc(0f, 0f, .42f), Mathf.Min(
                             Stroke(-.34f, .18f, -.70f, .39f, .13f), Stroke(.34f, -.18f, .70f, -.39f, .13f)));
-                        break;
-                    case "ufo":
-                        d = Mathf.Min(Disc(0f, .16f, .38f), Box(0f, -.16f, .78f, .24f, .22f));
                         break;
                     case "pause":
                         d = Mathf.Min(Box(-.28f, 0f, .13f, .57f, .085f), Box(.28f, 0f, .13f, .57f, .085f));
@@ -1201,7 +1991,7 @@ namespace FLow
             if (!Mathf.Approximately(boardSlot.offsetMin.y, gap))
                 boardSlot.offsetMin = new Vector2(0f, gap);
             var safe = Screen.safeArea;
-            float bottom = Mathf.Max(safe.yMin, Screen.height * AdBannerHeightFraction);
+            float bottom = Mathf.Max(safe.yMin, AdBannerHeightPixels);
             float width = Mathf.Min(safe.width, Screen.height * .8f);
             float left = safe.center.x - width * .5f;
             var viewport = Rect.MinMaxRect(left / Screen.width, bottom / Screen.height,
@@ -1216,6 +2006,12 @@ namespace FLow
             }
         }
 
+        internal void DestroyCanvas()
+        {
+            canvas.gameObject.SetActive(false);
+            UnityEngine.Object.Destroy(canvas.gameObject);
+        }
+
         public void ShowHome()
         {
             CloseFeatures();
@@ -1224,15 +2020,21 @@ namespace FLow
             game.RefreshHeartDisplay(true);
             game.Audio.PlayMusic(false);
             refreshSettings();
-            homeGold.text = game.Gold.ToString();
+            RefreshGold();
             homeLevel.text = "Level " + game.LevelNumber;
-            levelInput.SetTextWithoutNotify(game.LevelNumber.ToString());
-            homeFeedback.text = "";
+            if (game.TestMode)
+            {
+                levelInput.SetTextWithoutNotify(game.LevelNumber.ToString());
+                homeFeedback.text = "";
+            }
         }
 
         public void ShowGame()
         {
+            ResetTutorials();
             CloseFeatures();
+            speedButton.SetActive(game.SpeedUnlocked);
+            refreshSettings();
             SwitchScreen(gameCanvas);
             game.Audio.PlayMusic(true);
             SetPaused(false);
@@ -1246,6 +2048,7 @@ namespace FLow
         {
             if (visibleScreen == incoming) return;
             homeSky.enabled = incoming == homeCanvas;
+            passBackground.enabled = incoming == passCanvas;
             if (visibleScreen == null)
             {
                 visibleScreen = incoming;
@@ -1267,6 +2070,12 @@ namespace FLow
 
         public void TickScreenTransition(float deltaTime)
         {
+            TickPopupMotion(deltaTime);
+            TickTutorial(deltaTime);
+            tickPass?.Invoke();
+            tickDaily?.Invoke(deltaTime);
+            TickGoldFlights(deltaTime);
+            if (outcomeOverlay.gameObject.activeInHierarchy) TickVictory(deltaTime);
             if (slimeCollection.gameObject.activeInHierarchy)
                 foreach (var slime in collectionSlimes) slime.Tick(Time.unscaledTime * .78f);
             if (outgoingScreen == null) return;
@@ -1285,20 +2094,14 @@ namespace FLow
             ((RectTransform)outgoingScreen.transform).anchoredPosition = Vector2.zero;
             outgoingScreen = null;
             visibleScreen.interactable = visibleScreen.blocksRaycasts = true;
+            RefreshHomeRewards();
         }
 
         private void SetPaused(bool paused)
         {
             pauseOverlay.gameObject.SetActive(paused);
+            if (paused) PlayPopup(pauseOverlay);
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
-        }
-
-        private void BrowseLevel(int step)
-        {
-            if (!int.TryParse(levelInput.text, out int number)) number = game.LevelNumber;
-            int maxLevel = FlowLevelRepository.MaxLevel;
-            levelInput.text = Mathf.Clamp(Mathf.Clamp(number, 1, maxLevel) + step, 1, maxLevel).ToString();
-            homeFeedback.text = "";
         }
 
         public void ShowBoard(FlowBoard newBoard)
@@ -1308,19 +2111,26 @@ namespace FLow
             cookieMarkers.gameObject.SetActive(true);
             ResetSlimeAnimations();
             board = newBoard;
-            displayPalette = newBoard == null ? null : newBoard.Palette;
+            displayPalette = newBoard == null ? null : BuildDisplayPalette(newBoard.Palette);
             DestroyChildren(keyMarkers);
             DestroyChildren(cookieMarkers);
             areaCounters.Clear();
             bigCounters.Clear();
             if (boardTexture != null) UnityEngine.Object.Destroy(boardTexture);
             if (newBoard == null) { boardImage.texture = null; return; }
+            if (pixelProfile == null)
+            {
+                var profile = Resources.Load<TextAsset>("Flow/PixelProfile");
+                if (profile != null && profile.bytes.Length == 2 * TilePixels * (TilePixels + TileFrontHeight))
+                    pixelProfile = profile.bytes;
+            }
             int textureHeight = board.Height * TilePixels + TileFrontHeight + TileShadowDepth;
             boardTexture = new Texture2D(board.Width * TilePixels, textureHeight, TextureFormat.RGBA32, false);
             boardTexture.filterMode = FilterMode.Bilinear;
             boardTexture.wrapMode = TextureWrapMode.Clamp;
             RedrawBoardPixels();
             boardImage.texture = boardTexture;
+            CaptureVictoryPicture();
             float framedWidth = board.Width + 2f;
             float framedHeight = textureHeight / (float)TilePixels + 2f;
             float insetX = 1f / framedWidth;
@@ -1496,12 +2306,37 @@ namespace FLow
             boardTexture.SetPixels32(x * TilePixels, textureY, TilePixels, rows, pixels);
         }
 
+        // Orthographic projection of Block_Scale, sampled bottom-up at 4x4 samples per pixel.
+        // Each pair stores silhouette coverage and diffuse brightness, independent of palette.
+        private byte[] pixelProfile;
+
+        private void DrawNormalPixel(Color32[] pixels, int offsetY, Color color)
+        {
+            int rows = Mathf.Min(pixels.Length / TilePixels, TilePixels + TileFrontHeight + offsetY);
+            int sample = -offsetY * TilePixels * 2;
+            for (int i = 0; i < rows * TilePixels; i++, sample += 2)
+            {
+                byte coverage = pixelProfile[sample];
+                if (coverage == 0) continue;
+                float light = pixelProfile[sample + 1] / 255f;
+                var shaded = new Color(color.r * light, color.g * light, color.b * light, color.a);
+                pixels[i] = coverage == 255 ? (Color32)shaded :
+                    (Color32)Color.Lerp(pixels[i], shaded, coverage / 255f);
+            }
+        }
+
         private void DrawTileLayer(Color32[] pixels, PixelCell cell, int offsetY)
         {
             if (cell == null || cell.IsCleared) return;
             bool cookie = board.IsCookieCovered(cell);
             bool obstacle = board.IsObstacleCovered(cell);
             bool concealed = !cookie && !obstacle && board.IsConcealed(cell);
+            if (pixelProfile != null && cell.Kind == "NormalTopBlockDef" && cell.Group == null &&
+                !cookie && !obstacle && !concealed)
+            {
+                DrawNormalPixel(pixels, offsetY, DisplayColor(cell.ColorId));
+                return;
+            }
             Color c;
             if (cell.Kind == "WallTopBlockDef") c = FromHex("3C4857");
             else if (obstacle) c = FromHex("747982");
@@ -1537,10 +2372,14 @@ namespace FLow
                     float coverage = Mathf.Clamp01(radius + .5f - Mathf.Sqrt(dx * dx + dy * dy));
                     if (coverage <= 0f) continue;
 
-                    float sheenX = (px - TilePixels * .36f) / (TilePixels * .66f);
-                    float sheenY = (localY - (TileFrontHeight + (top - TileFrontHeight) * .68f)) / (TilePixels * .58f);
-                    float sheen = Mathf.Clamp01(1f - sheenX * sheenX - sheenY * sheenY);
-                    Color upper = Color.Lerp(c, Color.white, .055f + sheen * sheen * .12f);
+                    Color upper = c;
+                    if (cookie || obstacle)
+                    {
+                        float sheenX = (px - TilePixels * .36f) / (TilePixels * .66f);
+                        float sheenY = (localY - (TileFrontHeight + (top - TileFrontHeight) * .68f)) / (TilePixels * .58f);
+                        float sheen = Mathf.Clamp01(1f - sheenX * sheenX - sheenY * sheenY);
+                        upper = Color.Lerp(c, Color.white, .055f + sheen * sheen * .12f);
+                    }
                     Color v = front
                         ? Color.Lerp(frontColor, upper, Mathf.SmoothStep(0f, 1f, (localY - TileFrontHeight + 2f) / 2f))
                         : upper;
@@ -1589,9 +2428,9 @@ namespace FLow
 
         public void UpdateAll()
         {
-            gameGold.text = game.Gold.ToString();
+            RefreshGold();
             RefreshBoosterStates();
-            speedLabel.text = SpeedText(game.GameplaySpeed);
+            RefreshSpeedPurchase();
             levelText.text = "LEVEL " + game.LevelNumber;
             UpdateBoardCounters();
             bool hasKeys = game.Board != null && game.Board.InitialKeys > 0;
@@ -1599,22 +2438,11 @@ namespace FLow
             if (hasKeys) trayKeyCount.text = game.Board.KeysObtained + "/" + game.Board.InitialKeys;
             ShowQueue();
             ShowTray();
-            bool showOutcome = game.IsCompleted && !IsSlimeAnimating;
-            if (showOutcome && !outcomeOverlay.gameObject.activeSelf)
-                game.Audio.Play(game.IsSuccess ? FlowAudio.Cue.Win : FlowAudio.Cue.Lose);
-            outcomeOverlay.gameObject.SetActive(showOutcome);
-            if (showOutcome)
-            {
-                outcomeTitle.text = game.IsSuccess ? "LEVEL CLEAR!" : "NO MOVES LEFT";
-                outcomeCoin.gameObject.SetActive(game.IsSuccess);
-                outcomeDescription.resizeTextMaxSize = game.IsSuccess ? 34 : 21;
-                Place(outcomeDescription.rectTransform, .065f, .30f, .935f, game.IsSuccess ? .49f : .68f);
-                outcomeDescription.text = game.IsSuccess ? "+" + FlowGame.WinGold + " GOLD" : game.Message;
-                outcomeAction.text = game.IsSuccess ? "NEXT LEVEL" : "RESTART";
-            }
+            RefreshFailure();
+            RefreshVictory();
         }
 
-        private const float QueueRiseDuration = .16f;
+        private const float QueueRiseDuration = .16f / FlowGame.BlockMoveSpeedMultiplier;
         private readonly Dictionary<int, float> queueRises = new Dictionary<int, float>();
         private readonly List<int> tickingQueueColumns = new List<int>();
 
@@ -1653,8 +2481,13 @@ namespace FLow
             if (refresh) ShowQueue();
         }
 
-        private const int PreviewRows = 2;
-        private const float QueueRowHeight = .285f;
+        private const int PreviewRows = FlowQueue.VisibleRows - 1;
+        private const float BoosterBottom = .005f;
+        private const float BoosterHeight = .086f;
+        private const float QueueBottom = BoosterBottom + BoosterHeight + .001f;
+        private const float QueueHeight = .318f - QueueBottom;
+        private const float QueueColumnPitch = 1.27f;
+        private const float QueueRowHeight = QueueRowPitch * .97f;
         private const float QueueRowPitch = 1f / (PreviewRows + 1);
         private readonly Dictionary<Image, RectTransform> swapIcons = new Dictionary<Image, RectTransform>();
         private readonly Dictionary<Image, (RectTransform Layer, Text Count)> iceOverlays =
@@ -1700,16 +2533,19 @@ namespace FLow
         {
             int n = game.Queue == null ? 0 : game.Queue.Columns;
             if (queueImages.Count != n) RebuildQueue(n);
+            bool canSelect = game.HasFreeTraySlot;
             for (int i = 0; i < n; i++)
             {
                 bool moving = IsQueueColumnMoving(i);
                 var front = moving ? null : game.Queue.Peek(i);
                 UpdateQueueCard(queueImages[i], queueLabels[i], front);
+                queueImages[i].GetComponent<Button>().interactable = canSelect;
                 frontLocks[i].Root.gameObject.SetActive(front != null && front.IsLocked(game.Board.KeysObtained));
                 for (int row = 0; row < PreviewRows; row++)
                 {
                     int index = i * PreviewRows + row;
                     var next = game.Queue.Peek(i, moving ? row : row + 1);
+                    nextImages[index].raycastTarget = canSelect && game.Targeting == FlowGame.BoosterKind.SweetPick;
                     UpdateQueueCard(nextImages[index], nextLabels[index], next);
                     nextLocks[index].Root.gameObject.SetActive(next != null && next.IsLocked(game.Board.KeysObtained));
                 }
@@ -1717,13 +2553,44 @@ namespace FLow
             }
         }
 
+        // Projected from the BoxVisual mesh. Keep lighting separate from the level tint.
+        private readonly Dictionary<Image, Image> queueLights = new Dictionary<Image, Image>();
+        private Sprite queueBox, queueHidden, queueLight;
+
+        private static Sprite LoadFlowSprite(string name)
+        {
+            var texture = Resources.Load<Texture2D>("Flow/" + name);
+            return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
+        }
+
+        private Text AddBoxNumber(Transform parent, string name)
+        {
+            var label = AddText(parent, name, "", 38, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 9;
+            label.resizeTextMaxSize = 38;
+            Place(label.rectTransform, .13f, .263f, .87f, .875f);
+            var outline = label.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(.12f, .05f, .14f, .8f);
+            outline.effectDistance = new Vector2(1.4f, -1.6f);
+            return label;
+        }
+
         private void RebuildQueue(int columns)
         {
-            foreach (var tile in queueImages) raisedTiles.Remove(tile);
-            foreach (var tile in nextImages) raisedTiles.Remove(tile);
+            queueLights.Clear();
+            if (queueBox == null)
+            {
+                queueBox = LoadFlowSprite("QueueBox");
+                queueHidden = LoadFlowSprite("QueueHidden");
+                queueLight = LoadFlowSprite("QueueLight");
+            }
             iceOverlays.Clear();
             swapIcons.Clear();
             DestroyChildren(queueContainer);
+            // Keep columns close together even when the screen is wider than the grid.
+            queueContainer.GetComponent<AspectRatioFitter>().aspectRatio = columns * QueueColumnPitch * QueueRowPitch;
             queueImages.Clear(); queueLabels.Clear(); nextImages.Clear(); nextLabels.Clear();
             frontLocks.Clear(); nextLocks.Clear();
             for (int i = 0; i < columns; i++)
@@ -1733,65 +2600,75 @@ namespace FLow
                 for (int row = 0; row < PreviewRows; row++)
                 {
                     var bottom = AddQueueTile("Preview " + i + "-" + row, lo, hi, row + 1);
-                    var bottomText = AddText(bottom, "Coming Next", "", 31, FontStyle.Bold, secondary, TextAnchor.MiddleCenter);
-                    Place(bottomText.rectTransform, .12f, .20f, .96f, .94f);
-                    bottomText.resizeTextForBestFit = true;
-                    bottomText.resizeTextMinSize = 9;
-                    bottomText.resizeTextMaxSize = 31;
-                    nextImages.Add(bottom.GetComponent<Image>());
+                    var bottomText = AddBoxNumber(bottom, "Coming Next");
+                    int previewColumn = i;
+                    int depth = row + 1;
+                    var pick = bottom.gameObject.AddComponent<Button>();
+                    pick.transition = Selectable.Transition.None;
+                    // OnEnable may already have tinted the preview while the screen was non-interactable.
+                    // With transitions off, Unity won't clear that tint when the screen becomes active.
+                    var preview = bottom.GetComponent<Image>();
+                    preview.CrossFadeColor(Color.white, 0f, true, true);
+                    pick.onClick.AddListener(() => game.SelectQueuePiece(previewColumn, depth));
+                    nextImages.Add(preview);
                     nextLabels.Add(bottomText);
-                    nextLocks.Add(CreateLockIcon(bottom, new Vector2(.13f, .57f), 13));
+                    nextLocks.Add(CreateLockIcon(bottom));
                 }
 
                 var top = AddQueueTile("Front " + i, lo, hi, 0);
                 top.gameObject.AddComponent<CanvasGroup>();
                 var btn = top.gameObject.AddComponent<FlowPressButton>();
                 top.GetComponent<Image>().raycastTarget = true;
-                btn.targetGraphic = raisedTiles[top.GetComponent<Image>()].Face;
+                btn.targetGraphic = top.GetComponent<Image>();
                 btn.transition = Selectable.Transition.ColorTint;
                 var colors = btn.colors;
                 colors.highlightedColor = Color.white;
+                // Screen transitions already fade the CanvasGroup. Never tint just the front row.
+                colors.disabledColor = Color.white;
                 colors.pressedColor = new Color(.64f,.78f,.83f,1);
                 colors.selectedColor = Color.white;
                 btn.colors = colors;
+                btn.targetGraphic.CrossFadeColor(Color.white, 0f, true, true);
                 int captured = i;
                 btn.onClick.AddListener(() =>
                 {
                     game.Audio.Play(FlowAudio.Cue.Tap);
                     game.SelectQueueColumn(captured);
                 });
-                var frontText = AddText(top, "Queue Block", "", 38, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-                Place(frontText.rectTransform, .13f, .19f, .92f, .90f);
-                frontText.resizeTextForBestFit = true;
-                frontText.resizeTextMinSize = 10;
-                frontText.resizeTextMaxSize = 38;
+                var frontText = AddBoxNumber(top, "Queue Block");
                 queueImages.Add(top.GetComponent<Image>());
                 queueLabels.Add(frontText);
-                frontLocks.Add(CreateLockIcon(top, new Vector2(.12f, .8f), 23));
+                frontLocks.Add(CreateLockIcon(top));
             }
         }
 
-        private LockIcon CreateLockIcon(Transform parent, Vector2 anchor, float size)
+        private Sprite lockLeft, lockRight;
+
+        private LockIcon CreateLockIcon(Transform parent, bool breaking = false)
         {
+            if (lockLeft == null)
+            {
+                var sheet = Resources.Load<Texture2D>("Flow/BattlePass/Lock");
+                float half = sheet.width / 2f;
+                Sprite Half(float x) => Sprite.Create(sheet, new Rect(x,0,half,sheet.height),
+                    Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
+                lockLeft = Half(0);
+                lockRight = Half(half);
+            }
             var icon = new LockIcon { Root = NewRect("Padlock", parent) };
-            icon.Root.anchorMin = icon.Root.anchorMax = anchor;
-            icon.Root.sizeDelta = new Vector2(size, size);
+            icon.Root.anchorMin = icon.Root.anchorMax = breaking ? Vector2.one * .5f : new Vector2(.1f,.86f);
+            float height = breaking ? 32 : 23;
+            icon.Root.sizeDelta = new Vector2(height * lockLeft.texture.width / lockLeft.texture.height, height);
             icon.Opacity = icon.Root.gameObject.AddComponent<CanvasGroup>();
             icon.Opacity.blocksRaycasts = false;
-            icon.Left = NewRect("Left half", icon.Root);
-            icon.Right = NewRect("Right half", icon.Root);
+            var left = AddImage(icon.Root,"Left half",Color.white,false);
+            var right = AddImage(icon.Root,"Right half",Color.white,false);
+            left.sprite = lockLeft;
+            right.sprite = lockRight;
+            icon.Left = left.rectTransform;
+            icon.Right = right.rectTransform;
             Place(icon.Left, 0, 0, .5f, 1);
             Place(icon.Right, .5f, 0, 1, 1);
-            var gold = FromHex("FFD164");
-            var shadow = FromHex("3B2831");
-            AddImageBox(icon.Left, "Body", 0, .06f, 1, .67f, gold);
-            AddImageBox(icon.Right, "Body", 0, .06f, 1, .67f, gold);
-            AddImageBox(icon.Left, "Shackle side", .36f, .61f, .59f, .93f, gold);
-            AddImageBox(icon.Right, "Shackle side", .41f, .61f, .64f, .93f, gold);
-            AddImageBox(icon.Left, "Shackle top", .36f, .85f, 1, 1, gold);
-            AddImageBox(icon.Right, "Shackle top", 0, .85f, .64f, 1, gold);
-            AddImageBox(icon.Left, "Keyway", .84f, .23f, 1, .45f, shadow);
-            AddImageBox(icon.Right, "Keyway", 0, .23f, .16f, .45f, shadow);
             return icon;
         }
 
@@ -1800,11 +2677,14 @@ namespace FLow
             game.Audio.Play(FlowAudio.Cue.Unlock);
             int keys = game.Board.KeysObtained;
             for (int column = 0; column < game.Queue.Columns; column++)
-                for (int depth = 0; game.Queue.Peek(column, depth) is QueuePiece piece; depth++)
+                for (int depth = 0; depth <= PreviewRows && game.Queue.Peek(column, depth) is QueuePiece piece; depth++)
                 {
                     if (!piece.IsLocked(previousKeys) || piece.IsLocked(keys)) continue;
-                    var source = depth == 0 ? frontLocks[column] : nextLocks[column];
-                    var effect = CreateLockIcon(slimeLayer, new Vector2(.5f, .5f), 32);
+                    // While a column rises, depth zero is still drawn in the first preview slot.
+                    int row = depth + (IsQueueColumnMoving(column) ? 1 : 0);
+                    if (row > PreviewRows) continue;
+                    var source = row == 0 ? frontLocks[column] : nextLocks[column * PreviewRows + row - 1];
+                    var effect = CreateLockIcon(slimeLayer, breaking: true);
                     effect.Root.anchoredPosition = OnCanvas(source.Root);
                     breakingLocks.Add(effect);
                 }
@@ -1814,7 +2694,22 @@ namespace FLow
         {
             float bottom = 1f - (row + 1) * QueueRowPitch + (QueueRowPitch - QueueRowHeight) * .5f;
             var tile = AddSquareTile(queueContainer, name, left, bottom, right, bottom + QueueRowHeight);
-            AddTileLayers(tile, false);
+            return DecorateQueueTile(tile);
+        }
+
+        private RectTransform DecorateQueueTile(RectTransform tile)
+        {
+            tile.GetComponent<AspectRatioFitter>().aspectRatio = queueBox.rect.width / queueBox.rect.height;
+            var box = tile.GetComponent<Image>();
+            box.type = Image.Type.Simple;
+            box.sprite = queueBox;
+            var shadow = tile.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(.18f,.09f,.16f,.29f);
+            shadow.effectDistance = new Vector2(0f,-3f);
+            var light = AddImage(tile, "Box lighting", Color.white, false);
+            light.sprite = queueLight;
+            Stretch(light.rectTransform);
+            queueLights.Add(box, light);
 
             var ice = AddImageBox(tile, "Frozen shell", .035f, .08f, .965f, .97f, new Color(.63f, .89f, 1f, .62f));
             AddImageBox(ice, "Frost top", .07f, .81f, .93f, .96f, new Color(.92f, .98f, 1f, .83f));
@@ -1828,8 +2723,7 @@ namespace FLow
             ice.gameObject.SetActive(false);
             var tileImage = tile.GetComponent<Image>();
             iceOverlays.Add(tileImage, (ice, layers));
-            var swap = NewRect("Color Swap", tile);
-            Place(swap, .355f, .035f, .645f, .355f);
+            var swap = AddImageBox(tile, "Color Swap", .295f, .01f, .705f, .28f, FromHex("FFF8E5"));
             AddIcon(swap, "swap-arrow", 0f, 0f, 1f, 1f).color = FromHex("E42C38");
             var greenArrow = AddIcon(swap, "swap-arrow", 0f, 0f, 1f, 1f);
             greenArrow.color = FromHex("20A64A");
@@ -1843,14 +2737,16 @@ namespace FLow
         {
             bg.gameObject.SetActive(piece != null);
             if (piece == null) return;
-            Color face = piece.Kind == "HiddenQueueBlockDef" ? FromHex("A07BCD") : PieceColour(piece);
-            TintTile(bg, face);
+            bool hidden = piece.Kind == "HiddenQueueBlockDef";
+            bg.sprite = hidden ? queueHidden : queueBox;
+            bg.color = hidden ? Color.white : PieceColour(piece);
+            queueLights[bg].enabled = !hidden;
             var ice = iceOverlays[bg];
             bool frozen = piece.IsFrozen;
             ice.Layer.gameObject.SetActive(frozen);
             if (frozen) ice.Count.text = piece.FreezeLeft.ToString();
-            label.text = frozen ? "" : piece.Kind == "HiddenQueueBlockDef" ? "?" : piece.UnitsLeft.ToString();
-            label.color = ReadableOn(face);
+            label.text = frozen || hidden ? "" : piece.UnitsLeft.ToString();
+            label.color = Color.white;
 
             var swap = swapIcons[bg];
             swap.gameObject.SetActive(piece.Kind == "ColorSwapQueueBlockDef");
@@ -1858,14 +2754,11 @@ namespace FLow
 
         private void EnsureTraySlots()
         {
-            if (trayImages.Count == 8) return;
-            foreach (var tile in trayImages) raisedTiles.Remove(tile);
-            DestroyChildren(trayContainer);
-            trayImages.Clear(); trayTexts.Clear();
-            for (int i = 0; i < 8; i++)
+            int capacity = game.TrayCapacity;
+            for (int i = trayImages.Count; i < capacity; i++)
             {
-                float lo = i / 8f + .004f;
-                float hi = (i + 1) / 8f - .004f;
+                float lo = i / (float)capacity + .004f;
+                float hi = (i + 1) / (float)capacity - .004f;
                 var slot = AddSquareTile(trayContainer, "Tray " + i, lo, .04f, hi, .96f);
                 AddTileLayers(slot, true);
                 var label = AddText(slot, "Slot Label", "", 15, FontStyle.Bold, titleColor, TextAnchor.MiddleCenter);
@@ -1916,12 +2809,6 @@ namespace FLow
                         slime.HatchLid.offsetMin = slime.HatchLid.offsetMax = Vector2.zero;
                         AddImageBox(slime.HatchLid, "Hatch handle", .34f, .10f, .66f, .26f, FromHex("916451"));
                         slime.Hatch.gameObject.SetActive(false);
-                        slime.PickButton = slime.Root.gameObject.AddComponent<FlowPressButton>();
-                        slime.PickButton.transition = Selectable.Transition.None;
-                        slime.PickButton.onClick.AddListener(() => game.SelectSweetPickBlock(p));
-                        slime.PickOutline = slime.Root.gameObject.AddComponent<Outline>();
-                        slime.PickOutline.effectColor = FromHex("FFE36D");
-                        slime.PickOutline.effectDistance = new Vector2(3f, 3f);
                         slime.Count = AddText(slime.Root, "Units", "", 34, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
                         Place(slime.Count.rectTransform, .08f, .16f, .92f, .96f);
                         slime.Count.resizeTextForBestFit = true;
@@ -1955,10 +2842,7 @@ namespace FLow
             Color face = TintTile(slime.Tile, slime.HiddenInFlight ? FromHex("A07BCD") : PieceColour(slime.Piece));
             slime.Count.text = slime.HiddenInFlight ? "?" : slime.Piece.UnitsLeft.ToString();
             slime.Count.color = ReadableOn(face);
-            bool selectable = game.IsChoosingSweetPick && game.CanSelectSweetPickBlock(slime.Piece);
-            slime.Tile.raycastTarget = selectable;
-            slime.PickButton.interactable = selectable;
-            slime.PickOutline.enabled = selectable;
+            slime.Tile.raycastTarget = false;
         }
 
         private Color DisplayColor(int colorId) => displayPalette == null ? card :
@@ -2052,71 +2936,9 @@ namespace FLow
             return slimeLayer.InverseTransformPoint(boardGrid.TransformPoint(local));
         }
 
-        public void AnimateUfo(Action swapFronts)
-        {
-            for (int column = 0; column < queueImages.Count; column++)
-            {
-                if (game.Queue.Peek(column) == null) continue;
-                var card = queueImages[column].rectTransform;
-                var icon = AddIcon(card.parent, "ufo", .25f, .75f, .75f, 1.25f);
-                icon.color = FromHex("8A32D6");
-                var outline = icon.gameObject.AddComponent<Outline>();
-                outline.effectColor = FromHex("FFF5BD");
-                var block = game.Queue.CanSwapFront(column) ? card.GetComponent<CanvasGroup>() : null;
-                ufoFlights.Add((icon.rectTransform, card, block));
-            }
-            ufoSwap = swapFronts;
-            ufoTime = 0f;
-            TickUfo(0f);
-        }
-
-        private void TickUfo(float deltaTime)
-        {
-            if (!IsUfoAnimating) return;
-            ufoTime += deltaTime / UfoDuration;
-            float t = Mathf.Clamp01(ufoTime);
-            if (t >= UfoSwapTime && ufoSwap != null)
-            {
-                var swap = ufoSwap;
-                ufoSwap = null;
-                swap();
-            }
-
-            float pickUp = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.18f, UfoSwapTime, t));
-            float putDown = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(UfoSwapTime, .83f, t));
-            foreach (var flight in ufoFlights)
-            {
-                float lift = (pickUp - putDown) * flight.Card.rect.height * .68f;
-                float flyIn = 1f - Mathf.InverseLerp(0f, .18f, t);
-                float flyOut = Mathf.InverseLerp(.83f, 1f, t);
-                flight.Icon.anchoredPosition = new Vector2(32f * (flyOut - flyIn), lift + 28f * (flyIn + flyOut));
-                flight.Icon.localScale = Vector3.one * (1f - .4f * (flyIn + flyOut));
-                if (flight.Block == null) continue;
-                flight.Card.anchoredPosition = Vector2.up * lift;
-                float reveal = Mathf.Abs(t - UfoSwapTime) / .085f;
-                flight.Block.alpha = Mathf.Clamp01(reveal);
-            }
-            if (t >= 1f) ClearUfo();
-        }
-
-        private void ClearUfo()
-        {
-            foreach (var flight in ufoFlights)
-            {
-                if (flight.Block != null)
-                {
-                    flight.Card.anchoredPosition = Vector2.zero;
-                    flight.Block.alpha = 1f;
-                }
-                UnityEngine.Object.Destroy(flight.Icon.gameObject);
-            }
-            ufoFlights.Clear();
-            ufoSwap = null;
-        }
-
         public void TickSlimeAnimations(float deltaTime)
         {
-            TickUfo(deltaTime);
+
             TickDeliveries(deltaTime);
             TickQueueRises(deltaTime);
             for (int i = breakingLocks.Count - 1; i >= 0; i--)
@@ -2340,7 +3162,8 @@ namespace FLow
 
         public void ResetSlimeAnimations()
         {
-            ClearUfo();
+            ClearSlam();
+            ClearCosmic();
             queueRises.Clear();
             foreach (var image in nextImages)
                 ((RectTransform)image.transform.parent).anchoredPosition = Vector2.zero;
@@ -2417,14 +3240,16 @@ namespace FLow
             return input;
         }
 
-        private void PlayEnteredLevel()
+        private void PlayEnteredLevel() => PlayEnteredLevel(levelInput, homeFeedback);
+
+        private void PlayEnteredLevel(InputField input, Text feedback)
         {
             int maxLevel = FlowLevelRepository.MaxLevel;
-            if (!int.TryParse(levelInput.text, out int number) || number < 1 || number > maxLevel)
+            if (!int.TryParse(input.text, out int number) || number < 1 || number > maxLevel)
             {
-                homeFeedback.text = "Enter a level from 1 to " + maxLevel + ".";
-                levelInput.Select();
-                levelInput.ActivateInputField();
+                feedback.text = "Enter a level from 1 to " + maxLevel + ".";
+                input.Select();
+                input.ActivateInputField();
                 return;
             }
             game.Open(number);
@@ -2434,6 +3259,7 @@ namespace FLow
             Color surface, Color edge)
         {
             var backing = AddImageBox(parent, name, left, bottom, right, top, edge);
+            backing.GetComponent<Image>().sprite = roundButton;
             var shadow = backing.gameObject.AddComponent<Shadow>();
             shadow.effectColor = new Color(.24f, .12f, .18f, .37f);
             shadow.effectDistance = new Vector2(0f, -5f);
@@ -2458,10 +3284,11 @@ namespace FLow
 
         private Text AddHomePlayButton(Transform parent)
         {
-            var image = AddImage(parent, "Play", Color.white, false);
-            Place(image.rectTransform, .18f, .39f, .82f, .39f);
+            var slot = NewRect("Play area", parent);
+            Place(slot, .18f, .244f, .82f, .391f);
+            var image = AddImage(slot, "Play", Color.white, false);
             var fit = image.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight;
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = 2.75f;
             image.sprite = homeSkins[(int)HomeTone.Lime];
             image.type = Image.Type.Sliced;
@@ -2488,7 +3315,7 @@ namespace FLow
             return label;
         }
 
-        private Text AddButton(Transform parent, string label, float x0, float y0, float x1, float y1, Action pressed, Color? tone = null, bool round = false)
+        private Text AddButton(Transform parent, string label, float x0, float y0, float x1, float y1, Action pressed, Color? tone = null)
         {
             Color faceColor = tone ?? FromHex("FFD18D");
             var image = AddImage(parent, "Button " + label, Color.Lerp(faceColor, titleColor, .48f));
@@ -2498,24 +3325,15 @@ namespace FLow
             depth.effectColor = Color.Lerp(image.color, FromHex("422C31"), .58f);
             depth.effectDistance = new Vector2(0f, -5f);
             var face = AddImage(image.transform, "Molded button face", faceColor, false);
-            face.sprite = round ? lacqueredRoundButton : lacqueredButton;
+            face.sprite = lacqueredButton;
+            face.type = Image.Type.Sliced;
             Color lip = Color.Lerp(faceColor, Color.white, .66f);
             var edge = AddImage(image.transform, "Molded edge lip", lip, false);
-            edge.sprite = round ? roundButton : rounded;
-            edge.type = round ? Image.Type.Simple : Image.Type.Sliced;
+            edge.sprite = rounded;
+            edge.type = Image.Type.Sliced;
             edge.transform.SetAsFirstSibling();
-            if (round)
-            {
-                image.sprite = roundButton;
-                image.type = Image.Type.Simple;
-                Place(edge.rectTransform, .043f, .13f, .957f, .99f);
-                Place(face.rectTransform, .087f, .194f, .913f, .96f);
-            }
-            else
-            {
-                Place(edge.rectTransform, .017f, .083f, .983f, .992f);
-                Place(face.rectTransform, .033f, .135f, .967f, .978f);
-            }
+            Place(edge.rectTransform, .017f, .083f, .983f, .992f);
+            Place(face.rectTransform, .033f, .135f, .967f, .978f);
             var button = image.gameObject.AddComponent<FlowPressButton>();
             button.targetGraphic = face;
             var colors = button.colors;
@@ -2616,7 +3434,7 @@ namespace FLow
             catch { }
             return Font.CreateDynamicFontFromOSFont("Arial", 16);
         }
-        private static Sprite BuildButtonSurface(bool round, Color? topColor = null, Color? bottomColor = null)
+        private static Sprite BuildButtonSurface()
         {
             const int size = 96;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
@@ -2626,29 +3444,24 @@ namespace FLow
             for (int x = 0; x < size; x++)
             {
                 var p = new Vector2((x + .5f) / size * 2f - 1f, (y + .5f) / size * 2f - 1f);
-                float distance;
-                if (round) distance = p.magnitude - .985f;
-                else
-                {
-                    const float radius = .38f;
-                    var corner = new Vector2(Mathf.Max(0f, Mathf.Abs(p.x) - (1f - radius)),
-                        Mathf.Max(0f, Mathf.Abs(p.y) - (1f - radius)));
-                    distance = corner.magnitude - radius;
-                }
+                const float radius = .38f;
+                var corner = new Vector2(Mathf.Max(0f, Mathf.Abs(p.x) - (1f - radius)),
+                    Mathf.Max(0f, Mathf.Abs(p.y) - (1f - radius)));
+                float distance = corner.magnitude - radius;
 
                 float top = Mathf.Clamp01(p.y * .5f + .5f);
                 float curve = Mathf.SmoothStep(0f, 1f, top);
                 float bevel = Mathf.Clamp01(1f + distance * 9f);
                 float reflection = Mathf.Clamp01(1f - Mathf.Abs(p.y - .66f + p.x * p.x * .18f) * 5f);
                 float brightness = Mathf.Clamp01(.67f + curve * .29f - bevel * (1f - top) * .24f + reflection * .13f);
-                Color hue = Color.Lerp(bottomColor ?? Color.white, topColor ?? Color.white, curve);
-                Color shade = hue * brightness;
+                Color shade = Color.white * brightness;
                 shade.a = Mathf.Clamp01(.5f - distance * size * .5f);
                 pixels[y * size + x] = shade;
             }
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
-            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f));
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f),
+                140f, 0, SpriteMeshType.FullRect, new Vector4(21, 0, 21, 0));
         }
 
         private static Sprite BuildRoundedSprite(int radius = 14)
@@ -2667,7 +3480,8 @@ namespace FLow
             tex.SetPixels32(pix);
             tex.Apply();
             tex.filterMode = FilterMode.Bilinear;
-            return Sprite.Create(tex, new Rect(0, 0, w, w), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, new Vector4(16, 16, 16, 16));
+            float border = Mathf.Min(w / 2f - 1, radius + 2);
+            return Sprite.Create(tex, new Rect(0, 0, w, w), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, Vector4.one * border);
         }
     }
 }

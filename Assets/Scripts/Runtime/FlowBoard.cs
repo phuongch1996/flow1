@@ -263,6 +263,11 @@ namespace FLow
             return true;
         }
 
+        internal bool CanBoost(PixelCell c) =>
+            c != null && c.ColorId >= 0 && !c.IsCleared && c.Kind != "WallTopBlockDef" &&
+            c.Group?.Hidden != true && !IsCookieCovered(c) && !IsObstacleCovered(c) &&
+            (c.Kind != "FrozenTopBlockDef" || canMeltFrozen);
+
         private PixelCell FindBoosterTarget(int colorId, Predicate<PixelCell> canReach)
         {
             if (colorId < 0 || colorId >= byColor.Length) return null;
@@ -270,9 +275,7 @@ namespace FLow
             for (int i = 0; i < list.Count; i++)
             {
                 var c = list[i];
-                if (c.IsCleared || c.Kind == "WallTopBlockDef" || c.Group?.Hidden == true ||
-                    IsCookieCovered(c) || IsObstacleCovered(c)) continue;
-                if (c.Kind == "FrozenTopBlockDef" && !canMeltFrozen) continue;
+                if (!CanBoost(c)) continue;
                 if (canReach != null && !canReach(c)) continue;
                 return c;
             }
@@ -292,6 +295,36 @@ namespace FLow
         {
             Clear(cell);
             if (rocket) RegisterRocketHit();
+        }
+
+        // A revive spends the remaining contents of a tray block, including
+        // pixels behind a cover. Ordinary courier and booster rules stay intact.
+        internal int ClearForRevive(QueuePiece piece, System.Random random)
+        {
+            int color = piece.ColorId;
+            int budget = piece.UnitsLeft;
+            bool rocket = piece.Kind == "RocketQueueBlockDef";
+            var targets = new List<PixelCell>();
+            void Collect(int id)
+            {
+                if (id < 0 || id >= byColor.Length) return;
+                foreach (var cell in byColor[id])
+                    if (!cell.IsCleared) targets.Add(cell);
+            }
+            Collect(color);
+            int matched = targets.Count;
+            if (rocket && matched < budget)
+                for (int id = 0; id < byColor.Length; id++)
+                    if (id != color) Collect(id);
+            int count = Math.Min(budget, targets.Count);
+            for (int i = 0; i < count; i++)
+            {
+                int pick = random.Next(i, i < matched ? matched : targets.Count);
+                var cell = targets[pick];
+                targets[pick] = targets[i];
+                CompletePickup(cell, rocket);
+            }
+            return count;
         }
 
         private void RegisterRocketHit()

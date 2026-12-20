@@ -1,0 +1,236 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace FLow
+{
+    public sealed partial class FlowGame
+    {
+        private const int DailyReviveAds = 3;
+        private const string ReviveAdDayKey = "FLow.Revive.AdDay";
+        private const string ReviveAdCountKey = "FLow.Revive.AdCount";
+        private readonly System.Random reviveRandom = new System.Random();
+        private int reviveCount;
+        private bool usedReviveAd, lossSettled;
+        internal bool HeartLost { get; private set; }
+        internal int RevivePrice => reviveCount == 0 ? 900 : 1900;
+        internal int ReviveBoxCount => reviveCount == 0 ? Math.Min(3, OccupiedTraySlots) : OccupiedTraySlots;
+        internal int ReviveAdsLeft => PlayerPrefs.GetInt(ReviveAdDayKey) == LocalCalendarDate
+            ? Mathf.Clamp(DailyReviveAds - PlayerPrefs.GetInt(ReviveAdCountKey), 0, DailyReviveAds)
+            : DailyReviveAds;
+        internal bool CanRevive => playing && completed && !success && !loading && !lossSettled && ReviveBoxCount > 0;
+        internal bool CanWatchRevive => CanRevive && gold < RevivePrice && !usedReviveAd && ReviveAdsLeft > 0;
+
+        private void ShowFailure()
+        {
+            completed = true;
+            success = false;
+            if (ReviveBoxCount == 0) SettleLoss();
+            else ui.UpdateAll();
+        }
+
+        internal void SettleLoss()
+        {
+            if (!playing || !completed || success || lossSettled || speedAdPending) return;
+            lossSettled = true;
+            long now = UtcSeconds;
+            HeartLost = levelNumber >= FirstHeartLevel && InfiniteSeconds == 0 && HeartCount(now) > 0;
+            if (HeartLost) SetHeartDeadline(now + MissingHeartSeconds(now) + HeartInterval);
+            ui.UpdateAll();
+        }
+
+        internal void Revive(bool watchAd, Action<string> feedback)
+        {
+            if (!CanRevive || speedAdPending) return;
+            if (!watchAd)
+            {
+                if (gold < RevivePrice) { feedback("Not enough gold"); return; }
+                SetGold(gold - RevivePrice);
+                ResumeFromLoss();
+                return;
+            }
+
+            if (!CanWatchRevive) { feedback("No ad revive available"); return; }
+            var provider = RewardVideoProvider();
+            if (provider == null) { feedback("Reward ad unavailable"); return; }
+            RequestRewardedAd(error =>
+            {
+                if (error != null) { feedback(error); return; }
+                if (!CanRevive) return;
+                int used = DailyReviveAds - ReviveAdsLeft;
+                PlayerPrefs.SetInt(ReviveAdDayKey, LocalCalendarDate);
+                PlayerPrefs.SetInt(ReviveAdCountKey, used + 1);
+                usedReviveAd = true;
+                ResumeFromLoss();
+            }, provider: provider, expectedSuccess: false);
+        }
+
+        private void ResumeFromLoss()
+        {
+            int count = ReviveBoxCount;
+            int keys = board.KeysObtained;
+            reviveCount++;
+            completed = false;
+            message = "";
+            PlayerPrefs.Save();
+            // Loss is evaluated only after all couriers have finished. Empty
+            // pieces leave via the same animation and compaction as normal play.
+            foreach (var piece in tray)
+            {
+                if (piece.UnitsLeft <= 0) continue;
+                removedCount += board.ClearForRevive(piece, reviveRandom);
+                piece.UnitsLeft = 0;
+                if (--count == 0) break;
+            }
+            Audio.Play(FlowAudio.Cue.Booster);
+            if (board.KeysObtained > keys) ui.AnimateUnlockedBlocks(keys);
+            ui.RedrawBoardPixels();
+            if (board.Remaining == 0) FinishWin();
+            else ui.UpdateAll();
+        }
+    }
+
+    public sealed partial class FlowUI
+    {
+        private RectTransform failureOverlay, failureGoldSlot, failurePage, revivePage, revivePreview;
+        private Text failureLevel, failureCost, reviveTitle, reviveStatus, reviveCaption, revivePrice, reviveAdLabel;
+        private Button reviveGoldButton, reviveAdButton, failureHome;
+        private readonly List<Image> reviveBoxes = new List<Image>();
+
+        private void BuildRevive()
+        {
+            failureOverlay = NewRect("Loss overlay",gameScreen);
+            Stretch(failureOverlay);
+            var dim = AddImage(failureOverlay,"Shade",new Color(.14f,.07f,.1f,.7f),false);
+            Place(dim.rectTransform,-1,-1,2,2);
+            dim.raycastTarget = true;
+            failureGoldSlot = PopupGoldSlot(failureOverlay,gameGoldSlot);
+
+            RectTransform Page(string title, Action close)
+            {
+                var area = NewRect(title+" area",failureOverlay);
+                Place(area,.12f,.12f,.88f,.88f);
+                var frame = RewardFrame(area,title,title);
+                AddIconButton(frame,"Close "+title,closeIcon,419f/492f,1f-124f/644f,1f,1f-30f/644f,close);
+                return frame;
+            }
+
+            failurePage = Page("Level Failed",game.ReturnHome);
+            failureLevel = SpeedCaption(failurePage,"",34,.08f,.715f,.92f,.81f);
+            BoosterArt(failurePage,"LeaveHeart",.34f,.472f,.66f,.715f);
+            failureCost = SpeedCaption(failurePage,"",26,.08f,.39f,.92f,.475f);
+            AddHomeControl(failurePage,"Retry level",null,"Try Again",
+                .20f,.258f,.80f,.385f,HomeTone.Lime,game.Restart);
+            failureHome = AddHomeControl(failurePage,"Failure home",null,"Home",
+                .20f,.115f,.80f,.242f,HomeTone.Blue,game.ReturnHome);
+
+            revivePage = Page("Revive",game.SettleLoss);
+            reviveTitle = revivePage.Find("Title").GetComponent<Text>();
+            reviveCaption = SpeedCaption(revivePage,"",30,.08f,.695f,.92f,.8f);
+            revivePreview = NewRect("Blocks to clear",revivePage);
+            Place(revivePreview,.105f,.536f,.895f,.69f);
+            reviveStatus = SpeedCaption(revivePage,"",23,.075f,.438f,.925f,.527f);
+            reviveGoldButton = AddHomeControl(revivePage,"Revive with gold",null,"Revive",
+                .145f,.305f,.855f,.433f,HomeTone.Lime,()=>RequestRevive(false));
+            revivePrice = reviveGoldButton.GetComponentInChildren<Text>();
+            Place(revivePrice.rectTransform,.22f,.15f,.92f,.94f);
+            AddIcon(reviveGoldButton.transform,"coin",.095f,.19f,.25f,.88f);
+            reviveAdButton = AddHomeControl(revivePage,"Revive with ad",null,"Watch Ad",
+                .145f,.15f,.855f,.278f,HomeTone.Orange,()=>RequestRevive(true));
+            reviveAdLabel = reviveAdButton.GetComponentInChildren<Text>();
+            Place(reviveAdLabel.rectTransform,.20f,.15f,.93f,.94f);
+            AddIcon(reviveAdButton.transform,"play",.09f,.13f,.28f,.91f).color = Color.white;
+            failureOverlay.gameObject.SetActive(false);
+        }
+
+        private void RequestRevive(bool ad)
+        {
+            if (game.IsSpeedAdPending || !game.CanRevive) return;
+            reviveStatus.text = ad ? "Opening video..." : "";
+            var group = revivePage.GetComponent<CanvasGroup>();
+            if (ad) group.interactable = false;
+            game.Revive(ad, error =>
+            {
+                reviveStatus.color = FromHex("952D11");
+                reviveStatus.text = error;
+                group.interactable = true;
+            });
+        }
+
+        private void ShowReviveOffer()
+        {
+            int count = game.ReviveBoxCount;
+            reviveTitle.text = game.OccupiedTraySlots >= game.TrayCapacity ? "Out of Space" : "No Moves Left";
+            reviveCaption.text = count == game.OccupiedTraySlots ? "Clear the entire tray" : "Clear the first " + count + " blocks";
+            reviveStatus.color = FromHex("643319");
+            reviveStatus.text = "Clear matching pixels and keep playing";
+            revivePrice.text = "Revive   " + game.RevivePrice;
+            bool ad = game.CanWatchRevive;
+            reviveAdButton.gameObject.SetActive(ad);
+            reviveAdLabel.text = "Watch Ad (" + game.ReviveAdsLeft + " left)";
+            float y = ad ? .305f : .245f;
+            Place((RectTransform)reviveGoldButton.transform,.145f,y,.855f,y+.128f);
+
+            float width = Mathf.Min(.253f,1f/count);
+            int i = 0;
+            foreach (var piece in game.Tray)
+            {
+                if (piece.UnitsLeft <= 0) continue;
+                if (reviveBoxes.Count == i)
+                {
+                    var image = BoosterArt(revivePreview,"QueueBox",0,0,1,1);
+                    AddBoxNumber(image.transform,"Remaining pixels");
+                    reviveBoxes.Add(image);
+                }
+                var box = reviveBoxes[i];
+                box.gameObject.SetActive(true);
+                float left = .5f + (i-count*.5f)*width;
+                Place(box.rectTransform,left+.008f,0,left+width-.008f,1);
+                box.color = PieceColour(piece);
+                box.GetComponentInChildren<Text>().text = piece.UnitsLeft.ToString();
+                if (++i == count) break;
+            }
+            for (;i<reviveBoxes.Count;i++) reviveBoxes[i].gameObject.SetActive(false);
+        }
+
+        private void RefreshFailure()
+        {
+            bool visible = game.IsCompleted && !game.IsSuccess && !IsSlimeAnimating;
+            if (!visible)
+            {
+                if (failureOverlay.gameObject.activeSelf)
+                {
+                    failureOverlay.gameObject.SetActive(false);
+                    if (revivePage.TryGetComponent<CanvasGroup>(out var group)) group.interactable = true;
+                }
+                if (gameGold.transform.parent.parent == failureGoldSlot)
+                MoveGameGold(gameGoldSlot);
+                return;
+            }
+            bool offer = game.CanRevive;
+            bool opening = !failureOverlay.gameObject.activeSelf;
+            if (!opening && revivePage.gameObject.activeSelf == offer) return;
+            failureOverlay.gameObject.SetActive(true);
+            if (opening)
+            {
+            MoveGameGold(failureGoldSlot);
+                game.Audio.Play(FlowAudio.Cue.Lose);
+            }
+            failurePage.gameObject.SetActive(!offer);
+            revivePage.gameObject.SetActive(offer);
+            if (offer) ShowReviveOffer();
+            else
+            {
+                failureLevel.text = "Level " + game.LevelNumber;
+                failureHome.gameObject.SetActive(game.HomeUnlocked);
+                failurePage.Find("Close Level Failed").gameObject.SetActive(game.HomeUnlocked);
+                failureCost.text = game.HeartLost ? "-1 Heart" : "No heart lost";
+            }
+            var page = offer ? revivePage : failurePage;
+            RegisterPopup(failureOverlay,page);
+            PlayPopup(failureOverlay);
+            page.GetComponent<CanvasGroup>().interactable = true;
+        }
+    }
+}
