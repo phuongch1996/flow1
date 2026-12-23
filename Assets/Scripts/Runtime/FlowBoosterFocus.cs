@@ -44,6 +44,7 @@ namespace FLow
                 Place(focusIcon.rectTransform,.09f,.11f,.91f,.93f);
                 face.raycastTarget = true;
                 var cancel = face.gameObject.AddComponent<FlowPressButton>();
+                cancel.Timing = FlowPressButton.TapTiming.Gameplay;
                 cancel.targetGraphic = face;
                 cancel.onClick.AddListener(game.CancelTarget);
             }

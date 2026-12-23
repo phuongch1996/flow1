@@ -68,13 +68,14 @@ namespace FLow
         };
 
         // Flow tuning. The reference stores stage costs independently of season settings.
-        const int SeasonDays = 30, ApplesPerWin = 3, BankStep = 5, BankCoins = 100, BankCap = 5000;
+        internal const int KeysPerWin = 3;
+        const int SeasonDays = 30, BankStep = 5, BankCoins = 100, BankCap = 5000;
         const string PassKey = "FLow.Pass.v1";
         [Serializable]
         sealed class Season
         {
             public long end;
-            public int stage, apples, freeMask, premiumMask;
+            public int stage, apples, freeMask, premiumMask; // Keep the original JSON field for key balances.
             public bool premium;
         }
 
@@ -88,8 +89,8 @@ namespace FLow
         internal int Bank => Stage == Tiers.Length - 1 ? Math.Min(BankCap, season.apples / BankStep * BankCoins) : 0;
         internal float PassFill => !PassUnlocked ? 0f : Stage == Tiers.Length - 1 ? (float)Bank / BankCap : (float)season.apples / Tiers[Stage + 1].Cost;
         internal string Progress => !PassUnlocked ? "" : Stage == Tiers.Length - 1
-            ? "Bonus Bank   " + Bank + " / " + BankCap + " gold"
-            : "Stage " + Stage + " / 30     Apples " + season.apples + " / " + Tiers[Stage + 1].Cost;
+            ? Bank + "/" + BankCap
+            : season.apples + "/" + Tiers[Stage + 1].Cost;
 
         void SavePass() => PlayerPrefs.SetString(PassKey, JsonUtility.ToJson(season));
         void LoadPass()
@@ -139,7 +140,7 @@ namespace FLow
         void AdvancePass()
         {
             RefreshSeason();
-            season.apples += ApplesPerWin;
+            season.apples += KeysPerWin;
             while (Stage + 1 < Tiers.Length && season.apples >= Tiers[Stage + 1].Cost)
             {
                 season.stage++;
@@ -183,7 +184,13 @@ namespace FLow
             if (index < 0 || index > Stage || (paid && !Premium) || Taken(index, paid)) return false;
             if (paid) season.premiumMask |= 1 << index;
             else season.freeMask |= 1 << index;
-            foreach (var item in paid ? Tiers[index].Premium : Tiers[index].Free)
+            GrantPrizes(paid ? Tiers[index].Premium : Tiers[index].Free);
+            return true;
+        }
+
+        private void GrantPrizes(Prize[] prizes)
+        {
+            foreach (var item in prizes)
             {
                 int amount = item.Amount;
                 switch (item.Type)
@@ -201,7 +208,6 @@ namespace FLow
                         break;
                 }
             }
-            return true;
         }
     }
     public sealed partial class FlowUI
@@ -211,128 +217,301 @@ namespace FLow
         CanvasGroup passCanvas;
         Image passBackground;
 
+        // Top-left coordinates in the 736-wide design. All tracks share a fixed pitch.
+        const float PassWidth = 736f, TierHeight = 242f;
+        static void PassBox(RectTransform rect, float x, float y, float width, float height)
+        {
+            rect.anchorMin = rect.anchorMax = Vector2.up;
+            rect.pivot = Vector2.one * .5f;
+            rect.sizeDelta = new Vector2(width,height);
+            rect.anchoredPosition = new Vector2(x + width*.5f,-y - height*.5f);
+        }
+
+        sealed class PassSkin
+        {
+            public readonly Font Font = Resources.Load<Font>("Flow/BattlePass/LilitaOne-Regular");
+            public readonly Sprite Row, Banner, Band, Key, Meter, Fill, Activate, Completed, Time, Claim,
+                Clock, Diamond, Star, Reached, Line, Shade, Spark;
+            readonly System.Collections.Generic.Dictionary<string,Sprite> icons = new();
+
+            public PassSkin()
+            {
+                var sheet = Resources.Load<Texture2D>("Flow/BattlePass/PassSkin");
+                float scale = sheet.width / PassWidth;
+                Sprite Cut(int x,int y,int w,int h)
+                {
+                    var rect = new Rect(x*scale,sheet.height-(y+h)*scale,w*scale,h*scale);
+                    return Sprite.Create(sheet,rect,Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
+                }
+                Row = Cut(0,0,736,242);
+                Banner = Cut(0,250,736,104);
+                Band = Cut(0,360,736,160);
+                Key = Cut(0,530,80,130);
+                Meter = Cut(88,530,284,76);
+                Fill = Cut(90,612,272,46);
+                Activate = Cut(380,530,222,120);
+                Completed = Cut(610,530,48,206);
+                Time = Cut(0,668,180,56);
+                Claim = Cut(188,665,160,64);
+                Clock = Cut(354,665,54,54);
+                Diamond = Cut(0,740,100,100);
+                Star = Cut(108,740,100,100);
+                Line = Cut(428,703,148,11);
+                Reached = Cut(405,740,100,100);
+                Shade = Cut(506,760,218,76);
+                Spark = Cut(670,670,58,62);
+            }
+
+            public Sprite Icon(string name)
+            {
+                if (!icons.TryGetValue(name,out var icon))
+                    icons[name] = icon = LoadFlowSprite("BattlePass/" + name);
+                return icon;
+            }
+        }
+
+        Image PassPicture(Transform parent,string name,Sprite art,float x,float y,float w,float h,bool fit=false)
+        {
+            var image = AddImage(parent,name,Color.white,false);
+            image.sprite = art;
+            image.preserveAspect = fit;
+            PassBox(image.rectTransform,x,y,w,h);
+            return image;
+        }
+
+        Text PassLabel(PassSkin skin,Transform parent,string value,float x,float y,float w,float h,int size,
+            string edge="342048",float thickness=2)
+        {
+            var text = AddText(parent,"Season label",value,size,FontStyle.Normal,FromHex("FFF9D5"),TextAnchor.MiddleCenter);
+            text.font = skin.Font;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMaxSize = size;
+            text.resizeTextMinSize = 10;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            PassBox(text.rectTransform,x,y,w,h);
+            var stroke = text.gameObject.AddComponent<Outline>();
+            stroke.effectColor = FromHex(edge);
+            stroke.effectDistance = new Vector2(thickness,-thickness);
+            var shadow = text.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = FromHex(edge);
+            shadow.effectDistance = new Vector2(0,-thickness);
+            return text;
+        }
+
+        void PassTap(Image image,Action tap)
+        {
+            var button = AddPressButton(image,tap);
+            button.transition = Selectable.Transition.None;
+        }
+
+        // The insert fits the 204 px recess of the 268 x 276 wooden menu button.
+        // Draw the dot and rounded stem together so the i stays centered at any UI scale.
+        static Sprite BuildPassInfoFace()
+        {
+            const int size = 204;
+            var texture = new Texture2D(size,size,TextureFormat.RGBA32,true)
+                { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[size*size];
+            Color top = FromHex("46D6FF"), bottom = FromHex("0063DB"), edge = FromHex("073883");
+            Color ivory = FromHex("FFFBF1"), shade = FromHex("00529F");
+            for (int y=0; y<size; y++)
+            for (int x=0; x<size; x++)
+            {
+                float u=x-101.5f, v=y-101.5f;
+                float r = new Vector2(u,v).magnitude;
+                float bevel = new Vector2(u,v-8).magnitude;
+                var color = Color.Lerp(bottom,top,(v+85)/170f);
+                color = Color.Lerp(color,shade,Mathf.InverseLerp(86,94,bevel)*.56f);
+                color = Color.Lerp(color,edge,Mathf.InverseLerp(94,101,r));
+                if (u < 0 && v > 0 && ((u > -78 && u < -49) || (u > -43 && u < -34)))
+                    color = Color.Lerp(color,Color.white,.6f*Mathf.InverseLerp(4,1,Mathf.Abs(r-87)));
+
+                float Glyph(float h)
+                {
+                    float dot = new Vector2(u,h-50).magnitude-17;
+                    var stem = new Vector2(Mathf.Max(0,Mathf.Abs(u)-5),Mathf.Max(0,Mathf.Abs(h+19)-27));
+                    return Mathf.Min(dot,stem.magnitude-11);
+                }
+                float d = Glyph(v);
+                color = Color.Lerp(color,edge,.65f*Mathf.InverseLerp(14,0,Glyph(v+9)));
+                color = Color.Lerp(color,shade,Mathf.InverseLerp(4,2,Glyph(v+4)));
+                color = Color.Lerp(color,ivory,Mathf.InverseLerp(1,-1,d));
+                color.a = Mathf.Clamp01(102-r);
+                pixels[y*size+x] = color;
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(true,true);
+            return Sprite.Create(texture,new Rect(0,0,size,size),Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
+        }
+
         void BuildPass()
         {
-            var screen = NewRect("Battle Pass screen", contentArea);
+            var skin = new PassSkin();
+            var screen = NewRect("Battle Pass screen",contentArea);
             Stretch(screen);
             passCanvas = screen.gameObject.AddComponent<CanvasGroup>();
-            var body = NewRect("Food Pass", screen);
-            Place(body, 0f, 0f, 1f, .9f);
-            var sprites = new System.Collections.Generic.Dictionary<string, Sprite>();
-            Sprite Art(string key)
-            {
-                if (sprites.TryGetValue(key, out var sprite)) return sprite;
-                var texture = Resources.Load<Texture2D>("Flow/BattlePass/" + key);
-                sprite = Sprite.Create(texture, new Rect(0,0,texture.width,texture.height),
-                    Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
-                sprites.Add(key, sprite);
-                return sprite;
-            }
-            Image Pic(Transform parent, string key, float x, float y, float r, float t, bool preserve = false)
-            {
-                var image = AddImage(parent,key,Color.white,false);
-                image.sprite = Art(key);
-                image.preserveAspect = preserve;
-                Place(image.rectTransform,x,y,r,t);
-                return image;
-            }
-            Button Tap(Image image, Action action)
-            {
-                image.raycastTarget = true;
-                var button = image.gameObject.AddComponent<Button>();
-                button.targetGraphic = image;
-                button.onClick.AddListener(() => { game.Audio.Play(FlowAudio.Cue.Tap); action(); });
-                return button;
-            }
-            Text Label(Transform parent,string value,float x,float y,float r,float t,int size,bool light = true)
-            {
-                var text = AddText(parent,"Season label",value,size,FontStyle.Bold,
-                    light ? Color.white : FromHex("572A16"),TextAnchor.MiddleCenter);
-                text.resizeTextForBestFit = true;
-                text.resizeTextMaxSize = size;
-                text.resizeTextMinSize = 8;
-                Place(text.rectTransform,x,y,r,t);
-                if (light)
-                {
-                    var edge = text.gameObject.AddComponent<Outline>();
-                    edge.effectColor = FromHex("492210");
-                    edge.effectDistance = new Vector2(1.4f,-1.4f);
-                }
-                return text;
-            }
-            passBackground = Pic(root, "Forest", 0, 0, 1, 1);
+            passBackground = AddImage(root,"Pass backdrop",FromHex("48209A"),false);
+            Stretch(passBackground.rectTransform);
             passBackground.transform.SetSiblingIndex(contentArea.GetSiblingIndex());
-            var backgroundFit = passBackground.gameObject.AddComponent<AspectRatioFitter>();
-            backgroundFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-            backgroundFit.aspectRatio = passBackground.sprite.rect.width / passBackground.sprite.rect.height;
             passBackground.enabled = false;
-            Pic(body,"FreeLane",0,0,.5f,1);
-            Pic(body,"PremiumLane",.5f,0,1,1);
-            Pic(body,"Forest",0,.78f,1,1f/.9f);
-            var passGoldSlot = PopupGoldSlot(screen);
-            AddBackButton(screen, ShowHome);
-            Pic(body,"Treasure",0,.78f,1,.868f);
-            Pic(body,"LeftLeaves",0,.84f,.19f,1f/.9f);
-            Pic(body,"RightLeaves",.81f,.84f,1,1f/.9f);
-            Pic(body,"Title",.19f,.918f,.81f,.993f,true);
-            Pic(body,"Timer",.30f,.866f,.70f,.916f);
-            Pic(body,"Clock",.269f,.863f,.369f,.92f,true);
-            var clock = Label(body,"",.36f,.867f,.675f,.914f,18);
-            Pic(body,"Bar",0,.768f,1,.856f);
-            Pic(body,"Progress",.18f,.797f,.82f,.845f);
-            var fill = Pic(body,"Fill",.19f,.801f,.81f,.841f);
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Horizontal;
-            Pic(body,"Apple",.096f,.781f,.25f,.862f,true);
-            var progress = Label(body,"",.24f,.797f,.797f,.846f,18);
-            Pic(body,"Free",.035f,.724f,.426f,.795f);
-            Pic(body,"Premium",.574f,.724f,.965f,.795f);
-            int rows = FlowGame.Tiers.Length + 1;
-            const float visibleRows = 3f;
-            var viewport = NewRect("Reward viewport", body);
-            Place(viewport, 0f, .156f, 1f, .721f);
+            var body = NewRect("Slime Pass",screen);
+            var viewport = NewRect("Reward viewport",body);
             viewport.gameObject.AddComponent<Image>().color = Color.clear;
             viewport.gameObject.AddComponent<RectMask2D>();
-            var list = NewRect("Reward tracks", viewport);
-            Place(list, 0f, 1f - rows / visibleRows, 1f, 1f);
-            list.pivot = new Vector2(.5f, 1f);
+            var list = NewRect("Reward tracks",viewport);
+            int rows = FlowGame.Tiers.Length + 1;
+            list.anchorMin = list.anchorMax = list.pivot = Vector2.up;
+            list.sizeDelta = new Vector2(PassWidth,TierHeight*rows);
             var scroll = viewport.gameObject.AddComponent<ScrollRect>();
             scroll.viewport = viewport;
             scroll.content = list;
             scroll.horizontal = false;
-            scroll.vertical = true;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 55f;
-            Pic(list,"Track",.479f,.5f/rows,.521f,1f-.5f/rows);
-            var markers = new Image[rows];
-            var locks = new Image[rows,2];
-            var claims = new Image[rows,2];
-            var captions = new Text[rows,2];
-            Pic(body,"Bar",0,0,1,.153f);
-            Pic(body,"GoldLine",0,.149f,1,.156f);
-            var hint = Label(body,"",.025f,.103f,.975f,.147f,16);
-            var activate = Pic(body,"Activate",.24f,.003f,.76f,.101f);
-            var actionText = Label(activate.transform,"",.055f,.21f,.945f,.94f,19);
-            var safe = Pic(body,"Safe",.80f,.012f,.96f,.098f,true);
 
+            var forest = PassPicture(body,"Slime forest",skin.Icon("Forest"),0,0,PassWidth,410);
+            var shadows = new Image[3];
+            for (int i=0;i<shadows.Length;i++)
+                shadows[i] = PassPicture(body,"Ground shadow",skin.Shade,0,0,0,0);
+            var friends = PassPicture(body,"Slime trio",LoadFlowSprite("HomeSlimeTrio"),0,0,460,235,true);
+            var leftChest = PassPicture(body,"Forest chest",skin.Icon("FreeChest"),0,0,130,128,true);
+            var rightChest = PassPicture(body,"Royal chest",skin.Icon("PremiumChest"),0,0,130,128,true);
+            PassPicture(leftChest.transform,"Glint",skin.Spark,0,22,37,39);
+            PassPicture(rightChest.transform,"Glint",skin.Spark,92,2,42,44);
+            PassPicture(forest.transform,"Sparkle",skin.Spark,155,61,29,31);
+            PassPicture(forest.transform,"Sparkle",skin.Spark,177,48,13,14);
+            PassPicture(forest.transform,"Sparkle",skin.Spark,551,82,36,38);
+            PassPicture(forest.transform,"Sparkle",skin.Spark,573,96,18,19);
+            const float cornerSize = 100, sideInset = 16, topInset = 12;
+            var info = PassPicture(body,"Pass info",settingsIcon,sideInset,topInset,cornerSize,cornerSize,true);
+            float unit = cornerSize / 276f;
+            PassPicture(info.transform,"Info face",BuildPassInfoFace(),36*unit,24*unit,204*unit,204*unit);
+            var close = PassPicture(body,"Close pass",closeIcon,PassWidth-sideInset-cornerSize,topInset,
+                cornerSize,cornerSize,true);
+            info.raycastPadding = close.raycastPadding = Vector4.one * -6f;
+            PassTap(close,ShowHome);
+
+            var bar = NewRect("Pass controls",body);
+            var panel = PassPicture(bar,"Progress panel",skin.Band,0,16,736,160);
+            PassPicture(bar,"Royal banner",skin.Banner,0,-70,736,104);
+            PassLabel(skin,bar,"Slime Pass",176,-71,384,68,50,"862909",2);
+            PassPicture(bar,"Season clock",skin.Time,277,-4,180,56);
+            var clock = PassLabel(skin,bar,"",330,1,117,43,28,"660D1C",1.5f);
+            var meter = NewRect("Key progress",bar);
+            var socket = PassPicture(meter,"Meter",skin.Meter,0,0,284,76);
+            var fill = PassPicture(meter,"Progress fill",skin.Fill,0,0,272,46);
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            var key = PassPicture(meter,"Royal key",skin.Key,0,0,80,130);
+            var marker = PassPicture(meter,"Next tier",skin.Diamond,0,0,100,100);
+            var progress = PassLabel(skin,meter,"",0,0,180,52,36,"201547");
+            var destination = PassLabel(skin,marker.transform,"",14,12,72,72,38,"283867");
+            var activate = PassPicture(bar,"Activate",skin.Activate,439,52,222,114);
+            PassLabel(skin,activate.transform,"Activate",12,3,198,76,45,"405F04",2.5f);
+            // Keep coins in content-area coordinates, behind the help and chest popups.
+            var rewardFlights = NewRect("Pass reward flights",screen);
+            Stretch(rewardFlights);
             var preview = NewRect("Chest contents",screen);
-            Place(preview, 0, 0, 1, .9f);
-            passGoldSlot.SetAsLastSibling();
-            var shade = AddImage(preview,"Dismiss",new Color(0,0,0,.72f),false);
-            Place(shade.rectTransform, 0, 0, 1, 1f/.9f);
+            var dim = AddImage(preview,"Dismiss",new Color(.09f,.025f,.21f,.76f),false);
+            Place(dim.rectTransform,-1,-1,2,2);
             void CloseChest() => preview.gameObject.SetActive(false);
-            Tap(shade, CloseChest);
-            var chestBody = NewRect("Chest animation", preview);
-            Stretch(chestBody);
-            RegisterPopup(preview, chestBody);
-            AddToyPanel(preview, "Chest panel", .05f, .33f, .95f, .67f, FromHex("007E8B"), FromHex("FFC934"));
-            var previewTitle = Label(preview,"",.14f,.572f,.86f,.647f,24);
-            AddIconButton(preview, "Close chest", closeIcon, .86f, .587f, .985f, .69f, CloseChest);
-            var contents = NewRect("Items",preview);
-            Place(contents,.075f,.393f,.925f,.565f);
-            Label(preview,"Tap to close",.1f,.35f,.9f,.406f,16);
-            while (preview.childCount > 2) preview.GetChild(2).SetParent(chestBody, false);
+            // The backdrop dismisses the preview without compressing the entire screen.
+            dim.raycastTarget = true;
+            var dismiss = dim.gameObject.AddComponent<Button>();
+            dismiss.transition = Selectable.Transition.None;
+            dismiss.onClick.AddListener(() => { game.Audio.Play(FlowAudio.Cue.Tap); CloseChest(); });
+            var chestBody = NewRect("Chest animation",preview);
+            chestBody.sizeDelta = new Vector2(736,420);
+            // Launch above the title, independent of the panel's entrance scale.
+            var seasonCoins = NewRect("Season payout origin",preview);
+            seasonCoins.anchoredPosition = Vector2.up * (chestBody.sizeDelta.y*.5f + 32f);
+            RegisterPopup(preview,chestBody);
+            AddToyPanel(chestBody,"Chest panel",.04f,.04f,.96f,.96f,FromHex("6337C4"),FromHex("FFCA26"));
+            var previewTitle = PassLabel(skin,chestBody,"",84,38,568,79,43);
+            var closePreview = PassPicture(chestBody,"Close chest",closeIcon,621,-5,94,94,true);
+            closePreview.raycastPadding = close.raycastPadding;
+            PassTap(closePreview,CloseChest);
+            var contents = NewRect("Items",chestBody);
+            PassBox(contents,63,118,610,175);
+            var details = PassLabel(skin,chestBody,"",76,107,584,200,30,"291A71",1.2f);
+            PassLabel(skin,chestBody,"Tap to close",119,310,498,68,26);
             preview.gameObject.SetActive(false);
+            void Preview(string title,string message="")
+            {
+                DestroyChildren(contents);
+                previewTitle.text = title;
+                details.text = message;
+                preview.gameObject.SetActive(true);
+                PlayPopup(preview);
+            }
+            PassTap(info,()=>Preview("Slime Pass",
+                $"Each win earns {FlowGame.KeysPerWin} slime drops.\nClaim free rewards on the left.\nActivate Premium to unlock the right side.\nTap a chest to see its rewards."));
+            var passGoldSlot = PopupGoldSlot(screen);
+            float center = (passGoldSlot.anchorMin.x + passGoldSlot.anchorMax.x)*.5f;
+            passGoldSlot.anchorMin += Vector2.right*(.5f-center);
+            passGoldSlot.anchorMax += Vector2.right*(.5f-center);
+            float showGoldUntil = 0;
+            void AwardGold(RectTransform source,int amount,bool counted=false)
+            {
+                if (amount<=0) return;
+                passGoldSlot.gameObject.SetActive(true);
+                showGoldUntil = Time.unscaledTime + 2.5f;
+                // Season payouts originate in the popup itself.
+                FlyGold(source,amount,counted,layer: source == seasonCoins ? contentArea : rewardFlights);
+            }
+
+            Vector2 lastSize = Vector2.zero;
+            Vector3 lastInsets = Vector3.zero;
+            bool active = false;
+            void Layout()
+            {
+                var size = contentArea.rect.size;
+                var insets = new Vector3(contentArea.anchorMin.x*root.rect.width,
+                    (1f-contentArea.anchorMax.y)*root.rect.height,(1f-contentArea.anchorMax.x)*root.rect.width);
+                if (size.x <= 0 || size.y <= 0 || (lastSize == size && lastInsets == insets && active == game.Premium)) return;
+                lastSize = size;
+                lastInsets = insets;
+                active = game.Premium;
+                float scale = size.x / PassWidth;
+                float height = size.y / scale;
+                preview.localScale = body.localScale = Vector3.one * scale;
+                preview.sizeDelta = body.sizeDelta = new Vector2(PassWidth,height);
+                float horizon = Mathf.Clamp(height*.275f,224,420);
+                float panelScale = Mathf.Clamp(height/1270f,.81f,1);
+                float barBottom = horizon + (active ? 148 : 176)*panelScale;
+                // Extend only the forest to the screen edges. Buttons stay inside the safe area.
+                var extra = insets / scale;
+                PassBox(forest.rectTransform,-extra.x,-extra.y,PassWidth+extra.x+extra.z,horizon+5+extra.y);
+                float artHeight = Mathf.Min(222,(horizon-72)*.91f);
+                float artWidth = 2.04f*artHeight;
+                float floor = horizon-72;
+                PassBox(friends.rectTransform,(736-artWidth)*.5f,floor-artHeight,artWidth,artHeight);
+                PassBox(shadows[0].rectTransform,368-artWidth*.56f,floor-40,artWidth*1.12f,55);
+                float chestSize = Mathf.Min(139,artHeight*.67f);
+                float inset = Mathf.Max(20,(736-artWidth)*.5f-chestSize+15);
+                for (int side=0;side<2;side++)
+                {
+                    float x = side==0 ? inset : 736-inset-chestSize;
+                    PassBox((side==0 ? leftChest : rightChest).rectTransform,x,floor+24-chestSize,chestSize,chestSize);
+                    PassBox(shadows[side+1].rectTransform,x-14,floor-11,chestSize+28,44);
+                }
+                PassBox(bar,0,horizon,736,176);
+                bar.pivot = Vector2.up;
+                bar.anchoredPosition = Vector2.down*horizon;
+                bar.localScale = new Vector3(1,panelScale,1);
+                activate.gameObject.SetActive(!active);
+                PassBox(panel.rectTransform,0,16,736,active ? 132 : 160);
+                PassBox(meter,active ? 100 : 18,active ? 27 : 44,active ? 552 : 365,130);
+                meter.localScale = new Vector3(1,active ? .90f : 1,1);
+                float span = active ? 458 : 264;
+                PassBox(socket.rectTransform,36,26,span,76);
+                PassBox(fill.rectTransform,43,41,span-14,46);
+                PassBox(progress.rectTransform,69,30,span-73,63);
+                PassBox(key.rectTransform,4,0,87,130);
+                PassBox(marker.rectTransform,span-6,14,100,100);
+                PassBox(viewport,0,barBottom,PassWidth,height-barBottom);
+                list.anchoredPosition = Vector2.up*Mathf.Clamp(list.anchoredPosition.y,0,Mathf.Max(0,list.rect.height-viewport.rect.height));
+            }
 
             string Icon(int type) => type switch
             {
@@ -340,104 +519,136 @@ namespace FLow
                 10 => "Ufo", 11 => "Blaster", 17 => "Speed", 18 => "MaxLife",
                 _ => throw new ArgumentOutOfRangeException(nameof(type))
             };
-            void ShowChest(int index, bool paid, FlowGame.Prize[] items)
+            void ShowChest(int index,bool paid,FlowGame.Prize[] items)
             {
-                DestroyChildren(contents);
-                previewTitle.text = (paid ? "Premium" : "Free") + "  •  Stage " + index;
-                float width = 1f / items.Length;
+                Preview((paid ? "Premium" : "Free") + "  •  Stage " + index);
+                float width = contents.rect.width/items.Length;
                 for (int j=0;j<items.Length;j++)
                 {
-                    float x = j * width;
-                    Pic(contents,Icon(items[j].Type),x,.36f,x+width,.99f,true);
-                    Label(contents,items[j].ToString(),x,0,x+width,.36f,16);
+                    PassPicture(contents,"Reward",skin.Icon(Icon(items[j].Type)),width*j+4,0,width-8,112,true);
+                    PassLabel(skin,contents,items[j].ToString(),width*j+2,115,width-4,66,24,"34135D",1);
                 }
-                preview.gameObject.SetActive(true);
-                PlayPopup(preview);
             }
+
+            var markers = new Image[rows];
+            var rails = new Image[rows];
+            var lines = new Image[rows];
+            var locks = new Image[rows,2];
+            var claims = new Image[rows,2];
+            var rewards = new RectTransform[rows,2];
             void UpdateClock()
             {
                 var time = TimeSpan.FromSeconds(game.Remaining);
-                clock.text = $"{time.Days}d {time:hh\\:mm\\:ss}";
+                clock.text = time.Days>0 ? $"{time.Days}d {time.Hours}h" :
+                    time.Hours>0 ? $"{time.Hours}h {time.Minutes}m" : $"{time.Minutes}m {time.Seconds}s";
             }
-
             void Draw()
             {
+                Layout();
                 UpdateClock();
                 RefreshGold();
                 progress.text = game.Progress;
                 fill.fillAmount = game.PassFill;
-                actionText.text = game.Premium ? "Premium active" : "Premium unavailable";
-                if (game.TestMode && !game.Premium) actionText.text = "Activate Premium (TEST)";
+                destination.text = game.Stage == rows-2 ? "Bank" : (game.Stage+1).ToString();
+                // Keep the progress currency logic, but show a slime drop in the theme.
+                key.sprite = game.Stage == rows-2 ? skin.Icon("Coin") : LoadFlowSprite("SlimeDrop");
+                key.preserveAspect = true;
                 for (int i=0; i<rows-1; i++)
                 {
-                    markers[i].sprite = Art(i < game.Stage ? "Done" : i == game.Stage ? "Stage" : "Future");
+                    bool unlocked = i <= game.Stage;
+                    rails[i].enabled = unlocked;
+                    lines[i].enabled = i <= game.Stage+1;
+                    markers[i].sprite = i == 0 ? skin.Star : unlocked ? skin.Reached : skin.Diamond;
                     for (int side=0; side<2; side++)
                     {
-                        bool taken = game.Taken(i, side==1);
-                        bool ready = !taken && i <= game.Stage && (side==0 || game.Premium);
-                        locks[i,side].sprite = Art(taken ? "Check" : "Lock");
-                        locks[i,side].gameObject.SetActive(!ready);
+                        bool paid = side==1;
+                        bool taken = game.Taken(i,paid);
+                        bool ready = !taken && unlocked && (!paid || game.Premium);
+                        var state = locks[i,side];
+                        state.sprite = skin.Icon(taken ? "Check" : "Lock");
+                        state.gameObject.SetActive(taken || (paid && !game.Premium));
                         claims[i,side].gameObject.SetActive(ready);
-                        captions[i,side].text = taken ? "Claimed" : ready ? "" :
-                            i > game.Stage ? FlowGame.Tiers[i].Cost+" apples" : "Premium only";
+                        // Center the entire reward in the usable face above the Claim button.
+                        var reward = rewards[i,side];
+                        reward.anchoredPosition = new Vector2(94,ready ? -76 : -87);
+                        reward.localScale = Vector3.one * (ready ? .86f : 1f);
                     }
                 }
-                captions[rows-1,1].text = game.Bank + " gold at season end";
             }
-            Tap(activate,() =>
+            PassTap(activate,() =>
             {
                 if (game.Premium) return;
-                if (game.TestMode)
-                {
-                    game.TestPremium();
-                    Draw();
-                }
-                else hint.text = "Premium purchases unavailable";
+                if (!game.TestMode) { Preview("Slime Pass","Premium purchases are currently unavailable."); return; }
+                game.TestPremium();
+                Draw();
             });
 
             for (int row=0; row<rows; row++)
             {
-                float top = 1f - (row + .035f) / rows;
-                var strip = NewRect("Stage " + row,list);
-                Place(strip,0,top-.92f/rows,1,top);
-                markers[row] = Pic(strip,"Stage",.415f,.265f,.585f,.735f,true);
+                int index = row;
+                var strip = PassPicture(list,"Stage "+row,skin.Row,0,row*TierHeight,PassWidth,TierHeight).rectTransform;
                 bool bank = row == rows-1;
-                Label(strip,bank ? "BANK" : row.ToString(),.435f,.34f,.565f,.69f,bank ? 14 : 25);
+                if (!bank)
+                {
+                    rails[row] = PassPicture(strip,"Reached",skin.Completed,344,16,48,206);
+                    lines[row] = PassPicture(strip,"Gold divider",skin.Line,0,233,736,10);
+                }
+                var point = markers[row] = PassPicture(strip,"Tier",skin.Diamond,321,73,94,94);
+                if(row>0) PassLabel(skin,point.transform,bank ? "Bank" : row.ToString(),11,12,72,67,36,"233765");
                 for (int side=0; side<2; side++)
                 {
-                    int index = row;
                     bool paid = side==1;
-                    float x = paid ? .62f : .065f;
-                    var card = Pic(strip,paid ? "PremiumCard" : "FreeCard",x,0,x+.315f,1).rectTransform;
-                    captions[row,side] = Label(card,"",.065f,.105f,.935f,.275f,15,false);
+                    float x = paid ? 555 : 181;
+                    var card = NewRect(paid ? "Premium" : "Free",strip);
+                    PassBox(card,x-94,30,188,180);
+                    var reward = rewards[row,side] = NewRect("Reward",card);
+                    PassBox(reward,0,13,188,148);
                     if (bank)
                     {
-                        Pic(card,paid ? "Bank" : "Coin",.15f,.285f,.85f,.9f,true);
-                        if (!paid) captions[row,side].text = "5 apples = 100 gold";
+                        var bankArt = PassPicture(reward,"Bonus Bank",skin.Icon(paid ? "Bank" : "Coin"),29,0,130,108,true);
+                        PassLabel(skin,reward,paid ? "Bonus Bank" : "5 drops = 100 gold",12,105,164,44,25);
+                        PassTap(bankArt,()=>Preview("Bonus Bank",
+                            $"5 extra slime drops = 100 gold\nPremium players receive the bank balance at season end.\n{game.Bank} gold saved"));
                         continue;
                     }
                     var tier = FlowGame.Tiers[row];
                     var items = paid ? tier.Premium : tier.Free;
                     bool bundle = items.Length > 1;
-                    string key = bundle ? (paid ? "PremiumChest" : "FreeChest") : Icon(items[0].Type);
-                    var icon = Pic(card,key,.16f,.405f,.84f,.955f,true);
-                    Label(card,bundle ? "View " + items.Length + " items" : items[0].ToString(),
-                        .07f,.27f,.93f,.415f,16,false);
-                    if (bundle) Tap(icon,()=>ShowChest(index,paid,items));
-                    locks[row,side] = Pic(card,"Lock",.733f,.713f,1.015f,1.045f,true);
-                    var claim = claims[row,side] = Pic(card,"Claim",.117f,.005f,.883f,.26f);
-                    Label(claim.transform,"CLAIM",.08f,.14f,.92f,.96f,17);
-                    Tap(claim,() =>
+                    var item = items[0];
+                    string art = bundle ? (paid ? "PremiumChest" : "FreeChest") : Icon(item.Type);
+                    bool timed = !bundle && (item.Type==3 || item.Type==17);
+                    bool iconOnly = !bundle && item.Type==18;
+                    var icon = PassPicture(reward,art,skin.Icon(art),29,iconOnly ? 12 : 0,130,iconOnly ? 124 : 108,true);
+                    if (bundle)
+                    {
+                        PassTap(icon,()=>ShowChest(index,paid,items));
+                        PassLabel(skin,reward,items.Length+" items",12,105,164,44,29);
+                    }
+                    else if (timed)
+                    {
+                        PassPicture(reward,"Duration",skin.Clock,35,105,44,44);
+                        PassLabel(skin,reward,item.Amount+"m",79,103,74,46,35,"173250",1.7f);
+                    }
+                    else if (!iconOnly)
+                    {
+                        PassLabel(skin,reward,item.Type==1 ? item.Amount.ToString() : "x"+item.Amount,
+                            12,102,164,48,37,"19375A",2);
+                    }
+                    locks[row,side] = PassPicture(card,"Status",skin.Icon("Lock"),151,126,61,69,true);
+                    var claim = claims[row,side] = PassPicture(card,"Claim",skin.Claim,14,143,160,64);
+                    PassLabel(skin,claim.transform,"Claim",7,0,146,54,35,"355400");
+                    PassTap(claim,() =>
                     {
                         int before = game.Gold;
                         if (!game.Claim(index,paid)) return;
-                        FlyGold(icon.rectTransform, game.Gold - before);
-                        hint.text = "Stage " + index + (paid ? " premium" : " free") + " rewards received!";
+                        AwardGold(icon.rectTransform,game.Gold-before);
                         game.RefreshHeartDisplay(true);
                         Draw();
                     });
                 }
             }
+
+            long last = -1;
             openPass = () =>
             {
                 if (!game.PassUnlocked) return;
@@ -446,24 +657,31 @@ namespace FLow
                 if (target < 0) target = game.Stage;
                 int payout = game.TakeSeasonSummary(out int receivedGold);
                 bool alreadyShown = displayedGold + pendingGold == game.Gold;
-                hint.text = payout >= 0 ? "Season ended. Rewards credited • Bank +" + payout
-                    : "Win for +3 apples   •   Scroll for more rewards";
                 preview.gameObject.SetActive(false);
+                last = game.Remaining;
                 if (visibleScreen != passCanvas)
                 {
                     CloseFeatures();
-                    homeGold.transform.parent.SetParent(passGoldSlot, false);
+                    homeGold.transform.parent.SetParent(passGoldSlot,false);
                     SwitchScreen(passCanvas);
                 }
                 Draw();
                 scroll.StopMovement();
-                scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(target / (rows - visibleRows));
-                if (payout >= 0) FlyGold(safe.rectTransform, receivedGold, alreadyShown);
+                list.anchoredPosition = Vector2.up*Mathf.Min(target*TierHeight,
+                    Mathf.Max(0,list.rect.height-viewport.rect.height));
+                if (payout >= 0)
+                {
+                    Preview("Season ended","Unclaimed rewards collected.\nBonus Bank  +" + payout + " gold");
+                    AwardGold(seasonCoins,receivedGold,alreadyShown);
+                }
             };
-            long last = -1;
             tickPass = () =>
             {
-                if (visibleScreen != passCanvas || last == game.Remaining) return;
+                if (visibleScreen != passCanvas) return;
+                Layout();
+                bool showGold = pendingGold>0 || Time.unscaledTime<showGoldUntil;
+                if (passGoldSlot.gameObject.activeSelf != showGold) passGoldSlot.gameObject.SetActive(showGold);
+                if (last == game.Remaining) return;
                 last = game.Remaining;
                 if (last == 0 || game.HasSeasonSummary) openPass();
                 else UpdateClock();
@@ -472,6 +690,3 @@ namespace FLow
         }
     }
 }
-
-
-

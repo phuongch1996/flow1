@@ -46,7 +46,8 @@ namespace FLow
         private int highestLevel;
         internal bool DailyUnlocked => HomeUnlocked;
         internal bool RankUnlocked => highestLevel >= 30;
-        private const int PassLevel = 36;
+        // The pass becomes available on level 25, immediately after winning level 24.
+        private const int PassLevel = 25;
         internal bool PassUnlocked => highestLevel >= PassLevel;
 
         private void ReachLevel(int level)
@@ -55,6 +56,7 @@ namespace FLow
             highestLevel = level;
             PlayerPrefs.SetInt(ProgressKey, level);
             RefreshSeason();
+            RefreshFoodStreak();
         }
         internal static string BoosterName(BoosterKind kind) => kind switch
         {
@@ -69,6 +71,8 @@ namespace FLow
         private const string DailyShownKey = "FLow.DailyReward.Shown";
         private const string DailyClaimDayKey = "FLow.DailyReward.Day";
         private const string DailyPrizeKey = "FLow.DailyReward.Prize";
+        private const string DailyPrizeKindKey = "FLow.DailyReward.Kind";
+        private const string DailyReclaimDateKey = "FLow.DailyReward.ReclaimDate";
         private static readonly int[] DailyCoinRewards = { 50, 75, 100, 125 };
         private static string BoosterUsesKey(BoosterKind kind) => "FLow.BoosterUses." + kind;
         internal int BoosterUses(BoosterKind kind) =>
@@ -237,6 +241,7 @@ namespace FLow
             PlayerPrefs.SetInt(ProgressKey, highestLevel);
             InitializeRank();
             LoadPass();
+            LoadFoodStreak();
             ui = new FlowUI(this);
             if (HomeUnlocked) ui.ShowHome();
             else Open(levelNumber);
@@ -263,6 +268,7 @@ namespace FLow
         {
             if (!HomeUnlocked || DailyUnlockDue || loading || speedAdPending) return;
             if (!playing) return;
+            if (LeavingBreaksStreak) BreakFoodStreak();
             if (LeavingCostsHeart)
             {
                 long now = UtcSeconds;
@@ -289,6 +295,7 @@ namespace FLow
                 ui.OpenHeartShop();
                 return;
             }
+            if (LeavingBreaksStreak) BreakFoodStreak();
             levelNumber = Mathf.Clamp(newLevel, 1, FlowLevelRepository.MaxLevel);
             PlayerPrefs.SetInt("FLow.Level", levelNumber);
             ReachLevel(levelNumber);
@@ -372,6 +379,8 @@ namespace FLow
         internal int DailyRewardDay => DailyRewardAvailable ? LastDailyRewardDay % DailyRewardDays + 1 : LastDailyRewardDay;
         internal string DailyPrize => PlayerPrefs.GetString(DailyPrizeKey, "");
         internal BoosterKind? DailyBooster { get; private set; }
+        internal bool DailyReclaimAvailable => DailyUnlocked && LastDailyClaimDate == LocalCalendarDate &&
+            PlayerPrefs.GetInt(DailyReclaimDateKey, 0) != LocalCalendarDate;
 
         internal bool TryClaimDailyReward(int day)
         {
@@ -399,14 +408,49 @@ namespace FLow
                 int uses = BoosterUses(kind);
                 PlayerPrefs.SetInt(BoosterUsesKey(kind), (int)Math.Min(int.MaxValue, (long)uses + 1));
                 DailyBooster = kind;
+                PlayerPrefs.SetInt(DailyPrizeKindKey, (int)kind + 1);
                 description = "+1 " + BoosterName(kind).ToUpperInvariant();
             }
+            if (prize < DailyCoinRewards.Length) PlayerPrefs.SetInt(DailyPrizeKindKey, 0);
 
             PlayerPrefs.SetInt(DailyClaimDateKey, today);
             PlayerPrefs.SetInt(DailyClaimDayKey, day);
             PlayerPrefs.SetString(DailyPrizeKey, description);
             PlayerPrefs.Save();
             return true;
+        }
+
+        internal bool TryReclaimDailyReward()
+        {
+            if (!DailyReclaimAvailable) return false;
+            int kind = PlayerPrefs.GetInt(DailyPrizeKindKey, 0);
+            if (kind == 0)
+            {
+                int amount = 0;
+                string prize = DailyPrize.Replace("+", "").Replace(" GOLD", "");
+                int.TryParse(prize, out amount);
+                SetGold((int)Math.Min(int.MaxValue, (long)gold + amount));
+            }
+            else
+            {
+                BoosterKind booster = (BoosterKind)Mathf.Clamp(kind - 1, 0, 3);
+                int uses = BoosterUses(booster);
+                PlayerPrefs.SetInt(BoosterUsesKey(booster), (int)Math.Min(int.MaxValue, (long)uses + 1));
+            }
+            PlayerPrefs.SetInt(DailyReclaimDateKey, LocalCalendarDate);
+            PlayerPrefs.Save();
+            return true;
+        }
+
+        internal void RequestDailyReclaim(Action<string> result)
+        {
+            var provider = ShowRewardedSpeedAd;
+            if (provider == null)
+            {
+                result("Rewarded ads are unavailable.");
+                return;
+            }
+            RequestRewardedAd(error => result(error), onHome: true, provider: provider);
         }
 
         private static long UtcSeconds => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -432,6 +476,7 @@ namespace FLow
             if (!force && now == lastHeartDisplaySecond) return;
             lastHeartDisplaySecond = now;
             RefreshSeason();
+            RefreshFoodStreak();
             int missing = MissingHeartSeconds(now);
             ui.RefreshHearts(HeartCount(now), missing == 0 ? 0 : (missing - 1) % HeartInterval + 1);
         }
@@ -886,15 +931,20 @@ namespace FLow
             int before = gold;
             SetGold((int)Math.Min(int.MaxValue, (long)gold + WinGold));
             WinGoldGranted = gold - before;
+            RecordFoodStreakWin();
             message = "PIXEL ART CLEARED! +" + WinGoldGranted + " GOLD";
             if (PassUnlocked && levelNumber >= PassLevel)
             {
                 AdvancePass();
-                message += "   +" + ApplesPerWin + " APPLES";
+                message += "   +" + KeysPerWin + " KEYS";
             }
             int next = Mathf.Min(FlowLevelRepository.MaxLevel, levelNumber + 1);
             PlayerPrefs.SetInt("FLow.Level", next);
-            if (!autoWin) RecordRankWin();
+            if (!autoWin)
+            {
+                RecordRankWin();
+                RecordMonthlyWin();
+            }
             ReachLevel(next);
             PlayerPrefs.Save();
             ui.UpdateAll();

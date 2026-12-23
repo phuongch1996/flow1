@@ -90,6 +90,7 @@ namespace FLow
             victoryNext = ActionButton("Button NEXT LEVEL", "orange", "Next Level", .26f, .068f, .11f, game.NextLevel);
             nextGroup = victoryNext.gameObject.AddComponent<CanvasGroup>();
             victoryClose = AddIconButton(panel, "Close victory", closeIcon, .852f, .807f, 1, .953f, RequestHome);
+            BuildFoodReceipt(panel);
 
             for (int i = 0; i < sparks.Length; i++)
             {
@@ -127,6 +128,7 @@ namespace FLow
             if (!show) return;
             popupBodies[outcomeOverlay].gameObject.SetActive(true);
             victoryLevel.text = "Level " + game.LevelNumber;
+            PrepareFoodReceipt();
             victoryTime = 0;
             game.Audio.Play(FlowAudio.Cue.Win);
             BeginVictoryFlight(game.WinGoldGranted);
@@ -165,6 +167,7 @@ namespace FLow
             victoryTime += dt;
             TickFireworks();
             if (victoryTime >= pileUntil) victoryPile.gameObject.SetActive(false);
+            if (ShowFoodReceipt()) return;
             if (game.DailyUnlockDue && pendingGold == 0)
             {
                 if (!dailyUnlockArea.parent.gameObject.activeSelf)

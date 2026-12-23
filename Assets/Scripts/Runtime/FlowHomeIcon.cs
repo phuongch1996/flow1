@@ -4,18 +4,13 @@ using UnityEngine.UI;
 namespace FLow
 {
     // Daily, Rank, Slimes and Pass each contain art, rim and caption on one sprite.
-    // Pin the outer pixels and ease the motion to zero before it reaches the rim.
+    // Only the inner art idles. FlowPressButton handles the whole shortcut on touch.
     internal sealed class FlowHomeIcon : BaseMeshEffect
     {
         private const int Grid = 24;
-        private float phase, press;
+        private float phase;
 
-        internal void Bind(FlowPressButton button, float offset)
-        {
-            phase = offset;
-            button.transition = Selectable.Transition.None;
-            button.PressEffect = amount => press = amount;
-        }
+        internal void Bind(float offset) => phase = offset;
 
         private void LateUpdate() => graphic.SetVerticesDirty();
 
@@ -27,7 +22,7 @@ namespace FLow
             mesh.PopulateUIVertex(ref min,0);
             mesh.PopulateUIVertex(ref max,2);
             mesh.Clear();
-            float pulse = .032f * Mathf.Sin(Time.unscaledTime * 2.2f + phase) - .045f * press;
+            float pulse = .032f * Mathf.Sin(Time.unscaledTime * 2.2f + phase);
             var center = new Vector2(.5f,125f/210f);
             for (int y=0; y<=Grid; y++)
             for (int x=0; x<=Grid; x++)
@@ -35,7 +30,7 @@ namespace FLow
                 var uv = new Vector2(x,y) / Grid;
                 var delta = uv - center;
                 float weight = 1f - Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.17f,.26f,delta.magnitude));
-                var pos = uv + weight * (delta * pulse - Vector2.up * (.012f * press));
+                var pos = uv + weight * delta * pulse;
                 var vertex = min;
                 vertex.position = new Vector3(Mathf.Lerp(min.position.x,max.position.x,pos.x),
                     Mathf.Lerp(min.position.y,max.position.y,pos.y),0);

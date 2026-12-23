@@ -342,7 +342,7 @@ namespace FLow
                 ShowPreview();
             });
             homeAvatar = portrait.Slime.Root;
-            SetHomePressTarget(profileButton,homeAvatar);
+            ConfigureHomeIcon(profileButton);
         }
 
         private Text BuildLevelCalendar(RectTransform info)

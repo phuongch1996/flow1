@@ -34,6 +34,7 @@ namespace FLow
         {
             if (!playing || !completed || success || lossSettled || speedAdPending) return;
             lossSettled = true;
+            BreakFoodStreak();
             long now = UtcSeconds;
             HeartLost = levelNumber >= FirstHeartLevel && InfiniteSeconds == 0 && HeartCount(now) > 0;
             if (HeartLost) SetHeartDeadline(now + MissingHeartSeconds(now) + HeartInterval);
@@ -164,7 +165,8 @@ namespace FLow
             reviveTitle.text = game.OccupiedTraySlots >= game.TrayCapacity ? "Out of Space" : "No Moves Left";
             reviveCaption.text = count == game.OccupiedTraySlots ? "Clear the entire tray" : "Clear the first " + count + " blocks";
             reviveStatus.color = FromHex("643319");
-            reviveStatus.text = "Clear matching pixels and keep playing";
+            reviveStatus.text = game.LeavingBreaksStreak ? $"Revive to keep your ×{game.FoodFactor} cookie streak!" :
+                "Clear matching pixels and keep playing";
             revivePrice.text = "Revive   " + game.RevivePrice;
             bool ad = game.CanWatchRevive;
             reviveAdButton.gameObject.SetActive(ad);

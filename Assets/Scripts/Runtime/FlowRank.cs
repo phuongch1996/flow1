@@ -8,7 +8,12 @@ namespace FLow
     public sealed partial class FlowGame
     {
         private const string RankKey = "FLow.Rank.Cleared";
+        private const string MonthlyScoreKey = "FLow.MonthlyLeaderboard.Score";
+        private const string MonthlyKey = "FLow.MonthlyLeaderboard.Month";
         internal int RankedLevel { get; private set; }
+        internal int MonthlyScore { get; private set; }
+        internal int MonthlyWins { get; private set; }
+        internal string MonthlySeason { get; private set; }
 
         private void InitializeRank()
         {
@@ -16,6 +21,7 @@ namespace FLow
             RankedLevel = Mathf.Clamp(PlayerPrefs.GetInt(RankKey, highestLevel - 1), 0, FlowLevelRepository.MaxLevel);
             PlayerPrefs.SetInt(RankKey, RankedLevel);
             PlayerPrefs.Save();
+            RefreshMonthlyLeaderboard();
         }
 
         private void RecordRankWin()
@@ -24,30 +30,47 @@ namespace FLow
             RankedLevel = levelNumber;
             PlayerPrefs.SetInt(RankKey, RankedLevel);
         }
+
+        private void RefreshMonthlyLeaderboard()
+        {
+            string month = DateTime.UtcNow.ToString("yyyy-MM");
+            MonthlySeason = PlayerPrefs.GetString(MonthlyKey, month);
+            if (MonthlySeason != month)
+            {
+                MonthlySeason = month;
+                PlayerPrefs.SetString(MonthlyKey, month);
+                PlayerPrefs.SetInt(MonthlyScoreKey, 0);
+                PlayerPrefs.Save();
+            }
+            MonthlyScore = Mathf.Max(0, PlayerPrefs.GetInt(MonthlyScoreKey, 0));
+            MonthlyWins = MonthlyScore / 100;
+        }
+
+        private void RecordMonthlyWin()
+        {
+            RefreshMonthlyLeaderboard();
+            // Food Hunt's monthly board rewards completed levels. Keep the score
+            // deterministic offline so it can later be replaced by server sync.
+            MonthlyScore += 100;
+            MonthlyWins++;
+            PlayerPrefs.SetInt(MonthlyScoreKey, MonthlyScore);
+        }
     }
 
     public sealed partial class FlowUI
     {
-        private const int VisibleRanks = 7;
-        private readonly List<(string name, int level, bool self)> ranks = new List<(string, int, bool)>();
+        private const int VisibleRows = 9;
+        private Sprite[] rankSkins;
+        private readonly List<(string name, int score, bool self)> ranks = new List<(string, int, bool)>();
         private readonly List<Action<int>> rankCells = new List<Action<int>>();
-        private RectTransform rankArea, rankList, localProgress;
+        private RectTransform rankArea, rankList;
         private ScrollRect rankScroll;
-        private Text myRank, clearedLevel, rankStatus, refreshLabel, nextRankGoal;
-        private int firstRank = -1;
-        private bool rankPreview;
-        private readonly Color rankInk = FromHex("613719");
-
-        private Text RankText(Transform parent, string name, string value, float left, float right, int size = 24)
-        {
-            var label = AddText(parent, name, value, size, FontStyle.Bold, rankInk, TextAnchor.MiddleCenter);
-            label.supportRichText = false;
-            label.resizeTextForBestFit = true;
-            label.resizeTextMaxSize = size;
-            label.horizontalOverflow = HorizontalWrapMode.Wrap;
-            Place(label.rectTransform, left, .06f, right, .94f);
-            return label;
-        }
+        private Action<int> currentPlayerRow;
+        private Text rankSeason;
+        private Text rankSummary;
+        private RectTransform pinnedRank;
+        private int playerIndex;
+        private Action<bool> showRankDetails;
 
         private void BuildRank()
         {
@@ -57,133 +80,207 @@ namespace FLow
             Stretch(dim.rectTransform);
             dim.raycastTarget = true;
             rankArea = NewRect("Rank area", overlay);
-            Place(rankArea, .04f, .08f, .96f, .92f);
-            var frame = RewardFrame(rankArea, "Campaign ranking", "Leaderboard");
-            AddFrameClose(frame, "Close rank");
-            var summary = AddImageBox(frame, "Your progress", .067f,.737f,.933f,.815f,FromHex("FFEBB4"));
-            myRank = RankText(summary, "Your rank", "", 0,.46f);
-            clearedLevel = RankText(summary, "Level cleared", "", .46f,1);
-            var header = NewRect("Rank headings",frame);
-            Place(header,.067f,.676f,.933f,.734f);
-            RankText(header,"Rank column","Rank",0,.19f,21);
-            RankText(header,"Player column","Player",.23f,.69f,21);
-            RankText(header,"Level column","Level",.79f,1,21);
+            Place(rankArea, .025f,.02f,.975f,.98f);
+            var frame = NewRect("Leaderboard",rankArea);
+            var fit = frame.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = 492f / 846f;
+            rankSkins = new[] {
+                RankSurface("FFF473","FFA42A"), RankSurface("E2F7FF","8DB1E3"),
+                RankSurface("FFD198","E58C4A"), RankSurface("FFF9EE","EFDCC5"),
+                RankSurface("B4F30B","53B600")
+            };
+            AddImageBox(frame,"Rim",0,0,1,1,FromHex("122F65"));
+            AddImageBox(frame,"Panel",.008f,.008f,.992f,.99f,FromHex("2B5595"));
+            var header = AddImage(frame,"Header",Color.white,false);
+            header.sprite = RankSurface("A1C1F0","4F80C7",480,90,19);
+            Place(header.rectTransform,.008f,.88f,.992f,.996f);
+            AddImageBox(frame,"Gold trim",.13f,.983f,.87f,.993f,FromHex("FFBD16"));
+            var title = ProfileText(frame,"Title","Leaderbroad",.148f,.888f,.852f,.982f,42);
+            title.color = FromHex("FFDE39");
+            var stroke = title.gameObject.AddComponent<Outline>();
+            stroke.effectColor = FromHex("9A4113");
+            stroke.effectDistance = new Vector2(2,-2);
+            AddIconButton(frame,"Close rank",closeIcon,.854f,.875f,1,.997f,CloseFeatures);
 
-            var viewport = AddImage(frame, "Rank viewport", Color.clear, false);
-            Place(viewport.rectTransform,.067f,.187f,.933f,.676f);
+            var board = NewRect("Monthly standings",frame);
+            Place(board,.056f,.022f,.944f,.867f);
+            var viewport = AddImage(board,"Rank viewport",Color.clear,false);
+            Place(viewport.rectTransform,0,.102f,1,1);
             viewport.raycastTarget = true;
             viewport.gameObject.AddComponent<RectMask2D>();
             rankList = NewRect("Rank rows",viewport.transform);
+            rankList.pivot = Vector2.up;
             rankScroll = viewport.gameObject.AddComponent<ScrollRect>();
             rankScroll.viewport = viewport.rectTransform;
             rankScroll.content = rankList;
             rankScroll.horizontal = false;
             rankScroll.movementType = ScrollRect.MovementType.Clamped;
             rankScroll.scrollSensitivity = 45;
-            rankScroll.onValueChanged.AddListener(_ => RenderRanks());
-            for (int i = 0; i <= VisibleRanks; i++) BuildRankCell();
-            localProgress = NewRect("Local campaign", frame);
-            Place(localProgress,.09f,.23f,.91f,.59f);
-            var trophy = AddImage(localProgress,"Campaign trophy",Color.white,false);
-            trophy.sprite = LoadFlowSprite("HomeRank");
-            trophy.preserveAspect = true;
-            Place(trophy.rectTransform,.31f,.35f,.69f,.98f);
-            nextRankGoal = RankText(localProgress,"Rank goal","",0,1,26);
-            Place(nextRankGoal.rectTransform,0,0,1,.35f);
-            rankStatus = RankText(frame, "Ranking status", "", .08f,.92f,21);
-            Place(rankStatus.rectTransform,.08f,.147f,.92f,.193f);
-            if (game.TestMode)
+            pinnedRank = NewRect("Current player",board);
+            Place(pinnedRank,0,0,1,.096f);
+            currentPlayerRow = BuildRankCell(pinnedRank);
+            rankSummary = ProfileText(board,"Your wins","",0,0,1,.105f,24);
+            rankSummary.color = Color.white;
+            rankScroll.onValueChanged.AddListener(_ => UpdateRankFooter());
+
+            var info = AddImageBox(frame,"Rank details",.056f,.04f,.944f,.85f,FromHex("E0EFFF"));
+            rankSeason = ProfileText(info,"Season","",0,.8f,1,.855f,23);
+            ProfileText(info,"Rules","Monthly ranking",0,.82f,1,.97f,34);
+            ProfileText(info,"Scoring","Each level win adds 100 points.",0,.70f,1,.82f,25);
+            ProfileText(info,"Rewards","Reward preview",0,.54f,1,.66f,30);
+            void Reward(string position, string gold, float y)
             {
-                var preview = AddHomeControl(frame,"Preview rankings",null,"Preview",.31f,.055f,.69f,.144f,
-                    HomeTone.Lime, () => ShowRanks(!rankPreview));
-                refreshLabel = preview.GetComponentInChildren<Text>();
+                var line = AddImageBox(info,"Reward",0,y,1,y+.10f,FromHex("FFF4CC"));
+                ProfileText(line,"Position",position,.04f,0,.42f,1,26);
+                ProfileText(line,"Gold",gold,.44f,0,.97f,1,26);
             }
-            else
+            Reward("#1","1,000 gold",.43f);
+            Reward("#2 - 3","500 gold",.31f);
+            Reward("#4 - 10","250 gold",.19f);
+            void Details(bool show)
             {
-                Place(rankStatus.rectTransform,.08f,.07f,.92f,.16f);
+                info.gameObject.SetActive(show);
+                board.gameObject.SetActive(!show);
             }
+            AddHomeControl(info,"Back to ranks",null,"Back",.23f,.01f,.77f,.15f,HomeTone.Lime,()=>Details(false));
+            var help = AddIconButton(frame,"Rank info",settingsIcon,0,.875f,.146f,.997f,
+                ()=>Details(!info.gameObject.activeSelf));
+            var face = AddImage(help.transform,"Info face",Color.white,false);
+            face.sprite = BuildPassInfoFace();
+            face.preserveAspect = true;
+            Place(face.rectTransform,.13f,.314f,.87f,.744f);
+            showRankDetails = Details;
             featurePanels.Add(overlay);
             overlay.gameObject.SetActive(false);
         }
 
-        private void BuildRankCell()
+        // One shared texture per finish. Keep the highlight and the lower bevel
+        // inside the rounded silhouette so the viewport can clip rows cleanly.
+        private static Sprite RankSurface(string light, string dark, int width=448, int height=64, int radius=22)
         {
-            var row = AddImageBox(rankList,"Rank row",0,0,1,1,Color.white);
-            var bg = row.GetComponent<Image>();
-            var badge = AddImageBox(row,"Medal",.035f,.055f,.155f,.945f,Color.clear);
-            var medal = badge.GetComponent<Image>();
-            var place = RankText(badge,"Position","",0,1,25);
-            var icon = NewRect("Avatar", row);
-            Place(icon,.20f,0,.33f,1);
-            var slime = FramedAvatar(icon);
-            var player = RankText(row,"Player","",.35f,.78f);
-            player.alignment = TextAnchor.MiddleLeft;
-            var level = RankText(row,"Level cleared","",.79f,1,26);
-            rankCells.Add(index =>
+            var texture = new Texture2D(width,height,TextureFormat.RGBA32,false) { wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[width*height];
+            Color top = FromHex(light), bottom = FromHex(dark);
+            for (int y=0; y<height; y++)
             {
-                row.gameObject.SetActive(index < ranks.Count);
-                if (!row.gameObject.activeSelf) return;
-                float pitch = 1f / Mathf.Max(VisibleRanks, ranks.Count);
-                Place(row,0,1 - (index + .94f) * pitch,1,1 - (index + .04f) * pitch);
-                var (name, score, self) = ranks[index];
-                int position = rankPreview ? index + 1 : 0;
-                if (self) ShowSavedPortrait(slime);
-                else slime.Set(1 + index % 10,0,null);
-                bg.color = self ? FromHex("B5F47F") : index % 2 == 0 ? FromHex("FFF5DA") : FromHex("FFE6B5");
-                medal.color = position switch {
-                    1 => FromHex("FFBF13"), 2 => FromHex("C4D4EF"), 3 => FromHex("EAA071"), _ => Color.clear
-                };
-                place.text = position == 0 ? "–" : position.ToString();
-                player.text = self ? ProfileName : name;
-                player.color = self ? FromHex(NameColors[ProfileColor]) : rankInk;
-                level.text = score.ToString();
-            });
+                var fill = Color.Lerp(bottom,top,y/(float)height);
+                for (int x=0; x<width; x++)
+                {
+                    float dx = Mathf.Max(0,radius-Mathf.Min(x,width-1-x));
+                    float dy = Mathf.Max(0,radius-Mathf.Min(y,height-1-y));
+                    float inset = radius+1-Mathf.Sqrt(dx*dx+dy*dy);
+                    var color = fill;
+                    if (inset < 4 && y < height/2) color = Color.Lerp(fill,Color.black,.18f);
+                    if (inset < 2 && y >= height/2) color = Color.Lerp(fill,Color.white,.42f);
+                    color.a = Mathf.Clamp01(inset);
+                    pixels[y*width+x] = color;
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false,true);
+            return Sprite.Create(texture,new Rect(0,0,width,height),Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
         }
 
+        private Action<int> BuildRankCell(RectTransform parent)
+        {
+            var bg = AddImage(parent,"Rank card",Color.white,false);
+            Stretch(bg.rectTransform);
+            var shadow = bg.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(.03f,.1f,.27f,.56f);
+            shadow.effectDistance = Vector2.down*3;
+            var medal = NewRect("Medal",parent);
+            Place(medal,.025f,.07f,.122f,.97f);
+            var ribbon = AddImageBox(medal,"Ribbon",.24f,.01f,.76f,.48f,Color.white).GetComponent<Image>();
+            Image Coin(string name,float inset)
+            {
+                var layer = AddImage(medal,name,Color.white,false);
+                layer.sprite = FlowSlimeView.CircleSprite;
+                layer.preserveAspect = true;
+                Place(layer.rectTransform,inset,.14f+inset,1-inset,1-inset);
+                return layer;
+            }
+            var rim = Coin("Rim",0);
+            var ring = Coin("Ring",.045f);
+            var center = Coin("Center",.125f);
+            var place = ProfileText(parent,"Position","",.005f,0,.142f,1,30);
+            var icon = NewRect("Avatar",parent);
+            Place(icon,.14f,-.02f,.294f,1.09f);
+            var slime = new FlowSlimeView(icon,font,"Avatar",false,collectionPreview:true,drawShadow:true);
+            var player = ProfileText(parent,"Name","",.307f,0,.748f,1,28,TextAnchor.MiddleLeft);
+            var caption = ProfileText(parent,"Score label","Score",.755f,.50f,.977f,.98f,21);
+            var chip = AddImageBox(parent,"Score background",.764f,.16f,.965f,.56f,Color.white);
+            var points = ProfileText(chip,"Score","",0,-.12f,1,1.12f,24);
+            points.color = Color.white;
+            var outline = points.gameObject.AddComponent<Outline>();
+            outline.effectDistance = new Vector2(1,-1);
+            return index =>
+            {
+                var (name,score,self) = ranks[index];
+                slime.SetSpecies(self ? ProfileAvatar : 1 + index % 10,FromHex("86E9D1"),false);
+                bg.sprite = rankSkins[self ? 4 : Mathf.Min(3,index)];
+                Color ink = FromHex(index switch {
+                    0 => "A24419", 1 => "3E5485", 2 => "843415", _ => "514493"
+                });
+                medal.gameObject.SetActive(index<3);
+                if (index<3)
+                {
+                    rim.color = ink;
+                    ring.color = FromHex(index==0 ? "FFF791" : index==1 ? "FFFFFF" : "FFDF92");
+                    center.color = FromHex(index==0 ? "FFC018" : index==1 ? "B8CFF3" : "EE8A37");
+                    ribbon.color = FromHex(index==0 ? "FF4557" : index==1 ? "37DBFE" : "54D58D");
+                }
+                place.rectTransform.anchoredPosition = index<3 ? Vector2.up*4 : Vector2.zero;
+                place.fontSize = place.resizeTextMaxSize = index<3 ? 24 : 30;
+                place.text = (index+1).ToString();
+                place.color = self && index>=3 ? FromHex("194C10") : ink;
+                player.text = self ? ProfileName : name;
+                player.color = caption.color = self ? FromHex("174C10") : ink;
+                chip.GetComponent<Image>().color = self ? FromHex("469A00") : new Color(ink.r,ink.g,ink.b,.29f);
+                outline.effectColor = self ? FromHex("336700") : ink;
+                points.text = score.ToString("N0");
+            };
+        }
         private void OpenRank()
         {
             if (!game.RankUnlocked) return;
             OpenFeature(rankArea);
-            ShowRanks(false);
-        }
-
-        private void ShowRanks(bool preview)
-        {
-            rankPreview = preview && game.TestMode;
-            localProgress.gameObject.SetActive(!rankPreview);
-            nextRankGoal.text = game.RankedLevel >= FlowLevelRepository.MaxLevel
-                ? "Campaign complete!" : "Clear Level " + (game.RankedLevel + 1) + " to advance";
+            showRankDetails(false);
+            rankSeason.text = DateTime.UtcNow.ToString("MMMM yyyy",System.Globalization.CultureInfo.InvariantCulture);
             ranks.Clear();
-            ranks.Add(("You",game.RankedLevel,true));
-            if (rankPreview)
-            {
-                // Local UI fixtures only. Never stored or used for campaign progress.
-                for (int i = 1; i < 50; i++)
-                    ranks.Add(("Test player " + i, Mathf.Max(1, 150 - i * 3), false));
-                ranks.Sort((a,b) => b.level.CompareTo(a.level));
-            }
-            myRank.text = rankPreview ? "Preview  #" + (ranks.FindIndex(r => r.self) + 1) : "Your rank  –";
-            clearedLevel.text = "Level cleared  " + game.RankedLevel;
-            rankStatus.text = rankPreview ? "TEST ONLY • Sample rankings" : "Online rankings unavailable";
-            if (refreshLabel) refreshLabel.text = rankPreview ? "Back" : "Preview";
+            ranks.Add(("You",game.MonthlyScore,true));
+            int seed = Math.Abs((game.MonthlySeason ?? "").GetHashCode() % 31);
+            for (int i = 0; i < 10; i++)
+                ranks.Add(("Slime Scout " + (i + 1), Mathf.Max(0,1200 - i * 93 + seed),false));
+            ranks.Sort((a,b) => b.score.CompareTo(a.score));
+
+            // The offline roster is small. Bind each row once, including those off screen.
+            int count = ranks.Count;
             rankScroll.StopMovement();
-            Place(rankList,0,1 - Mathf.Max(1f, ranks.Count / (float)VisibleRanks),1,1);
-            rankList.pivot = Vector2.up;
+            Place(rankList,0,1 - count/(float)VisibleRows,1,1);
             rankList.anchoredPosition = Vector2.zero;
-            firstRank = -1;
-            RenderRanks();
+            while (rankCells.Count < ranks.Count)
+            {
+                int i = rankCells.Count;
+                var row = NewRect("Rank row",rankList);
+                Place(row,0,1-(i+.95f)/count,1,1-(i+.05f)/count);
+                rankCells.Add(BuildRankCell(row));
+            }
+            for (int i = 0; i < ranks.Count; i++) rankCells[i](i);
+            playerIndex = ranks.FindIndex(r => r.self);
+            currentPlayerRow(playerIndex);
+            rankSummary.text = $"Your wins: {game.MonthlyWins}     +100 points per win";
+            UpdateRankFooter();
         }
 
-        private void RenderRanks()
+        private void UpdateRankFooter()
         {
             float height = rankScroll.viewport.rect.height;
-            int first = height <= 0 ? 0 : Mathf.Clamp(Mathf.FloorToInt(rankList.anchoredPosition.y * VisibleRanks / height + .0001f),
-                0, Mathf.Max(0, ranks.Count - VisibleRanks));
-            if (first != firstRank)
-            {
-                firstRank = first;
-                for (int i = 0; i < rankCells.Count; i++) rankCells[i](first + i);
-            }
+            float first = height > 0 ? rankList.anchoredPosition.y * VisibleRows / height : 0;
+            int row = playerIndex;
+            bool visible = (row + .05f >= first && row + .95f <= first + VisibleRows);
+            pinnedRank.gameObject.SetActive(!visible);
+            rankSummary.gameObject.SetActive(visible);
         }
     }
 }

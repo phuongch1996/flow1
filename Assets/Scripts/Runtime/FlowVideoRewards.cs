@@ -60,7 +60,7 @@ namespace FLow
             var cocoa = FromHex("652E0D");
             var video = LoadFlowSprite("VideoReward");
             var hot = AddImage(home,"Video Rewards",Color.clear,false);
-            Place(hot.rectTransform,.025f,.56f,.235f,.68f);
+            Place(hot.rectTransform,.08f,.59f,.28f,.70f);
             var badge = NewRect("Video badge",hot.transform);
             var pill = HomeBadgeFrame(badge,"Video counter");
             var art = NewRect("Video artwork", badge);
@@ -183,7 +183,7 @@ namespace FLow
                 dot.gameObject.SetActive(false);
                 OpenFeature(area,slot);
             });
-            SetHomePressTarget(videoButton,art);
+            ConfigureHomeIcon(videoButton);
             Refresh("");
             float nextCheck = 0;
             tickVideos = time =>
