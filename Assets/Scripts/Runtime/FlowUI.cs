@@ -341,12 +341,13 @@ namespace FLow
                 var foot = picker.gameObject.AddComponent<Shadow>();
                 foot.effectColor = FromHex("34BFCB");
                 foot.effectDistance = new Vector2(0f, -5f);
-                AddHomeControl(picker, "Grant test gold", null, "+100,000 GOLD", .025f, .51f, .565f, .95f, HomeTone.Orange, () =>
+                AddHomeControl(picker, "Grant test gold", null, "+100K", .02f, .51f, .33f, .95f, HomeTone.Orange, () =>
                 {
                     int before = game.Gold;
                     game.GrantTestGold();
                     FlyGold(picker, game.Gold - before);
                 });
+                AddHomeControl(picker, "QA Event Tester", null, "QA Events", .345f, .51f, .655f, .95f, HomeTone.Blue, OpenEventQaPanel);
                 levelInput = AddLevelInput(picker);
                 AddHomeControl(picker, "Go to level", null, "GO", .68f, .055f, .965f, .475f, HomeTone.Lime, PlayEnteredLevel);
                 homeFeedback = AddText(home, "Level Input Feedback", "", 20, FontStyle.Bold, FromHex("12437F"), TextAnchor.MiddleCenter);
@@ -480,7 +481,7 @@ namespace FLow
             if (game.TestMode)
             {
                 clear = AddFeaturePanel("Clear all data?", "gear", "Reset saved progress");
-                AddHomeControl(picker, "Clear saved data", null, "Clear Data", .58f, .51f, .975f, .95f, HomeTone.Violet, () => OpenFeature(clear));
+                AddHomeControl(picker, "Clear saved data", null, "Clear", .67f, .51f, .98f, .95f, HomeTone.Violet, () => OpenFeature(clear));
                 AddFeatureText(clear, "Erase all player data and start over at Level 1? This cannot be undone.", .37f, .66f);
                 AddButton(clear, "CANCEL", .10f, .10f, .48f, .27f, CloseFeatures);
                 AddButton(clear, "CLEAR ALL", .52f, .10f, .90f, .27f, game.ClearSavedProgress, FromHex("FF8795"));
@@ -558,7 +559,7 @@ namespace FLow
 
             // BoosterLayout uses a 200-unit hit area, 184-unit frame and 160-unit icon.
             var face = BoosterArt(tile, "Boosters/Frame", .04f, .04f, .96f, .96f);
-            var icon = BoosterArt(tile, "BattlePass/" + symbol, .10f, .16f, .90f, .96f);
+            var icon = BoosterArt(tile, kind==FlowGame.BoosterKind.Blaster?"Events/CannonGun":"BattlePass/" + symbol, .10f, .16f, .90f, .96f);
             var button = tile.gameObject.AddComponent<FlowPressButton>();
             button.Timing = FlowPressButton.TapTiming.Gameplay;
             button.targetGraphic = face;
@@ -669,7 +670,7 @@ namespace FLow
                 {
                     FlowGame.BoosterKind.Slot => "Add one tray slot. Once per level.",
                     FlowGame.BoosterKind.SweetPick => "Pick a block from any visible row.",
-                    FlowGame.BoosterKind.Blaster => "Summon a giant slime to smash a 4 × 4 area.",
+                    FlowGame.BoosterKind.Blaster => "Blast a portion of the pixels",
                     _ => "Suck up all pixels of one color."
                 };
                 price.text = FlowGame.BoosterPrice(kind).ToString();
@@ -791,7 +792,7 @@ namespace FLow
         private void OpenSpeedMenu()
         {
             if (!game.SpeedUnlocked) return;
-            if (game.Targeting.HasValue || game.IsSpeedAdPending || game.IsCompleted || (IsPaused && !TeachingSpeed)) return;
+            if (game.CannonBusy || game.Targeting.HasValue || game.IsSpeedAdPending || game.IsCompleted || (IsPaused && !TeachingSpeed)) return;
             SetSpeedFeedback("Choose your game speed");
             OpenFeature(speedMenu, speedGoldSlot);
             if (TeachingSpeed) GuideSpeedChoice();
@@ -920,6 +921,8 @@ namespace FLow
             status.resizeTextMaxSize = 26;
             Button reclaim = null;
             Button[] baskets = null;
+            var basketMeshes = new FlowSpinMesh[9];
+            var basketLabels = new Text[9];
             RectTransform reveal = null;
             reclaim = AddHomeControl(panelRect,"Reclaim daily reward",null,"Reclaim Ad",.32f,.02f,.68f,.095f,
                 HomeTone.Lime,() =>
@@ -979,10 +982,8 @@ namespace FLow
             var icons = new[]
             {
                 AddIcon(reveal, "coin", .34f, .48f, .66f, .65f),
-                BoosterArt(reveal, "BattlePass/Slot", .34f, .48f, .66f, .65f),
-                BoosterArt(reveal, "BattlePass/Pick", .34f, .48f, .66f, .65f),
-                BoosterArt(reveal, "BattlePass/Ufo", .34f, .48f, .66f, .65f),
-                BoosterArt(reveal, "BattlePass/Blaster", .34f, .48f, .66f, .65f)
+                BoosterArt(reveal, "BattlePass/Infinite", .34f, .48f, .66f, .65f),
+                BoosterArt(reveal, "BattlePass/Speed", .34f, .48f, .66f, .65f)
             };
             var next = AddText(reveal,"Continue","Tap to continue",22,FontStyle.Bold,Color.white,TextAnchor.MiddleCenter);
             Place(next.rectTransform,.08f,.20f,.92f,.31f);
@@ -992,6 +993,7 @@ namespace FLow
             dismiss.onClick.AddListener(CloseFeatures);
             var revealClose = AddIconButton(reveal, "Close daily reward", closeIcon,
                 .82f, .78f, .95f, .89f, CloseFeatures);
+            bool hasSpineBasket = Resources.Load<TextAsset>("Flow/Events/DailyBasketidle_close") != null;
             void RefreshDailyReward()
             {
                 reveal.gameObject.SetActive(false);
@@ -1001,38 +1003,75 @@ namespace FLow
                 dailyDot.SetActive(available);
                 reclaim.gameObject.SetActive(game.DailyReclaimAvailable);
                 reclaim.interactable = game.DailyReclaimAvailable && !game.IsSpeedAdPending;
-                foreach (var button in baskets) button.interactable = available;
-                status.text = available ? "Pick a mystery box" : "Next gift tomorrow";
+                if (available) game.GetDailyBasketOrder();
+                for (int i = 0; i < baskets.Length; i++)
+                {
+                    baskets[i].interactable = available;
+                    if (basketLabels[i] != null) basketLabels[i].text = "";
+                    if (basketMeshes[i] != null)
+                    {
+                        basketMeshes[i].color = available ? Color.white : new Color(.65f, .65f, .65f, 1f);
+                        basketMeshes[i].Clip("Flow/Events/DailyBasket", available ? "idle_close" : "idle_open", 270f, false);
+                    }
+                }
+                status.text = available ? "Pick a gift basket" : "Next gift tomorrow";
             }
-            void SelectBasket(Image selected, int style)
+            void SelectBasket(int basketIndex, RectTransform selected)
             {
                 if (reveal.gameObject.activeSelf) return;
                 int before = game.Gold;
-                if (!game.TryClaimDailyReward(game.DailyRewardDay)) { RefreshDailyReward(); return; }
+                if (!game.TryClaimDailyBasket(basketIndex, out var chosen, out var order)) { RefreshDailyReward(); return; }
+                game.Audio.EventSound("ui_ShowReward");
                 RefreshBoosterStates();
-                RefreshDailyReward();
+                RefreshGold();
+                dailyDot.SetActive(false);
+                reclaim.gameObject.SetActive(game.DailyReclaimAvailable);
+                reclaim.interactable = game.DailyReclaimAvailable && !game.IsSpeedAdPending;
+                for (int i = 0; i < baskets.Length; i++)
+                {
+                    baskets[i].interactable = false;
+                    var p = FlowGame.DailyLoginRewards[order[i]];
+                    bool picked = i == basketIndex;
+                    if (basketMeshes[i] != null)
+                    {
+                        basketMeshes[i].color = picked ? Color.white : new Color(.62f, .62f, .68f, 1f);
+                        basketMeshes[i].Clip("Flow/Events/DailyBasket", picked ? "open_choosen" : "open_other", 270f, false, "idle_open");
+                    }
+                    if (basketLabels[i] != null)
+                    {
+                        basketLabels[i].color = picked ? FromHex("FFF3A1") : new Color(1, 1, 1, .82f);
+                        basketLabels[i].text = p.Type == 1 ? "+" + p.Amount : p.Type == 3 ? p.Amount + "m ♥" : p.Amount + "m 2×";
+                    }
+                }
                 string reward = game.DailyPrize;
-                int icon = game.DailyBooster.HasValue ? 1 + (int)game.DailyBooster.Value : 0;
+                int icon = chosen.Type == 3 ? 1 : chosen.Type == 17 ? 2 : 0;
                 for (int i=0;i<icons.Length;i++) icons[i].gameObject.SetActive(i==icon);
                 prizeLabel.text = reward;
                 dailyClose.gameObject.SetActive(false);
-                reveal.gameObject.SetActive(true);
-                bottom.sprite = bases[style];
-                lid.sprite = lids[style];
+                reveal.gameObject.SetActive(false);
+                bottom.sprite = bases[basketIndex % gifts.Length];
+                lid.sprite = lids[basketIndex % gifts.Length];
                 var prize = icons[icon].rectTransform;
-                var start = (Vector2)reveal.InverseTransformPoint(selected.transform.position);
+                var start = (Vector2)reveal.InverseTransformPoint(selected.position);
                 float elapsed = 0f;
+                const float revealDelay = .85f;
                 void Animate(float dt)
                 {
                     elapsed += dt;
-                    float lift = Mathf.SmoothStep(0, 1, elapsed / .28f);
-                    float open = Mathf.SmoothStep(0, 1, (elapsed - .42f) / .35f);
-                    float pop = Mathf.SmoothStep(0, 1, (elapsed - .53f) / .26f);
-                    // The footer can land directly behind "Tap to continue" on tall screens.
+                    if (elapsed < revealDelay) return;
+                    if (!reveal.gameObject.activeSelf)
+                    {
+                        reveal.gameObject.SetActive(true);
+                        if (game.Gold > before) FlyGold(icons[0].rectTransform, game.Gold - before, delay: .55f);
+                    }
+                    float t = elapsed - revealDelay;
+                    float lift = Mathf.SmoothStep(0, 1, t / .24f);
+                    float open = Mathf.SmoothStep(0, 1, (t - .30f) / .28f);
+                    float pop = Mathf.SmoothStep(0, 1, (t - .40f) / .24f);
                     if (lift >= 1f && panelRect.gameObject.activeSelf) panelRect.gameObject.SetActive(false);
                     box.anchoredPosition = Vector2.Lerp(start, Vector2.zero, lift);
                     box.localScale = Vector3.one * Mathf.Lerp(.48f, 1f, lift);
-                    box.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(elapsed * 45f) * 7f * lift * (1f - open));
+                    box.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 45f) * 7f * lift * (1f - open));
                     lid.rectTransform.anchoredPosition = new Vector2(94f, 210f) * open;
                     lid.rectTransform.localRotation = Quaternion.Euler(0, 0, -38f * open);
                     bottom.rectTransform.anchoredPosition = Vector2.down * (110f * open);
@@ -1046,20 +1085,38 @@ namespace FLow
                 }
                 tickDaily = Animate;
                 Animate(0);
-                FlyGold(icons[0].rectTransform, game.Gold - before, delay: .79f);
             }
             for (int i=0;i<baskets.Length;i++)
             {
                 float x=.082f+i%3*.288f, y=.596f-i/3*.198f;
-                var image=AddImage(panelRect,"Mystery box " + (i+1),Color.white,false);
-                Place(image.rectTransform,x,y,x+.26f,y+.19f);
-                image.sprite=gifts[i % gifts.Length];
-                image.preserveAspect=true;
-                image.raycastTarget=true;
-                var button=image.gameObject.AddComponent<FlowPressButton>();
-                button.targetGraphic=image;
-                int style = i % gifts.Length;
-                button.onClick.AddListener(() => SelectBasket(image, style));
+                var cell=NewRect("Gift basket " + (i+1), panelRect);
+                Place(cell,x,y,x+.26f,y+.19f);
+                var hit=cell.gameObject.AddComponent<Image>();
+                hit.color=Color.clear;
+                hit.raycastTarget=true;
+                if (hasSpineBasket)
+                {
+                    var meshRect=NewRect("Basket Spine", cell);
+                    Stretch(meshRect);
+                    var sm=meshRect.gameObject.AddComponent<FlowSpinMesh>();
+                    sm.Clip("Flow/Events/DailyBasket","idle_close",270f,false);
+                    basketMeshes[i]=sm;
+                }
+                else
+                {
+                    var image=AddImage(cell,"Fallback box",Color.white,false);
+                    Stretch(image.rectTransform);
+                    image.sprite=gifts[i % gifts.Length];
+                    image.preserveAspect=true;
+                }
+                var lbl=AddText(cell,"Basket prize","",21,FontStyle.Bold,Color.white,TextAnchor.LowerCenter);
+                Place(lbl.rectTransform,0,.02f,1,.42f);
+                lbl.gameObject.AddComponent<Outline>().effectColor=FromHex("421E0A");
+                basketLabels[i]=lbl;
+                var button=cell.gameObject.AddComponent<FlowPressButton>();
+                button.targetGraphic=hit;
+                int index = i;
+                button.onClick.AddListener(() => SelectBasket(index, cell));
                 baskets[i]=button;
             }
             tickGifts = time =>
@@ -1083,6 +1140,7 @@ namespace FLow
             BuildSlimeCollection();
             BuildVideoRewards();
             BuildFoodStreak();
+            BuildLiveEvents();
             // Both buttons use the fitted size of Settings, including on a wide Home canvas.
             var headerSlot = NewRect("Home shortcuts", home);
             Place(headerSlot, .044f, HomeHeaderBottom, .21f, HomeHeaderTop);
@@ -1103,9 +1161,17 @@ namespace FLow
                 OpenFeature(daily, dailyGoldSlot);
                 game.MarkDailyShown();
             };
-            dailyButton = AddHomeControl(home, "Daily Reward", "gift", "Daily", .08f, .73f, .28f, .84f, HomeTone.Blue, openDaily);
+            dailyButton = AddHomeControl(home, "Daily Reward", "gift", "Daily", .04f, .825f, .22f, .915f, HomeTone.Blue, openDaily);
             dailyDot = RewardDot(dailyButton,"Daily red dot");
-            passButton = AddHomeControl(home, "Battle Pass", "home-ticket", "Battle Pass", .08f, .45f, .28f, .56f, HomeTone.Violet, openPass);
+            bool hasPassSpine = Resources.Load<TextAsset>("Flow/Events/PassIconidle") != null;
+            passButton = AddHomeControl(home, "Battle Pass", hasPassSpine ? null : "home-ticket", hasPassSpine ? "" : "Pass", .04f, .615f, .22f, .705f, HomeTone.Violet, openPass);
+            if (hasPassSpine)
+            {
+                var passSpineRect = NewRect("BattlePass Spine", passButton.transform);
+                Place(passSpineRect, .18f, .40f, .82f, .99f);
+                passSpineRect.gameObject.AddComponent<FlowSpinMesh>().Clip("Flow/Events/PassIcon", "idle", 160f);
+                ProfileText(passButton.transform, "Pass caption", "Pass", .03f, .04f, .97f, .36f, 20);
+            }
             passDot = RewardDot(passButton,"Pass red dot");
         }
 
@@ -1157,11 +1223,13 @@ namespace FLow
             rankButton.gameObject.SetActive(game.RankUnlocked);
             passButton.gameObject.SetActive(game.PassUnlocked);
             RefreshFoodHome();
+            UpdateEventBadge();
             dailyDot.SetActive(game.DailyRewardAvailable);
-            passDot.SetActive(game.FirstClaimableStage() >= 0);
-            if (!game.DailyPopupDue || game.IsSpeedAdPending || IsScreenTransitioning) return;
+            passDot.SetActive(game.FirstClaimableStage() >= 0 || game.CanClaimBonusBank);
+            if (game.IsSpeedAdPending || IsScreenTransitioning) return;
             foreach (var feature in featurePanels)
                 if (feature.gameObject.activeSelf) return;
+            if (!game.DailyPopupDue) { ShowPendingEvent(); return; }
             if (game.DailyUnlockDue) { OpenFeature(dailyUnlockArea); return; }
             openDaily();
         }
@@ -1241,7 +1309,7 @@ namespace FLow
             slimeFeedback.resizeTextMaxSize = 22;
             featurePanels.Add(overlay);
             overlay.gameObject.SetActive(false);
-            AddHomeControl(home, "Slimes", "home-slimes", "Slimes", .72f,.59f,.92f,.70f,
+            AddHomeControl(home, "Slimes", "home-slimes", "Slimes", .78f,.405f,.96f,.495f,
                 HomeTone.Blue, () => { RefreshSlimeCollection(null); OpenFeature(area, collectionGoldSlot); scroll.verticalNormalizedPosition = 1f; });
         }
 
@@ -1536,6 +1604,8 @@ namespace FLow
 
         private RectTransform leaveOverlay;
         private Text leavePenalty;
+        private Image leaveHeart;
+        private FlowSpinMesh leaveStreakWarn;
 
         private void BuildLeaveWarning()
         {
@@ -1551,10 +1621,17 @@ namespace FLow
             panel.GetComponent<AspectRatioFitter>().aspectRatio = 322f / 394f;
             void Layout(RectTransform rect, float x, float y, float width, float height) =>
                 Place(rect, x / 322f, 1f - (y + height) / 394f, (x + width) / 322f, 1f - y / 394f);
-            var heart = AddImage(panel, "Bandaged heart", Color.white, false);
-            heart.sprite = LoadFlowSprite("LeaveHeart");
-            heart.preserveAspect = true;
-            Layout(heart.rectTransform,112,88,98,96);
+            leaveHeart = AddImage(panel, "Bandaged heart", Color.white, false);
+            leaveHeart.sprite = LoadFlowSprite("LeaveHeart");
+            leaveHeart.preserveAspect = true;
+            Layout(leaveHeart.rectTransform,112,88,98,96);
+            if (Resources.Load<TextAsset>("Flow/Events/StreakWarnx5") != null)
+            {
+                var warnRect = NewRect("FoodStreak warn", panel);
+                Layout(warnRect, 56, 74, 210, 114);
+                leaveStreakWarn = warnRect.gameObject.AddComponent<FlowSpinMesh>();
+                warnRect.gameObject.SetActive(false);
+            }
             Text Caption(Transform parent, string value, int size, float y, float height)
             {
                 var text = AddText(parent, value, value, size, FontStyle.Bold, FromHex("652E0D"), TextAnchor.MiddleCenter);
@@ -1593,9 +1670,22 @@ namespace FLow
 
         private void RequestHome()
         {
-            if (!game.LeavingCostsHeart && !game.LeavingBreaksStreak) { game.ReturnHome(); return; }
+            if (game.ClimbLoss==0 && !game.LeavingCostsHeart && !game.LeavingBreaksStreak) { game.ReturnHome(); return; }
             leavePenalty.text = !game.LeavingBreaksStreak ? "You will lose 1 heart!" :
                 game.LeavingCostsHeart ? "Lose 1 heart and your streak!" : "Your streak will reset!";
+            if(game.ClimbLoss>0)
+            {
+                string other=(game.LeavingCostsHeart?"1 heart + ":"")+(game.LeavingBreaksStreak?"streak + ":"");
+                leavePenalty.text="Lose "+other+game.ClimbLoss+" climb pts?";
+            }
+            string warnClip = game.LeavingBreaksStreak ? game.FoodStreakWarnClip : null;
+            bool showStreakSpine = leaveStreakWarn != null && warnClip != null;
+            if (leaveHeart != null) leaveHeart.gameObject.SetActive(!showStreakSpine);
+            if (leaveStreakWarn != null)
+            {
+                leaveStreakWarn.gameObject.SetActive(showStreakSpine);
+                if (showStreakSpine) leaveStreakWarn.Clip("Flow/Events/StreakWarn", warnClip, 520f);
+            }
             SetPaused(false);
             leaveOverlay.gameObject.SetActive(true);
             PlayPopup(leaveOverlay);
@@ -1675,6 +1765,7 @@ namespace FLow
             homeGold.transform.parent.SetParent(homeGoldSlot, false);
             MoveGameGold(gameGoldSlot);
             foreach (var feature in featurePanels) feature.gameObject.SetActive(false);
+            if (visibleScreen == homeCanvas) game.Audio.PlayMusic(false);
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
         }
 
@@ -2070,6 +2161,7 @@ namespace FLow
             game.Audio.PlayMusic(false);
             refreshSettings();
             RefreshGold();
+            UpdateEventBadge();
             homeLevel.text = "Level " + game.LevelNumber;
             if (game.TestMode)
             {
@@ -2126,6 +2218,7 @@ namespace FLow
             tickPass?.Invoke();
             tickDaily?.Invoke(deltaTime);
             TickFoodStreak();
+            TickLiveEvents();
             TickGoldFlights(deltaTime);
             if (outcomeOverlay.gameObject.activeInHierarchy) TickVictory(deltaTime);
             if (slimeCollection.gameObject.activeInHierarchy)

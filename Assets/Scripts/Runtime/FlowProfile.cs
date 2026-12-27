@@ -11,7 +11,25 @@ namespace FLow
         private const string ProfileFrameKey = "FLow.Profile.Frame";
         private const string ProfileColorKey = "FLow.Profile.Color";
         private const string ProfileBadgeKey = "FLow.Profile.Badge";
-        private const int AvatarCount = 8;
+        private const int AvatarCount = 11;
+        static Sprite holidayAvatar,thanksgivingAvatar,thanksgivingFrame,holidayFrame,holidayVip;
+        static Sprite HolidayAvatar => holidayAvatar ? holidayAvatar : holidayAvatar=LoadFlowSprite("Events/bg_avatar_40_xmas");
+        static Sprite ThanksgivingAvatar => thanksgivingAvatar ? thanksgivingAvatar : thanksgivingAvatar=LoadFlowSprite("Events/bg_avatar_39_thanksgiving_feast");
+        static Sprite SpecialAvatar(int id) => id==25 ? ThanksgivingAvatar : HolidayAvatar;
+        static Sprite HolidayFrame(int id)
+        {
+            if (id == 10)
+                return thanksgivingFrame ? thanksgivingFrame : thanksgivingFrame = LoadFlowSprite("Events/frame_avatar_13_thanksgiving_feast");
+            bool vip=id==12;
+            if(vip && holidayVip)return holidayVip;
+            if(!vip && holidayFrame)return holidayFrame;
+            var tex=Resources.Load<Texture2D>("Flow/Events/Frame_Avatar_"+(vip?"15":"14")+"_Christmas");
+            float sx=tex.width/(vip?760f:562f),sy=tex.height/512f;
+            var bounds=vip?new Rect(2*sx,155*sy,347*sx,345*sy):new Rect(2*sx,192*sy,329*sx,316*sy);
+            var sprite=Sprite.Create(tex,bounds,Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
+            if(vip)holidayVip=sprite;else holidayFrame=sprite;
+            return sprite;
+        }
         private static readonly string[] FrameColors = { "FFCF42","54DAFF","FD80AC","85E334","B693FF","FF9253","FAFAFF","41EED1" };
         private static readonly string[] NameColors = { "5F331B","1261A5","BC305A","237344","783698","B84610","273D60","006A71" };
         private static string ProfileName => PlayerPrefs.GetString(ProfileNameKey);
@@ -25,8 +43,18 @@ namespace FLow
             PlayerPrefs.SetString(ProfileNameKey,"Slime" + suffix);
             PlayerPrefs.Save();
         }
-        private static int ProfileAvatar => Mathf.Clamp(PlayerPrefs.GetInt(ProfileAvatarKey),0,AvatarCount-1);
-        private static int ProfileFrame => Mathf.Clamp(PlayerPrefs.GetInt(ProfileFrameKey),0,FrameColors.Length-1);
+        private int ProfileAvatar {
+            get {
+                int id = PlayerPrefs.GetInt(ProfileAvatarKey);
+                return (id == 25 || id == 26) && game.Live?.HasCosmetic(id) == true ? id : Mathf.Clamp(id, 0, 7);
+            }
+        }
+        private int ProfileFrame {
+            get {
+                int id=PlayerPrefs.GetInt(ProfileFrameKey);
+                return (id==10 || id==11 || id==12) && game.Live?.HasCosmetic(id)==true?id:Mathf.Clamp(id,0,7);
+            }
+        }
         private static int ProfileColor => Mathf.Clamp(PlayerPrefs.GetInt(ProfileColorKey),0,NameColors.Length-1);
         private int ProfileBadge => Mathf.Clamp(PlayerPrefs.GetInt(ProfileBadgeKey),0,profileBadges.Length-1);
 
@@ -64,12 +92,26 @@ namespace FLow
         private sealed class PortraitView
         {
             public FlowSlimeView Slime;
-            public Image Rim, Badge;
+            public Image Rim, Badge, Holiday, Decoration;
+            public FlowSpinMesh FrameSpine;
             public Sprite[] Frames;
 
             public void Set(int avatar, int frame, Sprite badge)
             {
-                Slime.SetSpecies(avatar,FromHex("86E9D1"),false);
+                Holiday.enabled = avatar == 25 || avatar == 26;
+                if(Holiday.enabled) Holiday.sprite = SpecialAvatar(avatar);
+                Slime.Root.gameObject.SetActive(!Holiday.enabled);
+                if(!Holiday.enabled)Slime.SetSpecies(avatar,FromHex("86E9D1"),false);
+                bool specialFrame = frame==10 || frame==11 || frame==12;
+                bool useSpine = specialFrame && FrameSpine != null &&
+                    Resources.Load<TextAsset>("Flow/Events/Frame" + frame + "Anim") != null;
+                if (FrameSpine != null)
+                {
+                    FrameSpine.gameObject.SetActive(useSpine);
+                    if (useSpine) FrameSpine.Clip("Flow/Events/Frame" + frame, "Anim", frame == 12 ? 410f : frame == 10 ? 400f : 390f);
+                }
+                Decoration.enabled = specialFrame && !useSpine;
+                if(specialFrame){Decoration.sprite=HolidayFrame(frame);frame=0;}
                 if (Frames != null) Rim.sprite = Frames[frame];
                 else if (Rim) Rim.color = FromHex(FrameColors[frame]);
                 Badge.sprite = badge;
@@ -109,10 +151,24 @@ namespace FLow
             else Place(slot,.085f,.045f,.915f,.925f);
             // The profile frames already include a contact shadow under the Slime.
             var slime = new FlowSlimeView(slot,font,"Avatar",false,collectionPreview:true,drawShadow:frames == null);
+            var special=AddImage(slot,"Christmas avatar",Color.white,false);
+            special.preserveAspect=true;
+            Stretch(special.rectTransform);
+            var decoration=AddImage(parent,"Christmas frame",Color.white,false);
+            decoration.preserveAspect=true;
+            Place(decoration.rectTransform,-.04f,-.04f,1.04f,1.04f);
+            FlowSpinMesh frameSpine = null;
+            if (Resources.Load<TextAsset>("Flow/Events/Frame11Anim") != null)
+            {
+                var spineRect = NewRect("Christmas frame spine", parent);
+                Place(spineRect, -.06f, -.06f, 1.06f, 1.06f);
+                frameSpine = spineRect.gameObject.AddComponent<FlowSpinMesh>();
+                spineRect.gameObject.SetActive(false);
+            }
             var badge = AddImage(parent,"Badge",Color.white,false);
             badge.preserveAspect = true;
             Place(badge.rectTransform,.64f,0,1,.36f);
-            return new PortraitView { Slime = slime, Rim = rim, Badge = badge, Frames = frames };
+            return new PortraitView { Slime = slime, Rim = rim, Badge = badge, Frames = frames, Holiday=special, Decoration=decoration, FrameSpine=frameSpine };
         }
 
         private Sprite[] profileBadges;
@@ -252,6 +308,7 @@ namespace FLow
             Stretch(options);
             var badgeOptions = NewRect("Badge options",picker);
             Stretch(badgeOptions);
+            int OptionId(int i) => i < 8 ? i : tab == 0 ? (i == 8 ? 25 : 26) : (i + 2);
             void UpdatePortrait() => player.Set(choices[0],choices[1],profileBadges[choices[3]]);
             var showBadge = BuildBadgeOptions(badgeOptions,check,index => { choices[3] = index; UpdatePortrait(); });
 
@@ -271,17 +328,21 @@ namespace FLow
                 }
                 for (int i=0;i<cells.Length;i++)
                 {
+                    int id=OptionId(i);
+                    bool visible=i<8 || ((tab==0 && (i==8 || i==9)) || (tab==1 && i>=8)) && game.Live.HasCosmetic(id);
+                    cells[i].gameObject.SetActive(visible);
+                    if(!visible)continue;
                     var surface = cells[i].GetComponent<Image>();
                     surface.color = tab < 2 ? Color.clear : Color.white;
                     models[i].Rim.gameObject.SetActive(tab < 2);
                     if (tab < 2)
                     {
-                        models[i].Set(tab == 0 ? i : choices[0],tab == 1 ? i : choices[1],null);
-                        checks[i].enabled = choices[tab] == i;
+                        models[i].Set(tab == 0 ? id : choices[0],tab == 1 ? id : choices[1],null);
+                        checks[i].enabled = choices[tab] == id;
                     }
                     else surface.sprite = homeSkins[(int)(choices[tab] == i ? HomeTone.Lime : HomeTone.White)];
                     swatches[i].text = tab == 2 ? "Aa" : "";
-                    swatches[i].color = FromHex(NameColors[i]);
+                    swatches[i].color = FromHex(NameColors[i%8]);
                 }
             }
 
@@ -295,10 +356,11 @@ namespace FLow
             for(int i=0;i<cells.Length;i++)
             {
                 int index = i;
-                float x = .025f+i%4*.24f;
-                float y = .765f-i/4*.37f;
-                var cell = AddHomeControl(options,"Profile option "+i,null,"",x,y-.35f,x+.23f,y,HomeTone.White,
-                    () => { choices[tab] = index; Refresh(); });
+                int cols = 4;
+                float x = .025f + (i % cols) * .24f;
+                float y = .775f - (i / cols) * .25f;
+                var cell = AddHomeControl(options,"Profile option "+i,null,"",x,y-.235f,x+.225f,y,HomeTone.White,
+                    () => { choices[tab] = OptionId(index); Refresh(); });
                 cells[i] = cell;
                 ProfileShadow(cell.GetComponent<Image>(),3,.22f);
                 models[i] = FramedAvatar(cell.transform,frames);
@@ -433,7 +495,8 @@ namespace FLow
             input.caretBlinkRate = 1.2f;
             input.selectionColor = new Color(.14f,.56f,1f,.35f);
             input.shouldHideMobileInput = true;
-            input.characterLimit = 20;
+            // LeaderboardConfig.playerNameMaxCharacters = 12 (sharedassets1.assets pid 2695).
+            input.characterLimit = 12;
             input.lineType = InputField.LineType.SingleLine;
             var length = ProfileText(rename,"Character count","",.12f,.385f,.88f,.46f,23,TextAnchor.MiddleRight);
             input.onValueChanged.AddListener(text =>

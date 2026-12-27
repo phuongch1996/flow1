@@ -60,7 +60,7 @@ namespace FLow
             var cocoa = FromHex("652E0D");
             var video = LoadFlowSprite("VideoReward");
             var hot = AddImage(home,"Video Rewards",Color.clear,false);
-            Place(hot.rectTransform,.08f,.59f,.28f,.70f);
+            Place(hot.rectTransform,.04f,.720f,.22f,.810f);
             var badge = NewRect("Video badge",hot.transform);
             var pill = HomeBadgeFrame(badge,"Video counter");
             var art = NewRect("Video artwork", badge);

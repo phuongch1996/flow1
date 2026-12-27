@@ -13,6 +13,8 @@ namespace FLow
                 rewardedSpeed2 = true;
         }
 
+        // RemoteConfigKey.unlockBoosterReward (0x1a) = 2 in resources.assets (RIDs 10829, 10849, 10869, 10889).
+        internal const int UnlockBoosterReward = 2;
         private BoosterKind? freeTrial;
 
         internal void GrantTutorialTrial(BoosterKind kind)
@@ -20,7 +22,8 @@ namespace FLow
             if (levelNumber != BoosterLevel(kind) || freeTrial.HasValue) return;
             freeTrial = kind;
             int count = BoosterUses(kind);
-            if (count < int.MaxValue) PlayerPrefs.SetInt(BoosterUsesKey(kind), count + 1);
+            PlayerPrefs.SetInt(BoosterUsesKey(kind), (int)Math.Min(int.MaxValue, (long)count + UnlockBoosterReward));
+            PlayerPrefs.Save();
         }
     }
 
@@ -152,7 +155,7 @@ namespace FLow
                 {
                     Kind.Slot => "Add one extra slot to the tray. You can do this once per level.",
                     Kind.SweetPick => "Pick an available slime from any of the three rows.",
-                    Kind.Blaster => "Tap a pixel to drop a giant slime and smash a 4 × 4 area.",
+                    Kind.Blaster => "Blast a portion of the pixels",
                     _ => "Tap a color to collect all available pixels of that color."
                 };
             }
@@ -292,7 +295,7 @@ namespace FLow
             game.GrantTutorialTrial(kind);
             PlayerPrefs.SetInt(TrialKey(kind), 1);
             PlayerPrefs.Save();
-            tutorialReward.text = FlowGame.BoosterName(kind) + "  +1";
+            tutorialReward.text = FlowGame.BoosterName(kind) + "  +" + FlowGame.UnlockBoosterReward;
             float bottom = kind == Kind.SweetPick || kind == Kind.Slot ? .42f : .194f;
             Place(tutorialToast, .21f, bottom, .79f, bottom + .056f);
             tutorialToast.gameObject.SetActive(true);

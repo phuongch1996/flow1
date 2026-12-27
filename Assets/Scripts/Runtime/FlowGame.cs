@@ -44,10 +44,13 @@ namespace FLow
         // Home features remain available when an earlier level is replayed.
         private const string ProgressKey = "FLow.HighestLevel";
         private int highestLevel;
-        internal bool DailyUnlocked => HomeUnlocked;
+        internal int HighestLevelForHomeFlow => highestLevel;
+        // DailyLoginConfig.levelUnlock = 20 (RID 12780).
+        internal const int DailyUnlockLevel = 20;
+        internal bool DailyUnlocked => highestLevel >= DailyUnlockLevel;
         internal bool RankUnlocked => highestLevel >= 30;
-        // The pass becomes available on level 25, immediately after winning level 24.
-        private const int PassLevel = 25;
+        // BattlePassManager.LevelUnlockBattlePass = 35 (0xc68ba0, RID 11627).
+        internal const int PassLevel = 35;
         internal bool PassUnlocked => highestLevel >= PassLevel;
 
         private void ReachLevel(int level)
@@ -62,18 +65,27 @@ namespace FLow
         {
             BoosterKind.Slot => "Slime Slot",
             BoosterKind.SweetPick => "Slime Pick",
-            BoosterKind.Blaster => "Slime Smash",
+            BoosterKind.Blaster => "Gun Blaster",
             _ => "Cosmic Slime"
         };
         private const int StartingBoosterUses = 1;
-        internal const int DailyRewardDays = 7;
+        internal const int DailyRewardDays = 9;
         private const string DailyClaimDateKey = "FLow.DailyReward.Date";
         private const string DailyShownKey = "FLow.DailyReward.Shown";
         private const string DailyClaimDayKey = "FLow.DailyReward.Day";
         private const string DailyPrizeKey = "FLow.DailyReward.Prize";
         private const string DailyPrizeKindKey = "FLow.DailyReward.Kind";
+        private const string DailyPrizeAmountKey = "FLow.DailyReward.Amount";
+        private const string DailyBasketOrderKey = "FLow.DailyReward.Order";
         private const string DailyReclaimDateKey = "FLow.DailyReward.ReclaimDate";
-        private static readonly int[] DailyCoinRewards = { 50, 75, 100, 125 };
+        // DailyLoginConfig.dailyRewards (sharedassets1.assets, Audit068/daily.csv):
+        // 3x Infinite Hearts (10/20/30m), 3x Speed 2x (4/8/12m), 3x Coins (100/150/200).
+        internal static readonly Prize[] DailyLoginRewards =
+        {
+            new Prize(3, 10), new Prize(3, 20), new Prize(3, 30),
+            new Prize(17, 4), new Prize(17, 8), new Prize(17, 12),
+            new Prize(1, 100), new Prize(1, 150), new Prize(1, 200)
+        };
         private static string BoosterUsesKey(BoosterKind kind) => "FLow.BoosterUses." + kind;
         internal int BoosterUses(BoosterKind kind) =>
             Mathf.Max(0, PlayerPrefs.GetInt(BoosterUsesKey(kind), StartingBoosterUses));
@@ -230,6 +242,7 @@ namespace FLow
         {
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            RestoreQaSandboxIfLeftover();
             long.TryParse(PlayerPrefs.GetString(HeartsFullAtKey, ""), out heartsFullAt);
             gold = Mathf.Max(0, PlayerPrefs.GetInt(GoldKey, 0));
             LoadSpeedTimers();
@@ -239,6 +252,7 @@ namespace FLow
             levelNumber = Mathf.Clamp(PlayerPrefs.GetInt("FLow.Level", 1), 1, FlowLevelRepository.MaxLevel);
             highestLevel = Math.Max(levelNumber, PlayerPrefs.GetInt(ProgressKey, 1));
             PlayerPrefs.SetInt(ProgressKey, highestLevel);
+            InitEvents();
             InitializeRank();
             LoadPass();
             LoadFoodStreak();
@@ -268,6 +282,7 @@ namespace FLow
         {
             if (!HomeUnlocked || DailyUnlockDue || loading || speedAdPending) return;
             if (!playing) return;
+            EndAttempt(false);
             if (LeavingBreaksStreak) BreakFoodStreak();
             if (LeavingCostsHeart)
             {
@@ -276,8 +291,14 @@ namespace FLow
             }
             playing = false;
             if (success) levelNumber = Mathf.Min(levelNumber + 1, FlowLevelRepository.MaxLevel);
+            // Scene 1 creates a new CardCollectionExecution (RID 12364) on returning home.
+            packRandom = new System.Random();
+            dropRandom = null;
             ui.ShowHome();
         }
+
+        private void OnApplicationQuit() => EndQaSandbox(reloadRuntime: false);
+        private void OnDestroy() => EndQaSandbox(reloadRuntime: false);
 
         public void Open(int newLevel)
         {
@@ -295,9 +316,11 @@ namespace FLow
                 ui.OpenHeartShop();
                 return;
             }
+            EndAttempt(false);
             if (LeavingBreaksStreak) BreakFoodStreak();
             levelNumber = Mathf.Clamp(newLevel, 1, FlowLevelRepository.MaxLevel);
             PlayerPrefs.SetInt("FLow.Level", levelNumber);
+            RecordMonthlyAttemptStart(levelNumber);
             ReachLevel(levelNumber);
             PlayerPrefs.Save();
             playing = true;
@@ -378,62 +401,92 @@ namespace FLow
         }
         internal int DailyRewardDay => DailyRewardAvailable ? LastDailyRewardDay % DailyRewardDays + 1 : LastDailyRewardDay;
         internal string DailyPrize => PlayerPrefs.GetString(DailyPrizeKey, "");
+        internal int DailyPrizeType => PlayerPrefs.GetInt(DailyPrizeKindKey, 0);
+        internal int DailyPrizeAmount => PlayerPrefs.GetInt(DailyPrizeAmountKey, 0);
         internal BoosterKind? DailyBooster { get; private set; }
         internal bool DailyReclaimAvailable => DailyUnlocked && LastDailyClaimDate == LocalCalendarDate &&
             PlayerPrefs.GetInt(DailyReclaimDateKey, 0) != LocalCalendarDate;
 
-        internal bool TryClaimDailyReward(int day)
+        // GameFeatureDS.GetDailyRewardInfos (RID 6707): shuffle once and persist until claimed.
+        internal int[] GetDailyBasketOrder(Func<int, int> pick = null)
         {
-            int today = LocalCalendarDate;
-            if (!DailyUnlocked || today <= LastDailyClaimDate || day != LastDailyRewardDay % DailyRewardDays + 1) return false;
-
-            int prize = UnityEngine.Random.Range(0, 8);
-            DailyBooster = null;
-            string description;
-            if (prize < DailyCoinRewards.Length)
+            string saved = PlayerPrefs.GetString(DailyBasketOrderKey, "");
+            if (!string.IsNullOrEmpty(saved))
             {
-                int amount = DailyCoinRewards[prize];
-                SetGold((int)Math.Min(int.MaxValue, (long)gold + amount));
-                description = "+" + amount + " GOLD";
-            }
-            else
-            {
-                BoosterKind kind = prize switch
+                var parts = saved.Split(',');
+                if (parts.Length == DailyLoginRewards.Length)
                 {
-                    5 => BoosterKind.Slot,
-                    6 => BoosterKind.SweetPick,
-                    7 => BoosterKind.Ufo,
-                    _ => (BoosterKind)UnityEngine.Random.Range(0, 4)
-                };
-                int uses = BoosterUses(kind);
-                PlayerPrefs.SetInt(BoosterUsesKey(kind), (int)Math.Min(int.MaxValue, (long)uses + 1));
-                DailyBooster = kind;
-                PlayerPrefs.SetInt(DailyPrizeKindKey, (int)kind + 1);
-                description = "+1 " + BoosterName(kind).ToUpperInvariant();
+                    var parsed = new int[DailyLoginRewards.Length];
+                    bool ok = true;
+                    int seen = 0;
+                    for (int i = 0; i < parsed.Length; i++)
+                    {
+                        if (!int.TryParse(parts[i], out parsed[i]) || parsed[i] < 0 || parsed[i] >= parsed.Length || (seen & (1 << parsed[i])) != 0)
+                        { ok = false; break; }
+                        seen |= 1 << parsed[i];
+                    }
+                    if (ok) return parsed;
+                }
             }
-            if (prize < DailyCoinRewards.Length) PlayerPrefs.SetInt(DailyPrizeKindKey, 0);
+            var order = new int[DailyLoginRewards.Length];
+            for (int i = 0; i < order.Length; i++) order[i] = i;
+            for (int i = order.Length - 1; i > 0; i--)
+            {
+                int j = pick != null ? pick(i + 1) : UnityEngine.Random.Range(0, i + 1);
+                (order[i], order[j]) = (order[j], order[i]);
+            }
+            PlayerPrefs.SetString(DailyBasketOrderKey, string.Join(",", order));
+            PlayerPrefs.Save();
+            return order;
+        }
 
+        // DailyLoginPopup.OpenReward (RID 12783) + ClearDailyRewardInfos (RID 6708).
+        internal bool TryClaimDailyBasket(int basketIndex, out Prize chosen, out int[] order)
+        {
+            chosen = default;
+            order = null;
+            int today = LocalCalendarDate;
+            if (!DailyUnlocked || today <= LastDailyClaimDate || basketIndex < 0 || basketIndex >= DailyLoginRewards.Length)
+                return false;
+            order = GetDailyBasketOrder();
+            chosen = DailyLoginRewards[order[basketIndex]];
+            GrantPrizes(new[] { chosen });
+            DailyBooster = null;
+            string description = chosen.Type switch
+            {
+                1 => "+" + chosen.Amount + " GOLD",
+                3 => chosen.Amount + "m HEARTS",
+                17 => chosen.Amount + "m 2× SPEED",
+                _ => chosen.ToString()
+            };
+            PlayerPrefs.SetInt(DailyPrizeKindKey, chosen.Type);
+            PlayerPrefs.SetInt(DailyPrizeAmountKey, chosen.Amount);
             PlayerPrefs.SetInt(DailyClaimDateKey, today);
-            PlayerPrefs.SetInt(DailyClaimDayKey, day);
+            PlayerPrefs.SetInt(DailyClaimDayKey, LastDailyRewardDay % DailyRewardDays + 1);
             PlayerPrefs.SetString(DailyPrizeKey, description);
+            PlayerPrefs.DeleteKey(DailyBasketOrderKey);
             PlayerPrefs.Save();
             return true;
         }
 
+        internal bool TryClaimDailyReward(int day) => TryClaimDailyBasket(Mathf.Clamp(day - 1, 0, DailyLoginRewards.Length - 1), out _, out _);
+
         internal bool TryReclaimDailyReward()
         {
             if (!DailyReclaimAvailable) return false;
-            int kind = PlayerPrefs.GetInt(DailyPrizeKindKey, 0);
-            if (kind == 0)
+            int type = PlayerPrefs.GetInt(DailyPrizeKindKey, 0);
+            int amount = PlayerPrefs.GetInt(DailyPrizeAmountKey, 0);
+            if (type == 1 || type == 3 || type == 17)
+                GrantPrizes(new[] { new Prize(type, amount) });
+            else if (type == 0)
             {
-                int amount = 0;
                 string prize = DailyPrize.Replace("+", "").Replace(" GOLD", "");
                 int.TryParse(prize, out amount);
                 SetGold((int)Math.Min(int.MaxValue, (long)gold + amount));
             }
             else
             {
-                BoosterKind booster = (BoosterKind)Mathf.Clamp(kind - 1, 0, 3);
+                BoosterKind booster = (BoosterKind)Mathf.Clamp(type - 1, 0, 3);
                 int uses = BoosterUses(booster);
                 PlayerPrefs.SetInt(BoosterUsesKey(booster), (int)Math.Min(int.MaxValue, (long)uses + 1));
             }
@@ -475,6 +528,8 @@ namespace FLow
             long now = UtcSeconds;
             if (!force && now == lastHeartDisplaySecond) return;
             lastHeartDisplaySecond = now;
+            RefreshMonthlyLeaderboard();
+            RefreshEvents();
             RefreshSeason();
             RefreshFoodStreak();
             int missing = MissingHeartSeconds(now);
@@ -513,10 +568,12 @@ namespace FLow
             if (freeTrial == kind)
             {
                 freeTrial = null;
+                StartCardAttempt();
                 return true;
             }
             int uses = BoosterUses(kind);
             if (uses == 0) return false;
+            StartCardAttempt();
             PlayerPrefs.SetInt(BoosterUsesKey(kind), uses - 1);
             PlayerPrefs.Save();
             return true;
@@ -611,6 +668,7 @@ namespace FLow
             gameplayTime = 0f;
             lastTrayArrivalFrame = -1;
             attemptId++;
+            cannonActive=false;
             speedAdPending = rewardedSpeed2 = rewardedSpeed3 = false;
             gameplaySpeed = HighestUnlockedSpeed;
             SlimeSlotUsed = false;
@@ -673,14 +731,16 @@ namespace FLow
             message = "Tap a SLIME. It eats exposed points of the same colour.";
             loading = false;
             ui.UpdateAll();
+            BeginAttempt();
             ui.BeginTutorials(loaded);
+
         }
 
         public void SelectQueueColumn(int column) => SelectQueuePiece(column, 0);
 
         internal void SelectQueuePiece(int column, int depth)
         {
-            if (!playing || loading || completed || speedAdPending || queue == null || board == null || ui.IsUfoAnimating) return;
+            if (CannonBusy || !playing || loading || completed || speedAdPending || queue == null || board == null || ui.IsUfoAnimating) return;
             if ((ui.IsPaused && !ui.TeachingFirstMove) || ui.IsQueueColumnMoving(column)) return;
             bool priority = Targeting == BoosterKind.SweetPick;
             if (!priority && (depth != 0 || Targeting.HasValue)) return;
@@ -688,6 +748,7 @@ namespace FLow
             var piece = queue.Peek(column, depth);
             if (piece == null || (priority && (!piece.IsToggleOpen || piece.Kind == "PipeQueueBlockDef"))) return;
 
+            StartCardAttempt();
             if (piece.IsFrozen)
             {
                 message = "ICE: " + piece.FreezeLeft + " layers. Select other blocks to thaw it.";
@@ -752,7 +813,7 @@ namespace FLow
                 Open(levelNumber);
                 return;
             }
-            if (!playing || ui.IsScreenTransitioning) return;
+            if (!playing || CannonBusy || ui.IsScreenTransitioning) return;
             if (!IsSpeedUnlocked(gameplaySpeed)) gameplaySpeed = HighestUnlockedSpeed;
             ui.RefreshSpeedPurchase();
             if (ui.IsUfoAnimating)
@@ -913,7 +974,7 @@ namespace FLow
 
         internal void AutoWin()
         {
-            if (!TestMode || !playing || loading || completed || board == null || speedAdPending ||
+            if (!TestMode || CannonBusy || !playing || loading || completed || board == null || speedAdPending ||
                 ui.IsPaused || ui.IsScreenTransitioning || Targeting.HasValue) return;
 
             pickupClaims.Clear();
@@ -931,12 +992,13 @@ namespace FLow
             int before = gold;
             SetGold((int)Math.Min(int.MaxValue, (long)gold + WinGold));
             WinGoldGranted = gold - before;
+            EndAttempt(true,autoWin);
             RecordFoodStreakWin();
             message = "PIXEL ART CLEARED! +" + WinGoldGranted + " GOLD";
             if (PassUnlocked && levelNumber >= PassLevel)
             {
-                AdvancePass();
-                message += "   +" + KeysPerWin + " KEYS";
+                int gainedKeys = AdvancePass(Difficulty);
+                message += "   +" + gainedKeys + (gainedKeys == 1 ? " KEY" : " KEYS");
             }
             int next = Mathf.Min(FlowLevelRepository.MaxLevel, levelNumber + 1);
             PlayerPrefs.SetInt("FLow.Level", next);
@@ -952,7 +1014,7 @@ namespace FLow
 
         private bool CanUseBooster(BoosterKind kind)
         {
-            if (!BoosterUnlocked(kind)) return false;
+            if (CannonBusy || !BoosterUnlocked(kind)) return false;
             if (Targeting.HasValue && Targeting != kind) return false;
             if (!playing || loading || completed || speedAdPending || board == null || ui.IsPaused) return false;
             if (BoosterUses(kind) > 0) return true;
@@ -975,7 +1037,7 @@ namespace FLow
 
         public void SweetPick() => ToggleTarget(BoosterKind.SweetPick);
         public void UFO() => ToggleTarget(BoosterKind.Ufo);
-        public void StarBlaster() => ToggleTarget(BoosterKind.Blaster);
+        public void StarBlaster() => ActivateCannon();
 
         internal void CancelTarget()
         {
@@ -989,49 +1051,34 @@ namespace FLow
             if (kind == BoosterKind.SweetPick && !HasFreeTraySlot && Targeting != kind) return;
             if (!CanUseBooster(kind)) return;
             if (Targeting == kind) { CancelTarget(); return; }
-            else
-            {
-                Targeting = kind;
-            }
+            // RIDs 10235, 10254 and 10293 start the attempt before target confirmation.
+            StartCardAttempt();
+            Targeting = kind;
             ui.UpdateAll();
         }
 
         internal void UseBoardBooster(int x, int y)
         {
             if (!playing || loading || completed || speedAdPending || board == null || ui.IsPaused) return;
-            if (Targeting != BoosterKind.Blaster && Targeting != BoosterKind.Ufo) return;
+            if (Targeting != BoosterKind.Ufo || CannonBusy) return;
             var selected = board.CellAt(x, y);
             if (!board.CanBoost(selected) || pickupClaims.Contains(selected)) return;
-            var kind = Targeting.Value;
-            bool color = kind == BoosterKind.Ufo;
-            if (!ConsumeBooster(kind)) return;
-
+            if (!ConsumeBooster(BoosterKind.Ufo)) return;
             Targeting = null;
-            int left = color ? 0 : Mathf.Clamp(x - 1, 0, Mathf.Max(0, board.Width - 4));
-            int top = color ? 0 : Mathf.Clamp(y - 1, 0, Mathf.Max(0, board.Height - 4));
-            int right = color ? board.Width : Mathf.Min(board.Width, left + 4);
-            int bottom = color ? board.Height : Mathf.Min(board.Height, top + 4);
-            if (!color)
-            {
-                ui.BeginSlam(left, top, right, bottom, () => ResolveBoardBooster(left,top,right,bottom,null));
-                ui.UpdateAll();
-                return;
-            }
             int colorId = selected.ColorId;
-            ui.BeginCosmic(x, y, colorId, () => ResolveBoardBooster(left, top, right, bottom, colorId));
+            ui.BeginCosmic(x, y, colorId, () => ResolveBoardBooster(colorId));
             ui.UpdateAll();
         }
 
-        private void ResolveBoardBooster(int left, int top, int right, int bottom, int? color)
+        private void ResolveBoardBooster(int color)
         {
             int keys = board.KeysObtained;
-            for (int row = top; row < bottom; row++)
-            for (int col = left; col < right; col++)
+            for (int row = 0; row < board.Height; row++)
+            for (int col = 0; col < board.Width; col++)
             {
                 var cell = board.CellAt(col, row);
-                if (!board.CanBoost(cell) || pickupClaims.Contains(cell) || (color.HasValue && cell.ColorId != color.Value)) continue;
-                if (!color.HasValue) ui.ScatterPixel(col,row,cell.ColorId);
-                else ui.CaptureCosmicPixel(col, row);
+                if (!board.CanBoost(cell) || pickupClaims.Contains(cell) || cell.ColorId != color) continue;
+                ui.CaptureCosmicPixel(col, row);
                 var owner = tray.Find(piece => piece.ColorId == cell.ColorId && piece.UnitsLeft > 0);
                 if (owner != null) owner.UnitsLeft--;
                 else queue.SpendColor(cell.ColorId);

@@ -9,7 +9,8 @@ namespace FLow
     {
         private readonly Dictionary<int,Sprite> foodPrizeArt = new Dictionary<int,Sprite>();
         private Sprite foodCookie;
-        private RectTransform foodHomeIcon, foodArea, foodBar, foodGoldSlot;
+        private RectTransform foodHomeIcon, foodArea, foodBar, foodGoldSlot, foodTutorialOverlay;
+        private FlowSpinMesh foodHeaderFlag, foodReceiptFx, foodReceiptFlag;
         private Button foodButton;
         private Text foodTag, foodClock, foodTotal, foodProgress;
         private ScrollRect foodScroll;
@@ -45,7 +46,7 @@ namespace FLow
         private void BuildFoodStreak()
         {
             var hit = AddImage(home,"Food Streak",Color.clear,false);
-            Place(hit.rectTransform,.72f,.73f,.92f,.84f);
+            Place(hit.rectTransform,.78f,.825f,.96f,.915f);
             var badge = NewRect("Food badge",hit.transform);
             var plate = HomeBadgeFrame(badge,"Food caption");
             foodHomeIcon = FoodPicture(badge,"Cookie",foodCookie,.16f,.24f,.84f,1.04f).rectTransform;
@@ -88,6 +89,8 @@ namespace FLow
             OpenFeature(foodArea,foodGoldSlot);
             displayedFoodStage = -1;
             RefreshFoodPanel();
+            if (foodTutorialOverlay != null)
+                foodTutorialOverlay.gameObject.SetActive(!game.FoodStreakTutorialSeen);
         }
 
         private void BuildFoodPanel()
@@ -107,6 +110,13 @@ namespace FLow
             Place(body,.077f,.078f,.923f,.82f);
             var header = AddImageBox(body,"Cookie score",0,.79f,1,1,FromHex("9E441F"));
             FoodPicture(header,"Cookie",foodCookie,.01f,.07f,.25f,.97f);
+            if (Resources.Load<TextAsset>("Flow/Events/StreakFlagactive") != null)
+            {
+                var flagRect = NewRect("Streak flag", header);
+                Place(flagRect, .82f, .52f, .98f, 1.02f);
+                foodHeaderFlag = flagRect.gameObject.AddComponent<FlowSpinMesh>();
+                foodHeaderFlag.Clip("Flow/Events/StreakFlag", "active", 120f);
+            }
             foodTotal = ProfileText(header,"Cookies","",.265f,.5f,.975f,.985f,31,TextAnchor.MiddleLeft);
             foodTotal.color = FromHex("FFED89");
             var track = AddImageBox(header,"Progress",.25f,.10f,.96f,.49f,FromHex("572733"));
@@ -155,6 +165,36 @@ namespace FLow
                 foodRows.Add((row.GetComponent<Image>(),status));
             }
             ProfileText(body,"Hint","Scroll for more  •  Rewards auto-collected",0,0,1,.071f,22);
+
+            // FoodStreakTutorial overlay (mirrors RID 13092/13398) + Help button.
+            foodTutorialOverlay = AddImageBox(frame, "Food Streak tutorial", .05f, .14f, .95f, .83f, new Color(.22f, .09f, .06f, .96f));
+            var tutCard = AddImageBox(foodTutorialOverlay, "Card", .03f, .03f, .97f, .97f, FromHex("FFF6DE"));
+            ProfileText(tutCard, "Heading", "Food Streak!", .05f, .80f, .95f, .95f, 32);
+            if (Resources.Load<TextAsset>("Flow/Events/StreakWarnx100") != null)
+            {
+                var preview = NewRect("Streak preview", tutCard);
+                Place(preview, .22f, .50f, .78f, .80f);
+                preview.gameObject.AddComponent<FlowSpinMesh>().Clip("Flow/Events/StreakWarn", "x100", 520f);
+            }
+            ProfileText(tutCard, "Body",
+                "Win consecutive levels to raise your cookie multiplier:\n×1 → ×5 → ×10 → ×25 → ×100!\n\n" +
+                "Normal (+1), Hard (+3), Extreme (+5) base cookies.\n" +
+                "Leaving or failing a level resets your streak multiplier.",
+                .05f, .20f, .95f, .52f, 20);
+            AddHomeControl(tutCard, "Got it", null, "Got It!", .22f, .04f, .78f, .18f, HomeTone.Lime, () =>
+            {
+                game.MarkFoodStreakTutorialSeen();
+                foodTutorialOverlay.gameObject.SetActive(false);
+            });
+            foodTutorialOverlay.gameObject.SetActive(false);
+
+            var help = AddIconButton(frame, "Food Streak info", settingsIcon, .02f, .865f, .14f, .975f,
+                () => foodTutorialOverlay.gameObject.SetActive(!foodTutorialOverlay.gameObject.activeSelf));
+            var face = AddImage(help.transform, "Info face", Color.white, false);
+            face.sprite = BuildPassInfoFace();
+            face.preserveAspect = true;
+            Place(face.rectTransform, .13f, .314f, .87f, .744f);
+
             featurePanels.Add(overlay);
             overlay.gameObject.SetActive(false);
         }
@@ -208,7 +248,19 @@ namespace FLow
             Place(area,.085f,.09f,.915f,.883f);
             foodReceiptBody = RewardFrame(area,"Food Streak reward","Food Streak");
             RegisterPopup(foodReceipt,foodReceiptBody);
+            if (Resources.Load<TextAsset>("Flow/Events/StreakFxfx_appear") != null)
+            {
+                var fxRect = NewRect("Streak FX", foodReceiptBody);
+                Place(fxRect, .10f, .50f, .90f, .92f);
+                foodReceiptFx = fxRect.gameObject.AddComponent<FlowSpinMesh>();
+            }
             FoodPicture(foodReceiptBody,"Cookie",foodCookie,.35f,.608f,.65f,.818f);
+            if (Resources.Load<TextAsset>("Flow/Events/StreakFlag1change_full") != null)
+            {
+                var flagRect = NewRect("Streak flag", foodReceiptBody);
+                Place(flagRect, .66f, .62f, .86f, .82f);
+                foodReceiptFlag = flagRect.gameObject.AddComponent<FlowSpinMesh>();
+            }
             foodReceiptScore = ProfileText(foodReceiptBody,"Points","",.08f,.543f,.92f,.614f,31);
             foodReceiptTitle = ProfileText(foodReceiptBody,"Milestone","",.075f,.459f,.925f,.55f,32);
             foodReceiptItems = AddImageBox(foodReceiptBody,"Rewards",.1f,.232f,.9f,.448f,FromHex("FFF2C9"));
@@ -239,6 +291,8 @@ namespace FLow
             foodReceiptDue = false;
             popupBodies[outcomeOverlay].gameObject.SetActive(false);
             foodReceipt.gameObject.SetActive(true);
+            foodReceiptFx?.Clip("Flow/Events/StreakFx", "fx_appear", 1129f, repeat: false, after: "fx_interact");
+            foodReceiptFlag?.Clip("Flow/Events/StreakFlag", "1change_full", 120f, repeat: false, after: "active");
             foodReceiptScore.text = $"+{CookieCount(game.FoodEarned)}   (×{game.FoodWinFactor} streak)";
             int first = game.FoodFirstReward, end = game.FoodRewardEnd;
             foodReceiptTitle.text = end == first+1 ? $"Milestone {end} reached!" : $"Milestones {first+1} - {end} reached!";

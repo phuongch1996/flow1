@@ -13,9 +13,14 @@ namespace FLow
             public override string ToString() => Type switch
             {
                 1 => Amount + " gold",
-                3 => "Infinite hearts " + Amount + "m",
-                17 => "Speed 2× " + Amount + "m",
+                3 => Amount >= 1440 && Amount % 1440 == 0 ? "Infinite hearts " + (Amount / 1440) + "d" : "Infinite hearts " + Amount + "m",
+                17 => Amount >= 1440 && Amount % 1440 == 0 ? "Speed 2× " + (Amount / 1440) + "d" : "Speed 2× " + Amount + "m",
+                15 => "Avatar "+Amount,
+                16 => "Frame "+Amount,
                 18 => "Max hearts +3",
+                >=53 and <=56 => Amount switch {
+                    1=>"Basic Pack",2=>"Rare Pack",3=>"Epic Pack",4=>"Special Pack",_=>"Unknown pack"
+                },
                 _ => Amount + "x " + BoosterName((BoosterKind)(Type - 8))
             };
         }
@@ -67,26 +72,51 @@ namespace FLow
             new Tier(25, new[] { new Prize(1, 300), new Prize(8, 1), new Prize(9, 1), new Prize(11, 1), new Prize(17, 15) }, new[] { new Prize(1, 1000), new Prize(8, 2), new Prize(11, 2), new Prize(10, 2), new Prize(17, 40) }),
         };
 
-        // Flow tuning. The reference stores stage costs independently of season settings.
-        internal const int KeysPerWin = 3;
-        const int SeasonDays = 30, BankStep = 5, BankCoins = 100, BankCap = 5000;
+        // BattlePassManager..cctor (0xc68ba0) & GPGameWinState.BattlePassKeyCollectTemp (RID 11038):
+        // Normal = 1 key, Hard = 3 keys, Extreme = 5 keys; Bonus Bank = 10 keys -> 125 gold (cap 5000), 30 days.
+        internal static int PassKeysForDifficulty(int difficulty) => difficulty switch
+        {
+            2 => 5,
+            1 => 3,
+            _ => 1
+        };
+        internal const int KeysPerWin = 1;
+        internal const int SeasonDays = 30, BankStep = 10, BankCoins = 125, BankCap = 5000;
+        private const string PassTutorialKey = "FLow.Tutorial.BattlePass";
+        private const string PassFlyKeysKey = "FLow.Pass.PendingFlyKeys";
+        internal bool PassTutorialSeen => PlayerPrefs.GetInt(PassTutorialKey, 0) != 0;
+        internal int PendingPassFlyKeys => PlayerPrefs.GetInt(PassFlyKeysKey, 0);
+        internal int ConsumePassFlyKeys()
+        {
+            int n = PendingPassFlyKeys;
+            if (n > 0) { PlayerPrefs.SetInt(PassFlyKeysKey, 0); PlayerPrefs.Save(); }
+            return n;
+        }
+        internal void MarkPassTutorialSeen()
+        {
+            PlayerPrefs.SetInt(PassTutorialKey, 1);
+            PlayerPrefs.Save();
+        }
         const string PassKey = "FLow.Pass.v1";
         [Serializable]
         sealed class Season
         {
             public long end;
             public int stage, apples, freeMask, premiumMask; // Keep the original JSON field for key balances.
-            public bool premium;
+            public bool premium, bonusBankClaimed;
         }
 
         Season season;
         long infiniteUntil;
-        internal int HeartLimit => MaxHearts + (PassUnlocked && season != null && (season.premiumMask & 1) != 0 ? 3 : 0);
+        internal int HeartLimit => MaxHearts + (PassUnlocked && season != null && Remaining > 0 && (season.premiumMask & 1) != 0 ? 3 : 0);
         internal long InfiniteSeconds => Math.Max(0, infiniteUntil - UtcSeconds);
         internal int Stage => season?.stage ?? 0;
         internal bool Premium => PassUnlocked && season != null && season.premium;
         internal long Remaining => PassUnlocked && season != null ? Math.Max(0, season.end - UtcSeconds) : 0;
         internal int Bank => Stage == Tiers.Length - 1 ? Math.Min(BankCap, season.apples / BankStep * BankCoins) : 0;
+        internal bool BonusBankClaimed => season != null && season.bonusBankClaimed;
+        // BattlePassManager.CanClaimBonusBank (RID 11624): Stage >= max && Bank >= TargetBonusBankCoin && !claimed && Premium.
+        internal bool CanClaimBonusBank => PassUnlocked && Premium && Remaining > 0 && Stage == Tiers.Length - 1 && Bank >= BankCap && !season.bonusBankClaimed;
         internal float PassFill => !PassUnlocked ? 0f : Stage == Tiers.Length - 1 ? (float)Bank / BankCap : (float)season.apples / Tiers[Stage + 1].Cost;
         internal string Progress => !PassUnlocked ? "" : Stage == Tiers.Length - 1
             ? Bank + "/" + BankCap
@@ -108,7 +138,7 @@ namespace FLow
             if (season != null)
             {
                 int before = gold;
-                int payout = Premium ? Bank : 0;
+                int payout = Premium && !season.bonusBankClaimed ? Bank : 0;
                 for (int i = 0; i <= Stage; i++)
                 {
                     GrantTrack(i, false);
@@ -137,17 +167,20 @@ namespace FLow
             return result;
         }
 
-        void AdvancePass()
+        int AdvancePass(int difficulty = 0)
         {
             RefreshSeason();
-            season.apples += KeysPerWin;
+            int gained = PassKeysForDifficulty(difficulty);
+            season.apples += gained;
             while (Stage + 1 < Tiers.Length && season.apples >= Tiers[Stage + 1].Cost)
             {
                 season.stage++;
                 season.apples -= Tiers[Stage].Cost;
             }
             season.apples = Math.Min(season.apples, BankCap / BankCoins * BankStep);
+            PlayerPrefs.SetInt(PassFlyKeysKey, PendingPassFlyKeys + gained);
             SavePass();
+            return gained;
         }
 
         internal bool Taken(int index, bool paid) =>
@@ -164,6 +197,18 @@ namespace FLow
         internal bool Claim(int index, bool paid)
         {
             if (Remaining == 0 || !GrantTrack(index, paid)) return false;
+            SavePass();
+            PlayerPrefs.Save();
+            return true;
+        }
+
+        // BattlePassBonusBank.OnClaimBtnClick (RID 11540 / RID 11660).
+        internal bool TryClaimBonusBank()
+        {
+            RefreshSeason();
+            if (!CanClaimBonusBank) return false;
+            season.bonusBankClaimed = true;
+            AddPassGold(Bank);
             SavePass();
             PlayerPrefs.Save();
             return true;
@@ -188,7 +233,7 @@ namespace FLow
             return true;
         }
 
-        private void GrantPrizes(Prize[] prizes)
+        private void GrantPrizes(Prize[] prizes,bool savePacks=true)
         {
             foreach (var item in prizes)
             {
@@ -199,6 +244,17 @@ namespace FLow
                     case 3:
                         infiniteUntil = Math.Max(infiniteUntil, UtcSeconds) + amount * 60;
                         PlayerPrefs.SetString(PassKey + ".Life", infiniteUntil.ToString());
+                        break;
+                    // GameRewardManager.OnApplyReward (RID 7472) indexes the catalog by amount.
+                    case >=53 and <=56:
+                        if(amount<1 || amount>packCatalog.packs.Length)
+                            throw new ArgumentOutOfRangeException(nameof(amount),"Invalid album pack index");
+                        GrantAlbumPack(packCatalog.packs[amount-1].id);
+                        if(savePacks)SaveEvents();
+                        break;
+                    case 15:
+                    case 16:
+                        if (Live != null && amount >= 0 && amount < 31) Live.albumCosmetics |= 1 << amount;
                         break;
                     case 17: GrantDoubleSpeed(amount); break;
                     case 18: break; // HeartLimit reads the premium stage-zero flag.
@@ -536,6 +592,7 @@ namespace FLow
             var locks = new Image[rows,2];
             var claims = new Image[rows,2];
             var rewards = new RectTransform[rows,2];
+            Image bankLock = null, bankClaim = null;
             void UpdateClock()
             {
                 var time = TimeSpan.FromSeconds(game.Remaining);
@@ -574,6 +631,12 @@ namespace FLow
                         reward.localScale = Vector3.one * (ready ? .86f : 1f);
                     }
                 }
+                if (bankClaim != null) bankClaim.gameObject.SetActive(game.CanClaimBonusBank);
+                if (bankLock != null)
+                {
+                    bankLock.sprite = skin.Icon(game.BonusBankClaimed ? "Check" : "Lock");
+                    bankLock.gameObject.SetActive(game.BonusBankClaimed || !game.Premium);
+                }
             }
             PassTap(activate,() =>
             {
@@ -606,9 +669,23 @@ namespace FLow
                     if (bank)
                     {
                         var bankArt = PassPicture(reward,"Bonus Bank",skin.Icon(paid ? "Bank" : "Coin"),29,0,130,108,true);
-                        PassLabel(skin,reward,paid ? "Bonus Bank" : "5 drops = 100 gold",12,105,164,44,25);
+                        PassLabel(skin,reward,paid ? "Bonus Bank" : "10 keys = 125 gold",12,105,164,44,25);
                         PassTap(bankArt,()=>Preview("Bonus Bank",
-                            $"5 extra slime drops = 100 gold\nPremium players receive the bank balance at season end.\n{game.Bank} gold saved"));
+                            $"10 extra keys = 125 gold (max 5,000)\nPremium players can claim once full or at season end.\n{game.Bank} / {FlowGame.BankCap} gold saved"));
+                        if (paid)
+                        {
+                            bankLock = PassPicture(card, "Bank Status", skin.Icon("Lock"), 151, 126, 61, 69, true);
+                            bankClaim = PassPicture(card, "Claim Bank", skin.Claim, 14, 143, 160, 64);
+                            PassLabel(skin, bankClaim.transform, "Claim", 7, 0, 146, 54, 35, "355400");
+                            PassTap(bankClaim, () =>
+                            {
+                                int before = game.Gold;
+                                if (!game.TryClaimBonusBank()) return;
+                                game.Audio.EventSound("ui_ShowReward");
+                                AwardGold(bankArt.rectTransform, game.Gold - before);
+                                Draw();
+                            });
+                        }
                         continue;
                     }
                     var tier = FlowGame.Tiers[row];
@@ -673,6 +750,12 @@ namespace FLow
                 {
                     Preview("Season ended","Unclaimed rewards collected.\nBonus Bank  +" + payout + " gold");
                     AwardGold(seasonCoins,receivedGold,alreadyShown);
+                }
+                else if (!game.PassTutorialSeen)
+                {
+                    game.MarkPassTutorialSeen();
+                    Preview("Food Pass",
+                        "Win levels from Lv 35 for Pass keys!\nNormal +1 • Hard +3 • Extreme +5\n30 stages & Bonus Bank\n(10 keys = 125 gold, max 5,000)");
                 }
             };
             tickPass = () =>

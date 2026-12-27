@@ -109,6 +109,76 @@ namespace FLow
             return false;
         }
 
+        // RIDs 7914, 7915, 7964-7974, 8126-8131. Select a column weighted by matching boxes,
+        // then independently select one matching box (including unopened normal/fire pipes).
+        private const int PipeFireType = 2;
+
+        internal static bool CannonMatch(QueuePiece p,int color,bool fire) =>
+            p!=null && p.UnitsLeft>0 && (fire ? p.Kind=="IceMelterQueueBlockDef" :
+                p.ColorId==color && p.Kind!="IceMelterQueueBlockDef" &&
+                p.Kind!="TrayKeyQueueBlockDef" && p.Kind!="RocketQueueBlockDef");
+
+        internal bool SpendCannonUnit(int color,Func<int,int> pick,bool fire=false)
+        {
+            var eligible=new List<(int column,int index,int sub)>();
+            for(int column=0;column<lines.Length;column++)
+            for(int index=0;index<lines[column].Count;index++)
+            {
+                var p=lines[column][index];
+                if(p.Kind=="PipeQueueBlockDef")
+                {
+                    if(p.PipeBlocks==null)continue;
+                    for(int j=0;j<p.PipeBlocks.Length;j++)
+                    {
+                        var part=p.PipeBlocks[j];
+                        if(part==null || part.unitCount<=0)continue;
+                        if(fire ? part.type==PipeFireType : part.type!=PipeFireType && part.colorID==color)
+                            eligible.Add((column,index,j));
+                    }
+                }
+                else if(CannonMatch(p,color,fire))
+                    eligible.Add((column,index,-1));
+            }
+            if(eligible.Count==0)return false;
+            int chosen=eligible[pick(eligible.Count)].column;
+            int first=eligible.FindIndex(e=>e.column==chosen);
+            int count=eligible.FindLastIndex(e=>e.column==chosen)-first+1;
+            var target=eligible[first+pick(count)];
+            var owner=lines[chosen][target.index];
+            if(target.sub>=0)
+            {
+                if(--owner.PipeBlocks[target.sub].unitCount>0)return true;
+                owner.PipeBlocks=Array.FindAll(owner.PipeBlocks,p=>p!=null && p.unitCount>0);
+                if(owner.PipeBlocks.Length>0)return true;
+            }
+            else if(--owner.UnitsLeft>0)return true;
+            int linkGroup=owner.LinkGroupId;
+            lines[chosen].RemoveAt(target.index);
+            UpdateColumnPositions(chosen);
+            if(linkGroup!=0)ReleaseLinkGroup(linkGroup);
+            return true;
+        }
+
+        private void ReleaseLinkGroup(int linkGroup)
+        {
+            for(int column=0;column<lines.Length;column++)
+            {
+                bool removed=false;
+                for(int i=lines[column].Count-1;i>=0;i--)
+                {
+                    var piece=lines[column][i];
+                    if(piece.LinkGroupId!=linkGroup)continue;
+                    if(piece.UnitsLeft<=0)
+                    {
+                        lines[column].RemoveAt(i);
+                        removed=true;
+                    }
+                    else piece.LinkGroupId=0;
+                }
+                if(removed)UpdateColumnPositions(column);
+            }
+        }
+
         internal void SpendColor(int color)
         {
             for (int column = 0; column < Columns; column++)
@@ -265,7 +335,8 @@ namespace FLow
                 {
                     Column = column, Row = p.Row, ColorId = sub.colorID,
                     UnitsLeft = Math.Max(0, sub.unitCount),
-                    Kind = sub.type == PipeColorSwapType ? "ColorSwapQueueBlockDef" : "PipePartPrototype",
+                    Kind = sub.type == PipeColorSwapType ? "ColorSwapQueueBlockDef"
+                        : sub.type == PipeFireType ? "IceMelterQueueBlockDef" : "PipePartPrototype",
                     IsToggleOpen = true, GroupId = sub.groupId
                 });
             }

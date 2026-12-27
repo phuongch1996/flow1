@@ -1,0 +1,110 @@
+{
+  "rates": [
+    100,
+    60,
+    25
+  ],
+  "fallback": 10,
+  "maximum": 3,
+  "normal": {
+    "rule": 1,
+    "rarities": [
+      600,
+      300,
+      100,
+      0
+    ],
+    "sets": [
+      {
+        "weight": 40,
+        "earlyEnabled": true,
+        "early": 2.0,
+        "finishEnabled": true,
+        "finish": 1.0,
+        "power": 2.0,
+        "missEnabled": true,
+        "miss": 0.10000000149011612,
+        "newEnabled": true,
+        "fresh": 2.0,
+        "guarantee": true,
+        "limit": 1,
+        "priority": 1
+      },
+      {
+        "weight": 24,
+        "earlyEnabled": true,
+        "early": 1.0,
+        "finishEnabled": true,
+        "finish": 1.0,
+        "power": 2.0,
+        "missEnabled": true,
+        "miss": 0.10000000149011612,
+        "newEnabled": true,
+        "fresh": 2.0,
+        "guarantee": true,
+        "limit": 2,
+        "priority": 1
+      },
+      {
+        "weight": 16,
+        "earlyEnabled": false,
+        "early": 0.0,
+        "finishEnabled": true,
+        "finish": 1.0,
+        "power": 2.0,
+        "missEnabled": true,
+        "miss": 0.10000000149011612,
+        "newEnabled": true,
+        "fresh": 2.0,
+        "guarantee": true,
+        "limit": 35,
+        "priority": 1
+      },
+      {
+        "weight": 5,
+        "earlyEnabled": false,
+        "early": 0.0,
+        "finishEnabled": true,
+        "finish": 0.5,
+        "power": 2.0,
+        "missEnabled": true,
+        "miss": 0.029999999329447746,
+        "newEnabled": true,
+        "fresh": 1.5,
+        "guarantee": true,
+        "limit": 40,
+        "priority": 1
+      },
+      {
+        "weight": 3,
+        "earlyEnabled": false,
+        "early": 0.0,
+        "finishEnabled": true,
+        "finish": 1.0,
+        "power": 2.0,
+        "missEnabled": true,
+        "miss": 0.10000000149011612,
+        "newEnabled": true,
+        "fresh": 2.0,
+        "guarantee": true,
+        "limit": 30,
+        "priority": 1
+      },
+      {
+        "weight": 2,
+        "earlyEnabled": false,
+        "early": 0.0,
+        "finishEnabled": true,
+        "finish": 0.5,
+        "power": 2.0,
+        "missEnabled": true,
+        "miss": 0.029999999329447746,
+        "newEnabled": true,
+        "fresh": 1.5,
+        "guarantee": true,
+        "limit": 45,
+        "priority": 1
+      }
+    ]
+  }
+}

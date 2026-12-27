@@ -1,0 +1,1376 @@
+{
+  "packs": [
+    {
+      "id": "BasicPack",
+      "ruleIds": [
+        4,
+        5
+      ],
+      "productKey": 24
+    },
+    {
+      "id": "RarePack",
+      "ruleIds": [
+        6,
+        7,
+        7
+      ],
+      "productKey": 25
+    },
+    {
+      "id": "EpicPack",
+      "ruleIds": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "productKey": 26
+    },
+    {
+      "id": "SpecialPack",
+      "ruleIds": [
+        12,
+        13,
+        14,
+        15,
+        15
+      ],
+      "productKey": 27
+    }
+  ],
+  "offers": [
+    {
+      "key": 30,
+      "prizes": [
+        {
+          "type": 17,
+          "amount": 8
+        },
+        {
+          "type": 1,
+          "amount": 2000
+        }
+      ]
+    },
+    {
+      "key": 31,
+      "prizes": [
+        {
+          "type": 1,
+          "amount": 1000
+        },
+        {
+          "type": 8,
+          "amount": 1
+        },
+        {
+          "type": 9,
+          "amount": 1
+        },
+        {
+          "type": 53,
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": 32,
+      "prizes": [
+        {
+          "type": 1,
+          "amount": 2000
+        },
+        {
+          "type": 8,
+          "amount": 1
+        },
+        {
+          "type": 9,
+          "amount": 1
+        },
+        {
+          "type": 11,
+          "amount": 1
+        },
+        {
+          "type": 54,
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "key": 33,
+      "prizes": [
+        {
+          "type": 1,
+          "amount": 3000
+        },
+        {
+          "type": 17,
+          "amount": 12
+        },
+        {
+          "type": 9,
+          "amount": 1
+        },
+        {
+          "type": 11,
+          "amount": 1
+        },
+        {
+          "type": 10,
+          "amount": 1
+        },
+        {
+          "type": 55,
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "key": 1,
+      "prizes": [
+        {
+          "type": 3,
+          "amount": 15
+        },
+        {
+          "type": 54,
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "key": 2,
+      "prizes": [
+        {
+          "type": 8,
+          "amount": 1
+        },
+        {
+          "type": 9,
+          "amount": 1
+        },
+        {
+          "type": 11,
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "rule": 4,
+      "rarities": [
+        1000,
+        0,
+        0,
+        0
+      ],
+      "sets": [
+        {
+          "weight": 250,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 0.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 1.5,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 210,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 0.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 1.5,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 180,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 0.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 1.5,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 140,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 0.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 1.5,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 120,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 0.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 1.5,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 100,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 0.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 1.5,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "rule": 5,
+      "rarities": [
+        5700,
+        2900,
+        1400,
+        0
+      ],
+      "sets": [
+        {
+          "weight": 230,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 0.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 1.5,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 230,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 0.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 1.5,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 180,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 0.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 1.5,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 120,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 0.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 1.5,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 120,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 0.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 1.5,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 120,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 0.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 1.5,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "rule": 6,
+      "rarities": [
+        0,
+        1000,
+        0,
+        0
+      ],
+      "sets": [
+        {
+          "weight": 140,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 1.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 2.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 160,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 1.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 2.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 200,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 1.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 2.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 180,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 1.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 2.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 170,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 1.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 2.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 150,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 1.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 2.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "rule": 7,
+      "rarities": [
+        4505,
+        2903,
+        2091,
+        501
+      ],
+      "sets": [
+        {
+          "weight": 140,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 2.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 160,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 2.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 200,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 2.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 180,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 2.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 170,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 2.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 150,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 2.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "rule": 8,
+      "rarities": [
+        0,
+        0,
+        1000,
+        0
+      ],
+      "sets": [
+        {
+          "weight": 80,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 100,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 160,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 230,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 220,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 210,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "rule": 9,
+      "rarities": [
+        4205,
+        3003,
+        2191,
+        601
+      ],
+      "sets": [
+        {
+          "weight": 80,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 100,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 160,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 230,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 220,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 210,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "rule": 10,
+      "rarities": [
+        0,
+        2000,
+        6944,
+        1056
+      ],
+      "sets": [
+        {
+          "weight": 80,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 100,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 160,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 230,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 220,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 210,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "rule": 11,
+      "rarities": [
+        0,
+        5814,
+        3130,
+        1056
+      ],
+      "sets": [
+        {
+          "weight": 80,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 100,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 160,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 230,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 220,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 210,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 1.5,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 3.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "rule": 12,
+      "rarities": [
+        0,
+        0,
+        0,
+        1000
+      ],
+      "sets": [
+        {
+          "weight": 50,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 70,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 130,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 250,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 250,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 250,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": false,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": false,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "rule": 13,
+      "rarities": [
+        4205,
+        3003,
+        2191,
+        601
+      ],
+      "sets": [
+        {
+          "weight": 50,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 70,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 130,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 250,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 250,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 250,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "rule": 14,
+      "rarities": [
+        0,
+        0,
+        8824,
+        1176
+      ],
+      "sets": [
+        {
+          "weight": 50,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 70,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 130,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 250,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 250,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 250,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "rule": 15,
+      "rarities": [
+        0,
+        5882,
+        2941,
+        1176
+      ],
+      "sets": [
+        {
+          "weight": 50,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 70,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 130,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 250,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 250,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        },
+        {
+          "weight": 250,
+          "earlyEnabled": false,
+          "early": 0.0,
+          "finishEnabled": true,
+          "finish": 2.0,
+          "power": 2.0,
+          "missEnabled": false,
+          "miss": 0.0,
+          "newEnabled": true,
+          "fresh": 4.0,
+          "guarantee": false,
+          "limit": 1,
+          "priority": 1
+        }
+      ]
+    }
+  ]
+}

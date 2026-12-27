@@ -1,0 +1,1021 @@
+{
+  "duplicateTicketsByStars": [10, 30, 80, 200],
+  "treeTopClimbEvent": {
+    "liveOpsEnable": false,
+    "levelShow": 48,
+    "startTime": "2026-11-25T00:00:00Z",
+    "durationHours": 72,
+    "useDeepLink": false,
+    "deepLinkURL": ""
+  },
+  "foodStreakEvent": {
+    "liveOpsEnable": false,
+    "levelShow": 30,
+    "startTime": "2026-11-25T00:00:00Z",
+    "durationHours": 72,
+    "useDeepLink": false,
+    "deepLinkURL": ""
+  },
+  "cardCollectionLiveOps": {
+    "season": 0,
+    "levelShow": 41,
+    "startTime": "2026-11-20T00:00:00Z",
+    "endTime": "2026-12-30T00:00:00Z",
+    "useDeepLink": false,
+    "deepLinkURL": "foodhunt://event/christmas"
+  },
+  "monthlyLeaderboardEnabled": true,
+  "cards": [
+    {
+      "title": "CANDY CANE",
+      "stars": 1
+    },
+    {
+      "title": "GINGERBREAD",
+      "stars": 1
+    },
+    {
+      "title": "CUPCAKE",
+      "stars": 1
+    },
+    {
+      "title": "LOLLIPOP",
+      "stars": 1
+    },
+    {
+      "title": "DONUT",
+      "stars": 1
+    },
+    {
+      "title": "LOG CAKE",
+      "stars": 1
+    },
+    {
+      "title": "GINGER HOUSE",
+      "stars": 2
+    },
+    {
+      "title": "LOLLIPOP MIX",
+      "stars": 2
+    },
+    {
+      "title": "CANDY JAR",
+      "stars": 2
+    },
+    {
+      "title": "JINGLE BELL",
+      "stars": 1
+    },
+    {
+      "title": "WREATH",
+      "stars": 1
+    },
+    {
+      "title": "STAR TOPPER",
+      "stars": 1
+    },
+    {
+      "title": "SNOW GLOBE",
+      "stars": 2
+    },
+    {
+      "title": "ORNAMENT",
+      "stars": 2
+    },
+    {
+      "title": "LIGHT BOX",
+      "stars": 2
+    },
+    {
+      "title": "STOCKING",
+      "stars": 2
+    },
+    {
+      "title": "XMAS TREE",
+      "stars": 2
+    },
+    {
+      "title": "SNOW LANTERN",
+      "stars": 2
+    },
+    {
+      "title": "TOY HORSE",
+      "stars": 1
+    },
+    {
+      "title": "TEDDY BEAR",
+      "stars": 1
+    },
+    {
+      "title": "PAPERCRAFT",
+      "stars": 1
+    },
+    {
+      "title": "NUTCRACKER",
+      "stars": 1
+    },
+    {
+      "title": "TOY TRAIN",
+      "stars": 1
+    },
+    {
+      "title": "MUSIC BOX",
+      "stars": 1
+    },
+    {
+      "title": "SURPRISE!",
+      "stars": 3
+    },
+    {
+      "title": "GIFT CART",
+      "stars": 3
+    },
+    {
+      "title": "GIFT PILE",
+      "stars": 3
+    },
+    {
+      "title": "SNOWFLAKE",
+      "stars": 1
+    },
+    {
+      "title": "SNOWMAN",
+      "stars": 1
+    },
+    {
+      "title": "MITTENS",
+      "stars": 1
+    },
+    {
+      "title": "ICE HOUSE",
+      "stars": 2
+    },
+    {
+      "title": "MAILBOX",
+      "stars": 2
+    },
+    {
+      "title": "COZY BENCH",
+      "stars": 2
+    },
+    {
+      "title": "TOWN TREE",
+      "stars": 3
+    },
+    {
+      "title": "SNOW DUDE",
+      "stars": 3
+    },
+    {
+      "title": "WINTER RIDE",
+      "stars": 4
+    },
+    {
+      "title": "COCOA MUG",
+      "stars": 1
+    },
+    {
+      "title": "CANDLE",
+      "stars": 1
+    },
+    {
+      "title": "SANTA TREATS",
+      "stars": 1
+    },
+    {
+      "title": "FIREPLACE",
+      "stars": 2
+    },
+    {
+      "title": "GINGER BAKE",
+      "stars": 2
+    },
+    {
+      "title": "SANTA MAIL",
+      "stars": 2
+    },
+    {
+      "title": "CAROLERS",
+      "stars": 3
+    },
+    {
+      "title": "TREE DECOR",
+      "stars": 3
+    },
+    {
+      "title": "MERRY XMAS",
+      "stars": 4
+    },
+    {
+      "title": "SANTA HAT",
+      "stars": 1
+    },
+    {
+      "title": "GIFT BAG",
+      "stars": 1
+    },
+    {
+      "title": "NORTH POLE",
+      "stars": 1
+    },
+    {
+      "title": "XMAS POLE",
+      "stars": 2
+    },
+    {
+      "title": "SANTA HOUSE",
+      "stars": 2
+    },
+    {
+      "title": "REINDEER",
+      "stars": 2
+    },
+    {
+      "title": "COZY WINDOW",
+      "stars": 3
+    },
+    {
+      "title": "WINTER RIDE",
+      "stars": 3
+    },
+    {
+      "title": "TOY WORKSHOP",
+      "stars": 4
+    }
+  ],
+  "steps": [
+    {
+      "score": 2,
+      "prizes": [
+        {
+          "type": 3,
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "score": 5,
+      "prizes": [
+        {
+          "type": 1,
+          "amount": 100
+        }
+      ]
+    },
+    {
+      "score": 10,
+      "prizes": [
+        {
+          "type": 17,
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "score": 15,
+      "prizes": [
+        {
+          "type": 1,
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "score": 21,
+      "prizes": [
+        {
+          "type": 8,
+          "amount": 1
+        },
+        {
+          "type": 3,
+          "amount": 30
+        }
+      ]
+    },
+    {
+      "score": 28,
+      "prizes": [
+        {
+          "type": 1,
+          "amount": 300
+        }
+      ]
+    },
+    {
+      "score": 35,
+      "prizes": [
+        {
+          "type": 9,
+          "amount": 1
+        },
+        {
+          "type": 3,
+          "amount": 45
+        }
+      ]
+    },
+    {
+      "score": 43,
+      "prizes": [
+        {
+          "type": 1,
+          "amount": 500
+        }
+      ]
+    },
+    {
+      "score": 55,
+      "prizes": [
+        {
+          "type": 11,
+          "amount": 1
+        },
+        {
+          "type": 3,
+          "amount": 60
+        }
+      ]
+    },
+    {
+      "score": 75,
+      "prizes": [
+        {
+          "type": 11,
+          "amount": 1
+        },
+        {
+          "type": 10,
+          "amount": 1
+        },
+        {
+          "type": 1,
+          "amount": 1000
+        },
+        {
+          "type": 17,
+          "amount": 20
+        }
+      ]
+    }
+  ],
+  "simulation": {
+    "rushLevel": 61,
+    "rushWins": 6,
+    "rushSeconds": 86400,
+    "retrySeconds": 900,
+    "remindSeconds": 28800,
+    "rushFund": 10000,
+    "rushTables": [{"counts": [100, 80, 68, 54, 41, 27, 12]}, {"counts": [100, 87, 74, 59, 44, 29, 13]}, {"counts": [100, 94, 80, 64, 48, 31, 14]}],
+    "offerHours": 72,
+    "showPreviewEvents": true,
+    "ticketsPerWin": 10
+  },
+  "cannon": {"factorPixelBreak": 0.05, "delayAppear": 0.55, "delayLoading": 0.5, "delayFire": 0.5, "delayBetweenFire": 0.001, "delayDisappear": 1.1, "speed": 30.0, "shakeDuration": 0.075, "positionStrength": 0.02, "vibrato": 25},
+  "spin": {
+    "prices": [
+      50,
+      100,
+      150,
+      200,
+      250,
+      300,
+      350,
+      400,
+      450,
+      500,
+      550,
+      600
+    ],
+    "passes": 3,
+    "step": 0.03999999910593033,
+    "slowdown": 3.0,
+    "pools": [
+      {
+        "id": "1",
+        "repeat": 0,
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "entries": [
+          {
+            "id": "1",
+            "group": 3,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 1,
+            "key": "coin_pack_2",
+            "amount": 1000,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "2",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_1",
+            "amount": 1,
+            "flag": 0,
+            "card": 28
+          },
+          {
+            "id": "3",
+            "group": 4,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_3",
+            "amount": 1,
+            "flag": 0,
+            "card": 34
+          },
+          {
+            "id": "4",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 8,
+            "key": "",
+            "amount": 1,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "5",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_1",
+            "amount": 1,
+            "flag": 0,
+            "card": 29
+          },
+          {
+            "id": "6",
+            "group": 2,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_2",
+            "amount": 1,
+            "flag": 0,
+            "card": 31
+          },
+          {
+            "id": "7",
+            "group": 5,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_4",
+            "amount": 1,
+            "flag": 0,
+            "card": 36
+          },
+          {
+            "id": "8",
+            "group": 2,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_2",
+            "amount": 1,
+            "flag": 0,
+            "card": 32
+          },
+          {
+            "id": "9",
+            "group": 4,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_3",
+            "amount": 1,
+            "flag": 0,
+            "card": 35
+          },
+          {
+            "id": "10",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 9,
+            "key": "",
+            "amount": 1,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "11",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_1",
+            "amount": 1,
+            "flag": 0,
+            "card": 30
+          },
+          {
+            "id": "12",
+            "group": 2,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_2",
+            "amount": 1,
+            "flag": 0,
+            "card": 33
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "repeat": 0,
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "entries": [
+          {
+            "id": "1",
+            "group": 3,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 1,
+            "key": "coin_pack_2",
+            "amount": 1500,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "2",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_1",
+            "amount": 1,
+            "flag": 0,
+            "card": 37
+          },
+          {
+            "id": "3",
+            "group": 2,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_2",
+            "amount": 1,
+            "flag": 0,
+            "card": 42
+          },
+          {
+            "id": "4",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 11,
+            "key": "",
+            "amount": 1,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "5",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_1",
+            "amount": 1,
+            "flag": 0,
+            "card": 38
+          },
+          {
+            "id": "6",
+            "group": 2,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_2",
+            "amount": 1,
+            "flag": 0,
+            "card": 40
+          },
+          {
+            "id": "7",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 9,
+            "key": "",
+            "amount": 2,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "8",
+            "group": 4,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_3",
+            "amount": 1,
+            "flag": 0,
+            "card": 43
+          },
+          {
+            "id": "9",
+            "group": 2,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_2",
+            "amount": 1,
+            "flag": 0,
+            "card": 41
+          },
+          {
+            "id": "10",
+            "group": 5,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_4",
+            "amount": 1,
+            "flag": 0,
+            "card": 45
+          },
+          {
+            "id": "11",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_1",
+            "amount": 1,
+            "flag": 0,
+            "card": 39
+          },
+          {
+            "id": "12",
+            "group": 4,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_3",
+            "amount": 1,
+            "flag": 0,
+            "card": 44
+          }
+        ]
+      },
+      {
+        "id": "3",
+        "repeat": 0,
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "entries": [
+          {
+            "id": "1",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 10,
+            "key": "",
+            "amount": 2,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "2",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_1",
+            "amount": 1,
+            "flag": 0,
+            "card": 46
+          },
+          {
+            "id": "3",
+            "group": 4,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_3",
+            "amount": 1,
+            "flag": 0,
+            "card": 52
+          },
+          {
+            "id": "4",
+            "group": 5,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_4",
+            "amount": 1,
+            "flag": 0,
+            "card": 54
+          },
+          {
+            "id": "5",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_1",
+            "amount": 1,
+            "flag": 0,
+            "card": 47
+          },
+          {
+            "id": "6",
+            "group": 2,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_2",
+            "amount": 1,
+            "flag": 0,
+            "card": 50
+          },
+          {
+            "id": "7",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 11,
+            "key": "",
+            "amount": 2,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "8",
+            "group": 2,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_2",
+            "amount": 1,
+            "flag": 0,
+            "card": 49
+          },
+          {
+            "id": "9",
+            "group": 4,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_3",
+            "amount": 1,
+            "flag": 0,
+            "card": 53
+          },
+          {
+            "id": "10",
+            "group": 3,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 1,
+            "key": "coin_pack_2",
+            "amount": 2000,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "11",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_1",
+            "amount": 1,
+            "flag": 0,
+            "card": 48
+          },
+          {
+            "id": "12",
+            "group": 2,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 52,
+            "key": "card_spin_2",
+            "amount": 1,
+            "flag": 0,
+            "card": 51
+          }
+        ]
+      },
+      {
+        "id": "reward_pool_04",
+        "repeat": 1,
+        "order": [
+          1,
+          2
+        ],
+        "entries": [
+          {
+            "id": "1",
+            "group": 2,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 10,
+            "key": "",
+            "amount": 3,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "2",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 8,
+            "key": "",
+            "amount": 1,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "3",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 9,
+            "key": "",
+            "amount": 1,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "4",
+            "group": 2,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 1,
+            "key": "coin_pack_3",
+            "amount": 3000,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "5",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 11,
+            "key": "",
+            "amount": 2,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "6",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 1,
+            "key": "coin_pack_2",
+            "amount": 900,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "7",
+            "group": 2,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 8,
+            "key": "",
+            "amount": 3,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "8",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 1,
+            "key": "coin_pack_2",
+            "amount": 600,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "9",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 10,
+            "key": "",
+            "amount": 1,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "10",
+            "group": 2,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 1,
+            "key": "coin_pack_2",
+            "amount": 1500,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "11",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 9,
+            "key": "",
+            "amount": 2,
+            "flag": 1,
+            "card": 0
+          },
+          {
+            "id": "12",
+            "group": 1,
+            "enabled": 1,
+            "quantity": 1,
+            "weight": 1,
+            "type": 1,
+            "key": "coin_pack_2",
+            "amount": 300,
+            "flag": 1,
+            "card": 0
+          }
+        ]
+      }
+    ]
+  }
+}

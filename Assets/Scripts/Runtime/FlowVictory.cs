@@ -27,6 +27,8 @@ namespace FLow
     {
         private RawImage victoryPicture;
         private Text victoryLevel, victoryAmount, victoryHint;
+        Image wonCard;
+        Text wonCardBonus;
         private RectTransform victoryPile;
         private Button victoryClose, victoryNext, victoryAd;
         private CanvasGroup nextGroup, adGroup;
@@ -53,6 +55,10 @@ namespace FLow
             victoryPicture.raycastTarget = false;
             picture.gameObject.AddComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.FitInParent;
 
+            wonCard=AddImage(panel,"Album card",Color.white,false);
+            wonCard.preserveAspect=true;
+            Place(wonCard.rectTransform,.767f,.47f,.97f,.68f);
+            wonCardBonus=ProfileText(panel,"Card bonus","",.76f,.406f,.98f,.477f,18);
             victoryPile = NewRect("Win reward", panel);
             Place(victoryPile, .31f, .117f, .69f, .277f);
             var coins = AddImage(victoryPile, "Coins", Color.white, false);
@@ -128,6 +134,14 @@ namespace FLow
             if (!show) return;
             popupBodies[outcomeOverlay].gameObject.SetActive(true);
             victoryLevel.text = "Level " + game.LevelNumber;
+            bool hasCard=game.VictoryCard>=0;
+            wonCard.gameObject.SetActive(hasCard);
+            wonCardBonus.gameObject.SetActive(hasCard);
+            if(hasCard)
+            {
+                wonCard.sprite=EventSprite("Card"+(game.VictoryCard+1));
+                wonCardBonus.text=game.VictoryTickets>0 ? "+"+game.VictoryTickets+" tickets" : "NEW";
+            }
             PrepareFoodReceipt();
             victoryTime = 0;
             game.Audio.Play(FlowAudio.Cue.Win);

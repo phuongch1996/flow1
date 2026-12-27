@@ -34,6 +34,7 @@ namespace FLow
         {
             if (!playing || !completed || success || lossSettled || speedAdPending) return;
             lossSettled = true;
+            EndAttempt(false);
             BreakFoodStreak();
             long now = UtcSeconds;
             HeartLost = levelNumber >= FirstHeartLevel && InfiniteSeconds == 0 && HeartCount(now) > 0;
@@ -97,6 +98,9 @@ namespace FLow
         private RectTransform failureOverlay, failureGoldSlot, failurePage, revivePage, revivePreview;
         private Text failureLevel, failureCost, reviveTitle, reviveStatus, reviveCaption, revivePrice, reviveAdLabel;
         private Button reviveGoldButton, reviveAdButton, failureHome;
+        private RectTransform streakFailConfirmPage;
+        private Text streakFailConfirmBody;
+        private FlowSpinMesh streakFailConfirmSpine;
         private readonly List<Image> reviveBoxes = new List<Image>();
 
         private void BuildRevive()
@@ -126,7 +130,7 @@ namespace FLow
             failureHome = AddHomeControl(failurePage,"Failure home",null,"Home",
                 .20f,.115f,.80f,.242f,HomeTone.Blue,game.ReturnHome);
 
-            revivePage = Page("Revive",game.SettleLoss);
+            revivePage = Page("Revive", RequestDeclineRevive);
             reviveTitle = revivePage.Find("Title").GetComponent<Text>();
             reviveCaption = SpeedCaption(revivePage,"",30,.08f,.695f,.92f,.8f);
             revivePreview = NewRect("Blocks to clear",revivePage);
@@ -142,7 +146,45 @@ namespace FLow
             reviveAdLabel = reviveAdButton.GetComponentInChildren<Text>();
             Place(reviveAdLabel.rectTransform,.20f,.15f,.93f,.94f);
             AddIcon(reviveAdButton.transform,"play",.09f,.13f,.28f,.91f).color = Color.white;
+
+            // FoodStreakFailedConfirm (RID 10624-10634): warns with FoodStreak_AreYouSure Spine before losing active streak.
+            streakFailConfirmPage = Page("Lose Streak?", () => { streakFailConfirmPage.gameObject.SetActive(false); revivePage.gameObject.SetActive(true); });
+            if (Resources.Load<TextAsset>("Flow/Events/StreakWarnx5") != null)
+            {
+                var warnRect = NewRect("FoodStreakFailedConfirm Spine", streakFailConfirmPage);
+                Place(warnRect, .18f, .50f, .82f, .82f);
+                streakFailConfirmSpine = warnRect.gameObject.AddComponent<FlowSpinMesh>();
+            }
+            streakFailConfirmBody = SpeedCaption(streakFailConfirmPage, "", 25, .08f, .37f, .92f, .50f);
+            AddHomeControl(streakFailConfirmPage, "Keep streak", null, "Keep Streak",
+                .18f, .245f, .82f, .365f, HomeTone.Lime, () =>
+                {
+                    streakFailConfirmPage.gameObject.SetActive(false);
+                    revivePage.gameObject.SetActive(true);
+                });
+            AddHomeControl(streakFailConfirmPage, "Give up streak", null, "Give Up",
+                .18f, .105f, .82f, .225f, HomeTone.Orange, () =>
+                {
+                    streakFailConfirmPage.gameObject.SetActive(false);
+                    game.SettleLoss();
+                });
+            streakFailConfirmPage.gameObject.SetActive(false);
+
             failureOverlay.gameObject.SetActive(false);
+        }
+
+        private void RequestDeclineRevive()
+        {
+            string warnClip = game.LeavingBreaksStreak ? game.FoodStreakWarnClip : null;
+            if (streakFailConfirmPage != null && warnClip != null)
+            {
+                revivePage.gameObject.SetActive(false);
+                streakFailConfirmPage.gameObject.SetActive(true);
+                streakFailConfirmBody.text = $"You will lose your ×{game.FoodFactor} cookie streak!";
+                streakFailConfirmSpine?.Clip("Flow/Events/StreakWarn", warnClip, 520f);
+                return;
+            }
+            game.SettleLoss();
         }
 
         private void RequestRevive(bool ad)
@@ -167,6 +209,7 @@ namespace FLow
             reviveStatus.color = FromHex("643319");
             reviveStatus.text = game.LeavingBreaksStreak ? $"Revive to keep your ×{game.FoodFactor} cookie streak!" :
                 "Clear matching pixels and keep playing";
+            if(game.ClimbLoss>0)reviveStatus.text="Revive to keep "+game.ClimbLoss+" climb pts"+(game.LeavingBreaksStreak?" and your streak!":"!");
             revivePrice.text = "Revive   " + game.RevivePrice;
             bool ad = game.CanWatchRevive;
             reviveAdButton.gameObject.SetActive(ad);
@@ -204,6 +247,7 @@ namespace FLow
                 if (failureOverlay.gameObject.activeSelf)
                 {
                     failureOverlay.gameObject.SetActive(false);
+                    if (streakFailConfirmPage != null) streakFailConfirmPage.gameObject.SetActive(false);
                     if (revivePage.TryGetComponent<CanvasGroup>(out var group)) group.interactable = true;
                 }
                 if (gameGold.transform.parent.parent == failureGoldSlot)

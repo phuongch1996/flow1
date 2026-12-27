@@ -66,7 +66,7 @@ namespace FLow
             focusHint.text = kind switch
             {
                 FlowGame.BoosterKind.SweetPick => "Tap a block in any row",
-                FlowGame.BoosterKind.Blaster => "Tap a pixel to smash a 4 × 4 area",
+                FlowGame.BoosterKind.Blaster => "Blast a portion of the pixels",
                 _ => "Tap a color to collect all matching pixels"
             };
             bool pick = kind == FlowGame.BoosterKind.SweetPick;

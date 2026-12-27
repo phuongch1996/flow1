@@ -6,10 +6,18 @@ namespace FLow
     public sealed partial class FlowGame
     {
         private const string FoodKey = "FLow.FoodStreak.v1";
-        private const int FoodLevel = 30;
-        private const int FoodDuration = 72 * 60 * 60;
+        private const string FoodStreakTutorialKey = "FLow.Tutorial.FoodStreak";
+        private int FoodLevel => Schedule.foodStreakEvent.levelShow;
+        private int FoodDuration => Schedule.foodStreakEvent.durationHours * 3600;
         internal static readonly int[] FoodFactors = { 1, 5, 10, 25, 100 };
         private static readonly int[] FoodBasePoints = { 1, 3, 5 };
+        internal bool FoodStreakTutorialSeen => PlayerPrefs.GetInt(FoodStreakTutorialKey, 0) != 0;
+        internal string FoodStreakWarnClip => FoodFactor >= 5 ? "x" + FoodFactor : null;
+        internal void MarkFoodStreakTutorialSeen()
+        {
+            PlayerPrefs.SetInt(FoodStreakTutorialKey, 1);
+            PlayerPrefs.Save();
+        }
 
         internal sealed class FoodMilestone
         {
@@ -61,7 +69,8 @@ namespace FLow
         }
 
         private FoodSeason food;
-        internal bool FoodUnlocked => highestLevel >= FoodLevel;
+        internal bool FoodUnlocked => highestLevel >= FoodLevel && (Rules.showPreviewEvents ||
+            Schedule.foodStreakEvent.liveOpsEnable && EventNow>=Schedule.foodStreakEvent.Start);
         internal long FoodRemaining => Math.Max(0, (food?.end ?? 0) - UtcSeconds);
         internal int FoodScore => food?.score ?? 0;
         internal int FoodWins => food?.wins ?? 0;
@@ -95,7 +104,10 @@ namespace FLow
         internal void RefreshFoodStreak()
         {
             if (!FoodUnlocked || FoodRemaining > 0) return;
-            food = new FoodSeason { end = UtcSeconds + FoodDuration };
+            long start = Schedule.foodStreakEvent.Start;
+            // FoodStreakExecution.ComputeSeasonWindow (RID 12896): first open extends by one cycle when <= 2/3 remains.
+            long end = ClimbEnd(UtcSeconds, start, FoodDuration, food == null);
+            food = new FoodSeason { end = end };
             FoodStage = FoodProgress = 0;
             SaveFoodStreak();
             PlayerPrefs.Save();
@@ -112,7 +124,7 @@ namespace FLow
         private void RecordFoodStreakWin()
         {
             FoodWinGold = FoodEarned = FoodFirstReward = FoodRewardEnd = 0;
-            if (levelNumber < FoodLevel) return;
+            if (!FoodUnlocked || levelNumber < FoodLevel) return;
             RefreshFoodStreak();
             if (FoodComplete) return;
             FoodWinFactor = FoodFactor;

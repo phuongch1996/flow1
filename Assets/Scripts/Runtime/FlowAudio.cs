@@ -12,6 +12,7 @@ namespace FLow
         private const string EffectsKey = "FLow.EffectsEnabled";
         private readonly AudioSource music;
         private readonly AudioSource effects;
+        private readonly AudioSource eventLoop;
         private readonly AudioClip homeTrack;
         private readonly AudioClip gameTrack;
         private readonly AudioClip[] cues;
@@ -32,6 +33,10 @@ namespace FLow
             music.volume = .32f;
             effects = owner.AddComponent<AudioSource>();
             effects.playOnAwake = false;
+            eventLoop = owner.AddComponent<AudioSource>();
+            eventLoop.playOnAwake = false;
+            eventLoop.loop = true;
+            eventLoop.volume = .48f;
 
             homeTrack = MakeTrack("Flow Home", .29f, new[]
             {
@@ -74,7 +79,11 @@ namespace FLow
             EffectsEnabled = enabled;
             PlayerPrefs.SetInt(EffectsKey, enabled ? 1 : 0);
             PlayerPrefs.Save();
-            if (!enabled) effects.Stop();
+            if (!enabled)
+            {
+                effects.Stop();
+                eventLoop.Stop();
+            }
         }
 
         public void PlayMusic(bool gameplay)
@@ -86,6 +95,39 @@ namespace FLow
                 music.clip = clip;
             }
             if (MusicEnabled && !music.isPlaying) music.Play();
+        }
+
+        internal void PlayEventMusic(string id)
+        {
+            var clip = Resources.Load<AudioClip>("Flow/Events/" + id);
+            if (clip == null) return;
+            if (music.clip != clip)
+            {
+                music.Stop();
+                music.clip = clip;
+            }
+            if (MusicEnabled && !music.isPlaying) music.Play();
+        }
+
+        internal void EventSound(string id)
+        {
+            if (!EffectsEnabled) return;
+            var clip=Resources.Load<AudioClip>("Flow/Events/"+id);
+            if (clip!=null) effects.PlayOneShot(clip,.48f);
+        }
+
+        internal void StartEventLoop(string id)
+        {
+            if (!EffectsEnabled) return;
+            var clip=Resources.Load<AudioClip>("Flow/Events/"+id);
+            if (clip==null) return;
+            eventLoop.clip=clip;
+            eventLoop.Play();
+        }
+
+        internal void StopEventLoop()
+        {
+            if (eventLoop!=null && eventLoop.isPlaying) eventLoop.Stop();
         }
 
         public void Play(Cue cue)
