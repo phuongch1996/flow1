@@ -12,7 +12,7 @@ namespace FLow
         private const string EffectsKey = "FLow.EffectsEnabled";
         private readonly AudioSource music;
         private readonly AudioSource effects;
-        private readonly AudioSource eventLoop;
+        private readonly AudioSource eventLoop,spinTravel;
         private readonly AudioClip homeTrack;
         private readonly AudioClip gameTrack;
         private readonly AudioClip[] cues;
@@ -33,6 +33,9 @@ namespace FLow
             music.volume = .32f;
             effects = owner.AddComponent<AudioSource>();
             effects.playOnAwake = false;
+            spinTravel=owner.AddComponent<AudioSource>();
+            spinTravel.playOnAwake=false;
+            spinTravel.volume=.48f;
             eventLoop = owner.AddComponent<AudioSource>();
             eventLoop.playOnAwake = false;
             eventLoop.loop = true;
@@ -83,6 +86,7 @@ namespace FLow
             {
                 effects.Stop();
                 eventLoop.Stop();
+                StopSpinTravel();
             }
         }
 
@@ -114,6 +118,17 @@ namespace FLow
             if (!EffectsEnabled) return;
             var clip=Resources.Load<AudioClip>("Flow/Events/"+id);
             if (clip!=null) effects.PlayOneShot(clip,.48f);
+        }
+
+        internal void StartSpinTravel()
+        {
+            if(!EffectsEnabled)return;
+            spinTravel.clip=Resources.Load<AudioClip>("Flow/Events/SpinStart");
+            if(spinTravel.clip)spinTravel.Play();
+        }
+        internal void StopSpinTravel()
+        {
+            if(spinTravel && spinTravel.isPlaying)spinTravel.Stop();
         }
 
         internal void StartEventLoop(string id)

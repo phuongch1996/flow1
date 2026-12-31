@@ -34,6 +34,11 @@ namespace FLow
         internal int VictoryCard {get;private set;}=-1;
         internal int VictoryTickets {get;private set;}
 
+        // RID 10716 reads GameplayManager.isLevelStarted and CardCollectionStorage.hasCardDrop.
+        // StartCardAttempt clears dropAwaitingStart. EndAttempt settles the drop only after all guards.
+        internal bool WarnCardExit => Live!=null && Live.inAttempt && Live.cardAttempt &&
+            !Live.dropAwaitingStart && Live.dropReady;
+
         void StartCardAttempt()
         {
             if(!Live.inAttempt || !Live.cardAttempt || !Live.dropAwaitingStart)return;

@@ -13,16 +13,31 @@ namespace FLow
                 rewardedSpeed2 = true;
         }
 
-        // RemoteConfigKey.unlockBoosterReward (0x1a) = 2 in resources.assets (RIDs 10829, 10849, 10869, 10889).
+        // RemoteConfigKey.unlockBoosterReward (0x1a) = "2" in resources.assets (0x361d554, RIDs 10829, 10849, 10869, 10889).
         internal const int UnlockBoosterReward = 2;
         private BoosterKind? freeTrial;
+
+        internal static int GetUnlockBoosterReward()
+        {
+            try
+            {
+                if (RemoteConfig != null && RemoteConfig.TryGetString("unlockBoosterReward", out var raw) &&
+                    !string.IsNullOrWhiteSpace(raw) &&
+                    int.TryParse(raw.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int val) &&
+                    val >= 0)
+                    return val;
+            }
+            catch (Exception) { }
+            return UnlockBoosterReward;
+        }
 
         internal void GrantTutorialTrial(BoosterKind kind)
         {
             if (levelNumber != BoosterLevel(kind) || freeTrial.HasValue) return;
             freeTrial = kind;
             int count = BoosterUses(kind);
-            PlayerPrefs.SetInt(BoosterUsesKey(kind), (int)Math.Min(int.MaxValue, (long)count + UnlockBoosterReward));
+            int reward = GetUnlockBoosterReward();
+            PlayerPrefs.SetInt(BoosterUsesKey(kind), (int)Math.Min(int.MaxValue, (long)count + reward));
             PlayerPrefs.Save();
         }
     }
@@ -295,7 +310,7 @@ namespace FLow
             game.GrantTutorialTrial(kind);
             PlayerPrefs.SetInt(TrialKey(kind), 1);
             PlayerPrefs.Save();
-            tutorialReward.text = FlowGame.BoosterName(kind) + "  +" + FlowGame.UnlockBoosterReward;
+            tutorialReward.text = FlowGame.BoosterName(kind) + "  +" + FlowGame.GetUnlockBoosterReward();
             float bottom = kind == Kind.SweetPick || kind == Kind.Slot ? .42f : .194f;
             Place(tutorialToast, .21f, bottom, .79f, bottom + .056f);
             tutorialToast.gameObject.SetActive(true);

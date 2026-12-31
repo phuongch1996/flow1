@@ -148,6 +148,9 @@ namespace FLow
         private const string GoldKey = "FLow.Gold";
         private const string SpeedExpiryKey = "FLow.PaidSpeed2Expiry";
         private const string DoubleSpeedExpiryKey = "FLow.DoubleSpeedExpiry";
+        private const string UnlimitedSpeedUpStartKey = "FLow.UnlimitedSpeedUp.Start";
+        private const string UnlimitedSpeedUpEndKey = "FLow.UnlimitedSpeedUp.End";
+        private const string UnlimitedSpeedUpPendingKey = "FLow.UnlimitedSpeedUp.Pending";
         private const float BaseGameplaySpeed = .48f;
 
         private FlowUI ui;
@@ -172,6 +175,9 @@ namespace FLow
         private int gold;
         private long speed2ExpiryTicks;
         private long doubleSpeedExpiryTicks;
+        private long unlimitedSpeedUpStartTicks;
+        private long unlimitedSpeedUpEndTicks;
+        private double unlimitedSpeedUpPendingDays;
         private int gameplaySpeed = 1;
         private bool rewardedSpeed2;
         private bool rewardedSpeed3;
@@ -204,7 +210,9 @@ namespace FLow
             + (SlimeSlotUsed ? 1 : 0));
         public int RemovedCount => removedCount;
         public int InitialTileCount => board != null ? board.InitialColoredCount : 0;
-        public int Difficulty => level != null ? level.difficulty : 0;
+        // Read explicit level.difficulty, falling back to 0.68 RushDifficulty.bytes (LevelData.levelTag)
+        // since flow1 level JSONs flatten difficulty to 0.
+        public int Difficulty => level != null && level.difficulty > 0 ? level.difficulty : Math.Max(0, RaceDifficulty);
         public string Message => message ?? "";
         public bool IsCompleted => completed;
         public bool IsSuccess => success;
@@ -218,6 +226,11 @@ namespace FLow
         internal int WinGoldGranted { get; private set; }
         public TimeSpan PaidSpeed2Remaining => TimeSpan.FromTicks(Math.Max(0, speed2ExpiryTicks - DateTime.UtcNow.Ticks));
         internal TimeSpan DoubleSpeedRemaining => TimeSpan.FromTicks(Math.Max(0, doubleSpeedExpiryTicks - DateTime.UtcNow.Ticks));
+        internal TimeSpan UnlimitedSpeedUpRemaining => TimeSpan.FromTicks(Math.Max(0, unlimitedSpeedUpEndTicks - EventUtc.Ticks));
+        // Mirrors AllResources.HasUnlimitedSpeedUp (RID 6539) & SpeedBuffButton.get_UnlimitedSpeedUpAllowed (RID 10534).
+        internal bool HasUnlimitedSpeedUp => UnlimitedSpeedUpRemaining > TimeSpan.Zero;
+        internal TimeSpan EffectiveDoubleSpeedRemaining =>
+            HasUnlimitedSpeedUp && UnlimitedSpeedUpRemaining > DoubleSpeedRemaining ? UnlimitedSpeedUpRemaining : DoubleSpeedRemaining;
         public bool IsSpeedAdPending => speedAdPending;
 
         private static long LoadSpeedExpiry(string key) =>
@@ -229,6 +242,41 @@ namespace FLow
             // Legacy saves used the same timer for gold purchases and pass rewards.
             speed2ExpiryTicks = LoadSpeedExpiry(SpeedExpiryKey);
             doubleSpeedExpiryTicks = LoadSpeedExpiry(DoubleSpeedExpiryKey);
+            unlimitedSpeedUpStartTicks = LoadSpeedExpiry(UnlimitedSpeedUpStartKey);
+            unlimitedSpeedUpEndTicks = LoadSpeedExpiry(UnlimitedSpeedUpEndKey);
+            double.TryParse(PlayerPrefs.GetString(UnlimitedSpeedUpPendingKey, "0"),
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
+                out unlimitedSpeedUpPendingDays);
+            if (unlimitedSpeedUpPendingDays > 0) ApplyPendingUnlimitedSpeedUp();
+        }
+
+        // Mirrors AllResources.AddUnlimitedSpeedUp (RID 6537) & ApplyPendingUnlimitedSpeedUp (RID 6538).
+        internal void AddUnlimitedSpeedUp(double days)
+        {
+            if (days <= 0 || double.IsNaN(days) || double.IsInfinity(days)) return;
+            unlimitedSpeedUpPendingDays += days;
+            PlayerPrefs.SetString(UnlimitedSpeedUpPendingKey,
+                unlimitedSpeedUpPendingDays.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+            ApplyPendingUnlimitedSpeedUp();
+        }
+
+        internal void ApplyPendingUnlimitedSpeedUp()
+        {
+            if (unlimitedSpeedUpPendingDays <= 0) return;
+            var now = EventUtc;
+            bool active = unlimitedSpeedUpEndTicks > now.Ticks;
+            var baseTime = active ? new DateTime(unlimitedSpeedUpEndTicks, DateTimeKind.Utc) : now;
+            var nextEnd = baseTime.AddDays(unlimitedSpeedUpPendingDays);
+            if (!active || unlimitedSpeedUpStartTicks <= 0)
+            {
+                unlimitedSpeedUpStartTicks = now.Ticks;
+                PlayerPrefs.SetString(UnlimitedSpeedUpStartKey, unlimitedSpeedUpStartTicks.ToString());
+            }
+            unlimitedSpeedUpEndTicks = nextEnd.Ticks;
+            unlimitedSpeedUpPendingDays = 0;
+            PlayerPrefs.SetString(UnlimitedSpeedUpEndKey, unlimitedSpeedUpEndTicks.ToString());
+            PlayerPrefs.DeleteKey(UnlimitedSpeedUpPendingKey);
+            PlayerPrefs.Save();
         }
 
         private void GrantDoubleSpeed(int minutes)
@@ -290,7 +338,11 @@ namespace FLow
                 SetHeartDeadline(now + MissingHeartSeconds(now) + HeartInterval);
             }
             playing = false;
-            if (success) levelNumber = Mathf.Min(levelNumber + 1, FlowLevelRepository.MaxLevel);
+            if (success)
+            {
+                if (levelNumber >= 11 && CanShowInterstitial) MarkInterstitialShown();
+                levelNumber = Mathf.Min(levelNumber + 1, FlowLevelRepository.MaxLevel);
+            }
             // Scene 1 creates a new CardCollectionExecution (RID 12364) on returning home.
             packRandom = new System.Random();
             dropRandom = null;
@@ -303,6 +355,12 @@ namespace FLow
         public void Open(int newLevel)
         {
             if (loading || speedAdPending || FirstDailyClaim) return;
+            if(PendingRaceResult || Live.racePresenting)
+            {
+                if(playing)ReturnHome();
+                else ui.OpenRushResult();
+                return;
+            }
             if (newLevel >= FirstHeartLevel && InfiniteSeconds == 0 && HeartCount(UtcSeconds) == 0)
             {
                 if (!HomeUnlocked)
@@ -336,7 +394,7 @@ namespace FLow
         {
             if (!SpeedUnlocked) return speed == 1;
             return speed == 1 || speed == 2 && (rewardedSpeed2 || PaidSpeed2Remaining > TimeSpan.Zero) ||
-                speed == 3 && (rewardedSpeed3 || DoubleSpeedRemaining > TimeSpan.Zero);
+                speed == 3 && (rewardedSpeed3 || HasUnlimitedSpeedUp || DoubleSpeedRemaining > TimeSpan.Zero);
         }
 
         // Tier IDs 1, 2 and 3 correspond to 1x, 1.5x and 2x.
@@ -371,7 +429,7 @@ namespace FLow
         {
             get
             {
-                var today = DateTime.Today;
+                var today = EventUtc.ToLocalTime().Date;
                 return today.Year * 10000 + today.Month * 100 + today.Day;
             }
         }
@@ -397,7 +455,10 @@ namespace FLow
 
         private void OnApplicationFocus(bool focused)
         {
-            if (focused && !playing && ui != null) ui.RefreshHomeRewards();
+            if (focused && ui != null)
+            {
+                RefreshEventConfiguration();
+            }
         }
         internal int DailyRewardDay => DailyRewardAvailable ? LastDailyRewardDay % DailyRewardDays + 1 : LastDailyRewardDay;
         internal string DailyPrize => PlayerPrefs.GetString(DailyPrizeKey, "");
@@ -569,12 +630,14 @@ namespace FLow
             {
                 freeTrial = null;
                 StartCardAttempt();
+                if(kind==BoosterKind.Blaster){RecordGunUse(true,BoosterUses(kind));PlayerPrefs.Save();}
                 return true;
             }
             int uses = BoosterUses(kind);
             if (uses == 0) return false;
             StartCardAttempt();
             PlayerPrefs.SetInt(BoosterUsesKey(kind), uses - 1);
+            if(kind==BoosterKind.Blaster)RecordGunUse(false,uses-1);
             PlayerPrefs.Save();
             return true;
         }
@@ -668,7 +731,9 @@ namespace FLow
             gameplayTime = 0f;
             lastTrayArrivalFrame = -1;
             attemptId++;
-            cannonActive=false;
+            if(cannonActive)Audio.StopEventLoop();
+            pendingCannonActions=gunUsesThisTurn=0;
+            ui.CloseGunConfirm();
             speedAdPending = rewardedSpeed2 = rewardedSpeed3 = false;
             gameplaySpeed = HighestUnlockedSpeed;
             SlimeSlotUsed = false;
@@ -782,6 +847,8 @@ namespace FLow
             }
             piece = queue.TakeAt(column, depth);
             if (piece == null) return;
+            board.RegisterBoxPicked(1);
+            if (piece.Kind == "LockQueueBlockDef") piece.HasKnifeOrder = true;
             if (piece.Kind == "TrayKeyQueueBlockDef" && blockedSlots > 0) blockedSlots--;
             if (piece.Kind == "IceMelterQueueBlockDef")
             {
@@ -804,6 +871,9 @@ namespace FLow
         private void Update()
         {
             if (ui == null) return;
+            TickMonthlyPasses();
+            TickMonthlyRewards();
+            ui.TickRankSeason();
             ui.RefreshViewport();
             ui.TickScreenTransition(Time.unscaledDeltaTime);
             if (!playing || ui.ShopBooster.HasValue) RefreshHeartDisplay();

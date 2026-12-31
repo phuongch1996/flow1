@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.flow.rushalerts">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <application>
+        <receiver android:name="com.flow.rushalerts.RushAlerts" android:exported="false"/>
+    </application>
+</manifest>

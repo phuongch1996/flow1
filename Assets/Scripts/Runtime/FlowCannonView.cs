@@ -8,6 +8,57 @@ namespace FLow
 {
     public sealed partial class FlowUI
     {
+        RectTransform gunConfirm;
+        internal int PendingGunBlockers
+        {
+            get
+            {
+                int count=breakingLocks.Count+(IsSlamming?1:0)+(IsUfoAnimating?1:0);
+                foreach(var slime in slimes.Values)
+                    if(slime.Arrival<FlowGame.SlimeArrivalDuration)count++;
+                return count;
+            }
+        }
+
+        internal void GunMessage(string text)
+        {
+            if(!tutorialToast || toastRemaining>0)return;
+            tutorialReward.text=text;
+            Place(tutorialToast,.1f,.22f,.9f,.29f);
+            tutorialToast.gameObject.SetActive(true);
+            toastRemaining=1.5f;
+        }
+
+        internal void CloseGunConfirm()
+        {
+            if(gunConfirm) { gunConfirm.gameObject.SetActive(false); Object.Destroy(gunConfirm.gameObject); }
+            gunConfirm=null;
+        }
+
+        internal void ConfirmGun(Action accept)
+        {
+            if(gunConfirm)return;
+            var shade=AddImageBox(gameScreen,"Confirm Gun Blaster",0,0,1,1,new Color(0,0,0,.62f));
+            shade.GetComponent<Image>().raycastTarget=true;
+            gunConfirm=shade;
+            var panel=AddToyPanel(gunConfirm,"Gun Blaster",.09f,.36f,.91f,.64f,FromHex("FFF5DE"),FromHex("D58442"));
+            SpeedCaption(panel,"Use Gun Blaster?",32,.05f,.5f,.95f,.94f).color=FromHex("532906");
+            void Option(string label,float x,string color,bool use)
+            {
+                var btn=AddImageBox(panel,label,x,.12f,x+.38f,.43f,FromHex(color));
+                btn.GetComponent<Image>().raycastTarget=true;
+                SpeedCaption(btn.transform,label,27,0,0,1,1);
+                btn.gameObject.AddComponent<Button>().onClick.AddListener(()=>
+                {
+                    if(!gunConfirm)return;
+                    CloseGunConfirm();
+                    if(use)accept();
+                });
+            }
+            Option("Cancel",.08f,"AA6249",false);
+            Option("Use",.54f,"299953",true);
+        }
+
         internal GunView CreateGun()=>new GunView(this);
         internal sealed class GunView : IDisposable
         {
@@ -25,7 +76,12 @@ namespace FLow
             readonly GameObject model,stage;
             readonly Camera camera;
             readonly RenderTexture output;
-            readonly Material material;
+            readonly Material material,chargeMaterial;
+            readonly MeshRenderer chargeRenderer;
+            readonly MaterialPropertyBlock chargeBlock=new MaterialPropertyBlock();
+            static readonly int FillAmount=Shader.PropertyToID("_FillAmount");
+            readonly Stack<RectTransform> boltPool=new();
+            readonly Stack<RawImage> burstPool=new();
             readonly Texture2D explosionSheet;
             readonly AnimationClip spawn,shoot,dis;
             readonly List<(RectTransform art,PixelCell pixel,Vector2 to,float start,float duration)> bullets=new();
@@ -100,8 +156,28 @@ namespace FLow
 #endif
                 }
                 else ui.EventArt(gun,"CannonGun",0,0,1,1);
-                var bar=ui.AddImageBox(gun,"Charge",.14f,.01f,.86f,.06f,FromHex("273956"));
-                energy=ui.AddImageBox(bar,"Energy",0,0,1,1,FromHex("31F4BD"));
+                var shader=Resources.Load<Shader>("Flow/Events/GunAni/GunCharge");
+                if(camera && shader && shader.isSupported)
+                {
+                    var quad=GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    quad.layer=30;
+                    Object.Destroy(quad.GetComponent<Collider>());
+                    quad.transform.SetParent(camera.transform,false);
+                    float h=camera.orthographicSize;
+                    quad.transform.localPosition=new Vector3(0,-.93f*h,camera.nearClipPlane+.01f);
+                    quad.transform.localScale=new Vector3(1.44f*h,.1f*h,1);
+                    chargeRenderer=quad.GetComponent<MeshRenderer>();
+                    chargeRenderer.sharedMaterial=chargeMaterial=new Material(shader);
+                    SetEnergy(1);
+#if UNITY_EDITOR && FLOW_EVENT_CHECKS
+                    Debug.Log("CANNON_ENERGY_MPB_OK");
+#endif
+                }
+                else
+                {
+                    var bar=ui.AddImageBox(gun,"Charge",.14f,.01f,.86f,.06f,FromHex("273956"));
+                    energy=ui.AddImageBox(bar,"Energy",0,0,1,1,FromHex("31F4BD"));
+                }
                 muzzleImage=ui.EventArt(root,"Glow",.5f,.5f,.5f,.5f);
                 muzzleImage.color=CyanGlow;
                 muzzleFlash=muzzleImage.rectTransform;
@@ -112,14 +188,26 @@ namespace FLow
                 SpawnFlipbook(origin,0,BurstDuration,170,new Color(.55f,.95f,1f,.85f));
             }
 
+            void SetEnergy(float value)
+            {
+                if(chargeRenderer)
+                {
+                    chargeBlock.SetFloat(FillAmount,Mathf.Clamp01(value));
+                    chargeRenderer.SetPropertyBlock(chargeBlock);
+                }
+                else if(energy)energy.anchorMax=new Vector2(Mathf.Clamp01(value),1);
+            }
+
             void SpawnFlipbook(Vector2 pos,float now,float duration,float size,Color tint)
             {
                 if(!explosionSheet)return;
-                var rect=ui.NewRect("GunBurst",root);
+                var img=burstPool.Count>0?burstPool.Pop():ui.NewRect("GunBurst",root).gameObject.AddComponent<RawImage>();
+                var rect=img.rectTransform;
+                rect.SetAsLastSibling();
+                img.gameObject.SetActive(true);
                 rect.anchorMin=rect.anchorMax=new Vector2(.5f,.5f);
                 rect.anchoredPosition=pos;
                 rect.sizeDelta=Vector2.one*size;
-                var img=rect.gameObject.AddComponent<RawImage>();
                 img.raycastTarget=false;
                 img.texture=explosionSheet;
                 img.color=tint;
@@ -127,29 +215,39 @@ namespace FLow
                 bursts.Add((img,now,duration,size,tint));
             }
 
+            // WinStreakConfig contains two unit-slope keys. The motion is linear.
+            internal static float FlightTime(Vector2 from,Vector2 to,float height,float speed) =>
+                Vector2.Distance(from,to)*10f/Mathf.Max(1,height)/Mathf.Max(.001f,speed);
+
             public void Fire(PixelCell pixel,float now,float speed,float charge)
             {
                 if(clip!=shoot){clip=shoot;phase=now;}
                 shooting=true;
                 muzzleFlash.gameObject.SetActive(true);
-                energy.anchorMax=new Vector2(Mathf.Clamp01(charge),1);
+                SetEnergy(charge);
                 var dest=ui.CellOnCanvas(pixel.X,pixel.Y);
-                var bolt=ui.NewRect("Bullet",root);
+                var bolt=boltPool.Count>0?boltPool.Pop():ui.NewRect("Bullet",root);
+                bolt.SetAsLastSibling();
+                bolt.gameObject.SetActive(true);
                 bolt.anchorMin=bolt.anchorMax=new Vector2(.5f,.5f);
                 bolt.sizeDelta=new Vector2(54,24);
                 bolt.anchoredPosition=muzzle;
                 var dir=dest-muzzle;
                 bolt.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg);
-                var trail=ui.EventArt(bolt,"Glow",0,.18f,.85f,.82f);
-                trail.color=CyanGlow;
-                var core=ui.EventArt(bolt,"Glow",.48f,.08f,1f,.92f);
-                core.color=Color.white;
-                float duration=Vector2.Distance(origin,dest)*10f/Mathf.Max(1,root.rect.height)/speed;
+                if(bolt.childCount==0)
+                {
+                    var trail=ui.EventArt(bolt,"Glow",0,.18f,.85f,.82f);
+                    trail.color=CyanGlow;
+                    var core=ui.EventArt(bolt,"Glow",.48f,.08f,1f,.92f);
+                    core.color=Color.white;
+                }
+                float duration=FlightTime(muzzle,dest,root.rect.height,speed);
                 bullets.Add((bolt,pixel,dest,now,Mathf.Max(.001f,duration)));
             }
 
             public void Hide(float now)
             {
+                SetEnergy(0);
                 clip=dis;
                 phase=now;
                 shooting=false;
@@ -187,10 +285,12 @@ namespace FLow
                     float t=(now-b.start)/b.duration;
                     b.art.anchoredPosition=Vector2.Lerp(muzzle,b.to,Mathf.Clamp01(t));
                     if(t<1){i++;continue;}
-                    onHit(b.pixel);
+                    impactTime=now;
                     // Impact explosion (PoolObject 0x2a = BulletFatExplosionBlue)
                     SpawnFlipbook(b.to,now,ImpactDuration,72,ImpactBlue);
-                    Object.Destroy(b.art.gameObject);
+                    onHit(b.pixel);
+                    b.art.gameObject.SetActive(false);
+                    boltPool.Push(b.art);
                     bullets.RemoveAt(i);
                     hits++;
                 }
@@ -200,7 +300,8 @@ namespace FLow
                     float t=(now-fx.start)/fx.duration;
                     if(t>=1)
                     {
-                        Object.Destroy(fx.img.gameObject);
+                        fx.img.gameObject.SetActive(false);
+                        burstPool.Push(fx.img);
                         bursts.RemoveAt(i);
                         continue;
                     }
@@ -213,7 +314,7 @@ namespace FLow
                     fx.img.color=c;
                     i++;
                 }
-                if(hits>0)impactTime=now;
+
                 var cfg=ui.game.Schedule.cannon;
                 float age=now-impactTime;
                 float fade=Mathf.Clamp01(1-age/cfg.shakeDuration);
@@ -228,11 +329,14 @@ namespace FLow
             public void Dispose()
             {
                 if(ui.boardSlot)ui.boardSlot.anchoredPosition-=appliedShake;
-                if(root)Object.Destroy(root.gameObject);
+                bullets.Clear();
+                bursts.Clear();
+                if(root){root.gameObject.SetActive(false);Object.Destroy(root.gameObject);}
                 if(camera){camera.targetTexture=null;Object.Destroy(camera.gameObject);}
                 if(output){output.Release();Object.Destroy(output);}
                 if(stage)Object.Destroy(stage);
                 if(material)Object.Destroy(material);
+                if(chargeMaterial)Object.Destroy(chargeMaterial);
             }
         }
     }

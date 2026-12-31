@@ -7,7 +7,31 @@ namespace FLow
 {
     public sealed partial class FlowGame
     {
-        bool cannonActive;
+        int pendingCannonActions,gunUsesThisTurn;
+        bool cannonActive => pendingCannonActions>0;
+        internal bool HasPendingProgressAction => cannonActive || ui.PendingGunBlockers>0;
+        const string GunStatsKey="FLow.Gun.Stats";
+        [Serializable] sealed class GunStats
+        {
+            public int gunUses,paidUses;
+            public int boosterId,delta,balance,level;
+        }
+        static GunStats ReadGunStats() => JsonUtility.FromJson<GunStats>(PlayerPrefs.GetString(GunStatsKey,"{}")) ?? new GunStats();
+        void RecordGunUse(bool trial,int balance)
+        {
+            var stats=ReadGunStats();
+            if(stats.gunUses<int.MaxValue)stats.gunUses++;
+            if(gunUsesThisTurn<int.MaxValue)gunUsesThisTurn++;
+            if(!trial)
+            {
+                if(stats.paidUses<int.MaxValue)stats.paidUses++;
+                stats.boosterId=4;
+                stats.delta=-1;
+                stats.balance=balance;
+                stats.level=levelNumber;
+            }
+            PlayerPrefs.SetString(GunStatsKey,JsonUtility.ToJson(stats));
+        }
         internal bool CannonBusy=>cannonActive;
 
         // GetRandomPixelTargets (9261): count target objects once, not their total HP.
@@ -56,55 +80,95 @@ namespace FLow
             return targets;
         }
 
-        void ActivateCannon()
+        void ActivateCannon() => RequestGun(false);
+
+        void RequestGun(bool confirmed)
         {
-            if(!CanUseBooster(BoosterKind.Blaster) || ui.IsScreenTransitioning)return;
-            var targets=SelectCannonTargets(board,pickupClaims,Schedule.cannon.factorPixelBreak,
-                count=>UnityEngine.Random.Range(0,count));
-            if(targets.Count==0 || !ConsumeBooster(BoosterKind.Blaster))return;
-            cannonActive=true;
-            ui.UpdateAll();
-            StartCoroutine(Cannon(attemptId,targets));
+            const BoosterKind kind=BoosterKind.Blaster;
+            if(!playing || completed || loading || board==null || queue==null)return;
+            if(!BoosterUnlocked(kind)){ui.GunMessage("Unlocks at Level "+BoosterLevel(kind));return;}
+            if(HasPendingProgressAction || ui.IsScreenTransitioning || speedAdPending || Targeting.HasValue)
+            {
+                ui.GunMessage("Please wait for the current action to finish.");
+                return;
+            }
+            bool trial=freeTrial==kind;
+            if(ui.IsPaused || (!trial && !CanUseBooster(kind)))return;
+            int id=attemptId;
+            if(!confirmed && !trial && PlayerPrefs.GetInt("FLow.BoosterConfirm",0)!=0)
+            {
+                ui.ConfirmGun(()=>{if(id==attemptId)RequestGun(true);});
+                return;
+            }
+            // 10253 commits inventory before 10254 starts the animation, even for an empty list.
+            if(!ConsumeBooster(kind))return;
+            pendingCannonActions++;
+            StartCoroutine(Cannon(id));
         }
 
         // BreakPixelTarget (9262): Tier 1 Queue -> Tier 2 Waiting Tray (left-to-right per RID 10176)
         // -> Tier 3 Board BoxCells (PixelBoardActions.ExtractBoxCellValue RID 9129), independently
         // for normal color and for FireBox on broken frozen pixels.
         internal static bool SpendCannonHit(FlowQueue line,List<QueuePiece> slots,int color,bool frozen,bool broken,
-            Func<int,int> pick,List<QueuePiece> boxCells=null)
+            Func<int,int> pick,FlowBoard source)
         {
+            int locks=0;
             bool Spend(bool fire)
             {
-                if(line.SpendCannonUnit(color,pick,fire))return true;
-                var owner=slots.Find(p=>FlowQueue.CannonMatch(p,color,fire));
-                if(owner!=null){owner.UnitsLeft--;return true;}
-                if(boxCells!=null)
+                if(line.SpendCannonUnit(color,pick,fire,out var depleted))
                 {
-                    var cellBox=boxCells.Find(p=>FlowQueue.CannonMatch(p,color,fire));
-                    if(cellBox!=null)
+                    if(depleted!=null)
                     {
-                        cellBox.UnitsLeft--;
-                        return true;
+                        source.RegisterBoxPicked(1);
+                        if(depleted.NeedsKnifeRemoval(source.KeysObtained))locks++;
+                    }
+                    return true;
+                }
+                var owner=slots.Find(p=>FlowQueue.CannonMatch(p,color,fire));
+                if(owner==null)return source.SpendBoardBox(color,fire,ref locks);
+                if(--owner.UnitsLeft==0)
+                {
+                    if(owner.NeedsKnifeRemoval(source.KeysObtained))locks++;
+                    if(owner.LinkGroupId!=0)
+                    {
+                        int group=owner.LinkGroupId;
+                        foreach(var partner in slots)
+                            if(partner!=null && partner.LinkGroupId==group)partner.LinkGroupId=0;
                     }
                 }
-                return false;
+                return true;
             }
             bool matched=Spend(false);
             if(frozen && broken)matched=Spend(true) || matched;
+            if(locks>0)
+            {
+                int before=source.InitialKeys;
+                source.RemoveKnivesForDisabledLockBoxes(locks);
+                // Converted levels use cumulative key thresholds, not individual knife orders.
+                if(source.InitialKeys<before)line.AdjustLockThresholds(source.InitialKeys);
+            }
             return matched;
+        }
+
+        static bool BreakCannonPixel(PixelCell cell, FlowBoard source, FlowQueue line,
+            List<QueuePiece> slots, HashSet<PixelCell> claims, Func<int,int> pick)
+        {
+            if(cell.IsCleared || claims.Contains(cell))return false;
+            bool frozen=cell.Kind=="FrozenTopBlockDef";
+            source.CompletePickup(cell,false);
+            SpendCannonHit(line,slots,cell.ColorId,frozen,cell.IsCleared,pick,source);
+            return true;
         }
 
         void BreakCannonPixel(PixelCell cell)
         {
-            if(cell.IsCleared || pickupClaims.Contains(cell))return;
-            bool frozen=cell.Kind=="FrozenTopBlockDef";
+            int knifeRevision=board.KnifeRevision;
             int cookieRevision=board.CookieRevision;
             int obstacleRevision=board.ObstacleRevision;
             int bigBlockRevision=board.BigBlockRevision;
-            board.CompletePickup(cell,false);
-            SpendCannonHit(queue,tray,cell.ColorId,frozen,cell.IsCleared,n=>UnityEngine.Random.Range(0,n));
+            if(!BreakCannonPixel(cell,board,queue,tray,pickupClaims,n=>UnityEngine.Random.Range(0,n)))return;
             removedCount++;
-            if(board.CookieRevision!=cookieRevision || board.ObstacleRevision!=obstacleRevision ||
+            if(board.KnifeRevision!=knifeRevision || board.CookieRevision!=cookieRevision || board.ObstacleRevision!=obstacleRevision ||
                board.BigBlockRevision!=bigBlockRevision)
             {
                 if(board.CookieRevision!=cookieRevision || board.ObstacleRevision!=obstacleRevision)
@@ -131,13 +195,16 @@ namespace FLow
 
         // CanonFireAnimation (10994): appear (0.55s) -> looping shoot SFX & 1 shot/delayBetweenFire ->
         // stop shoot SFX, play disappear SFX, wait delayDisappear (1.1s) & all bullets landed.
-        IEnumerator Cannon(int id,List<PixelCell> targets)
+        IEnumerator Cannon(int id)
         {
             bool Current()=>id==attemptId && playing && !loading && !completed;
             var config=Schedule.cannon;
             FlowUI.GunView view=null;
             try
             {
+                ui.UpdateAll();
+                var targets=SelectCannonTargets(board,pickupClaims,config.factorPixelBreak,
+                    count=>UnityEngine.Random.Range(0,count));
                 view=ui.CreateGun();
                 Audio.EventSound("sfx_Ingame_Streak_Gun_appear");
                 float clock=0,next=config.delayAppear;
@@ -153,7 +220,7 @@ namespace FLow
                     {
                         if(fired==0)Audio.StartEventLoop("sfx_Ingame_Streak_Gun_shoot");
                         var pixel=targets[fired++];
-                        view.Fire(pixel,clock,config.speed,1f-(float)fired/targets.Count);
+                        view.Fire(pixel,clock,config.speed,(float)(targets.Count-fired)/targets.Count);
                         next=clock+config.delayBetweenFire;
                     }
                     landed+=view.Tick(clock,BreakCannonPixel);
@@ -169,9 +236,12 @@ namespace FLow
             }
             finally
             {
-                Audio.StopEventLoop();
+                if(id==attemptId)
+                {
+                    pendingCannonActions=Math.Max(0,pendingCannonActions-1);
+                    Audio.StopEventLoop();
+                }
                 view?.Dispose();
-                if(id==attemptId)cannonActive=false;
             }
             if(!Current())yield break;
             ui.RedrawBoardPixels();

@@ -23,6 +23,19 @@ namespace FLow
         public PaletteColor[] palette;
         public TopRecord[] blocks;
         public OverlayRecord[] overlays;
+        public BoardBoxCellInfo[] boxCellInfos;
+    }
+
+    [Serializable] public sealed class BoardBoxCellInfo
+    {
+        public Position3 position, size;
+        public BoardBoxInfo boxInfo;
+    }
+
+    [Serializable] public sealed class BoardBoxInfo
+    {
+        public int color, boxType, ballContain, specialStatus;
+        public bool hasKnifeOrder;
     }
 
     [Serializable] public sealed class QueueGridDefinition
@@ -164,6 +177,8 @@ namespace FLow
         public string Kind;
         public int FreezeLeft;
         public int KeysRequired;
+        public bool HasKnifeOrder;
+        internal bool NeedsKnifeRemoval(int keys) => !HasKnifeOrder && IsLocked(keys);
         public int GroupId;
         public bool IsToggleOpen = true;
         public PipeBlockData[] PipeBlocks;

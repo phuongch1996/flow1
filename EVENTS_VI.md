@@ -4,10 +4,10 @@ Mở Assets/Scenes/Game.unity, chạy Play. Sau khi vượt level 10 và nhận 
 
 ## Dữ liệu và phạm vi mô phỏng
 
-- Assets/Resources/Flow/Events/Schedule.json chứa cấu hình đóng gói, danh sách 54 thẻ theo đúng ID, 10 mốc leo cây và 4 bảng thưởng Lucky Spin. Ảnh, atlas và âm thanh lấy từ tài nguyên do người dùng cung cấp trong FoodHunt_068. FlowEventFX dùng bốn khung ảnh gói thẻ, hiệu ứng sao và rương từ atlas. Chuyển động do Unity điều khiển, chưa phát trực tiếp timeline Spine .skel.
-- simulation.showPreviewEvents đang bật để chạy thử Tree Climb và Food Streak kể cả khi liveOpsEnable mặc định tắt, cũng như xem album ngoài thời gian mùa. Tắt tùy chọn này để thử cờ và thời gian đóng gói. Không có tải cấu hình máy chủ. Mùa album xem thử giữ thẻ đã nhận.
-- Các quy tắc do dự án giả lập gồm thưởng bộ và album, nguồn cấp gói thử nghiệm. Xem trường simulation để điều chỉnh. Gói thẻ dùng CardPacks.json. Lucky Spin dùng giá và phần thưởng theo cấu hình. Cách lần lượt rút hết nhóm và lặp bảng cuối là giả định. Thời gian hiệu ứng nội suy từ thông số gốc.
-- Điểm xếp hạng và đối thủ chỉ có trên máy. Mỗi lần đổi tháng lưu kết quả từng tháng (hiển thị ba tháng gần nhất) và cộng dồn quà chưa nhận. Không kết nối máy chủ gốc. Test offers mô phỏng cấp quà và lựa chọn, không triển khai thanh toán, xác thực biên lai hay dịch vụ khảo sát. No Ads chỉ ghi nhận thử vì project không có quảng cáo xen kẽ.
+- `Assets/Resources/Flow/Events/Schedule.json`, `CardPacks.json`, `CardDrop.json`, `AlbumRewards068.json` và `RushDifficulty.bytes` chứa trọn bộ cấu hình đóng gói trích trực tiếp từ `FoodHunt_068`. Toàn bộ mesh Spine `.skel` của sự kiện đã được lấy mẫu 60 Hz sang `.bytes` và chạy động qua `FlowSpinMesh` cùng PNG/atlas và âm thanh WAV gốc.
+- `simulation.showPreviewEvents` đang bật trong `TestMode` để chạy thử Tree Climb, Food Streak và Album ngoài lịch đóng gói; khi gắn `IFlowRemoteConfigService` (hỗ trợ cả khóa gốc `treeTopClimbEvent`, `foodStreakEvent`, `cardCollectionLiveOps`, `speedUpPack`, `EnableSurvey`, `unlockBoosterReward`, `monthlyLeaderboardEnabled` lẫn `flow_events_v1`) và `IFlowEventClockStatus`, hệ thống ưu tiên cấu hình từ xa và giờ máy chủ.
+- Toàn bộ bảng thưởng bộ/album (13.000 xu + Avatar 26 + Khung 11/12 Spine động), gacha 4 gói thẻ + thẻ đơn thắng màn, và Lucky Spin (SplitMix64 + FNV-1a, 4 bảng / 48 ô, trừ vé trước khi quay + journal v2 SHA-256) đã đối chiếu khớp từng bit ARM64.
+- Monthly Leaderboard tách biệt hoàn toàn bảng hiển thị Preview với giao dịch chốt hạng World (`IMonthlySettlementBackend` / `IMonthlyRewardBackend`), hỗ trợ hàng đợi 16 trường `PendingLevelPass`, `MonthlyLeaderboardCountryConfig` (23 quốc gia + 24 alias) và `MonthlyLeaderboardCloudSave`. Các gói thương mại (39 SKU, 5 giá gạch ngang, 6 Coin Packs, 3 Bundles, 5 Fail Offers, `PendingIAPHandler`) vận hành an toàn trong `TestMode` / `QaSandbox`, sẵn sàng cắm `IFlowBillingService` thật.
 
 ## Kiểm thử
 
@@ -18,7 +18,7 @@ Unity 6000.3.30f1, Game.unity. Đã qua kiểm tra mốc mở, thắng và thua,
 
 FlowLuckySpin.cs đọc enabled, quantity, weight và repeat. Lượt cũ dùng spinMask được chuyển sang tồn kho khi quay tiếp. Với 4 bảng đóng gói, mỗi bảng có 12 lượt, bảng cuối lặp. LiveProgress giữ 20 bản ghi gần nhất. Gọi SpinEvent với cùng mã trả lại chỉ số ô cũ, không phát thưởng lần nữa. Chỉ số thuộc bảng ban đầu nên khi hiển thị lại cần đọc rewardPoolId của bản ghi.
 
-Journal FLow.Events.v1.spin.pending lưu bản sau giao dịch cùng số dư trước và sau để xử lý khi khởi động. Nếu phát lỗi trong lúc áp dụng, khôi phục cả vé, tiến trình và phần thưởng khi revision còn khớp. Hoàn vé là quyết định của dự án, chưa xác minh ở APK. Khi có xung đột số dư, giữ journal để tránh ghi đè. PlayerPrefs không có cam kết giao dịch nguyên tử khi mất nguồn.
+Journal `FLow.Events.v1.spin.pending` (v2, ghi kép kèm SHA-256) trừ vé trước khi chọn ô theo `RID 12514`, lưu bảng đã commit trước khi cấp thưởng theo `RID 12642`; nếu cấp thưởng thất bại thì rollback bảng/lịch sử/vật phẩm và giữ nguyên khoản vé đã trừ theo nhánh ARM64 đã đọc. Khi có xung đột số dư, giữ journal để tránh ghi đè. PlayerPrefs không có cam kết giao dịch nguyên tử khi mất nguồn.
 
 FlowWheelIcon dùng dữ liệu 5 vùng ảnh của Spin_Christmas.skel và Spin_Christmas.atlas lấy mẫu 60 Hz, gồm Active, Idle và Idle + Active. Script tạo dữ liệu ở Audit068/spinframes.mjs. Âm thanh bắt đầu, chuyển ô và kết thúc lấy từ sfx_Collection_Halloween_Spin của bản gốc. Chưa có video đối chứng để xác nhận thời điểm phát, vị trí và chuyển động toàn màn hình.
 
@@ -238,3 +238,53 @@ Xem Audit068/AlbumGrantTests.log với ALBUM_REWARDS_OK và ALBUM_OFFER_WINDOWS_
   - **`PendingIapRewardStep` (`RID 13444`) & `FoodPassFlyContributor` (`RID 13196`)**: Triển khai nhật ký khôi phục giao dịch gián đoạn `FLow.Events.v1.iap.pending` đứng đúng bước #2 ngay sau `DailyLoginStep`, thêm hiệu ứng bay chìa khóa Battle Pass về nút Home gắn Spine `EX_Battle_pass` (`PENDING_IAP_OK`).
   - **Monthly Leaderboard nâng cao**: Thêm 2 tab **World / Country**, kiểm tra khung nghỉ 4 giờ đầu tháng (`seasonBreakHours = 4`), Spine `anim_LeaderBoard_SeasonHistoryMaster` (`RankMasterfx_bot`) ở màn lịch sử, và giao diện backend có thể cắm máy chủ thật `IMonthlyLeaderboardBackend`.
   - **Popup Offer Spine gốc & kiến trúc dịch vụ cắm sẵn**: Gắn các Spine popup gốc (`pack_SpeedUp`, `Popup_Offer_Thanksgiving_Feast`, `Christmas_ChristmasPack`, `Christmas_Pick_One_Offer`, `Collection_Christmas_GrandReward_chest`), cổng chặn quảng cáo xen kẽ `CanShowInterstitial` theo cờ `NoAds`, cùng bộ interface `IFlowRemoteConfigService` (hỗ trợ `ServerTimeOffsetSeconds` cho `EventNow`), `IFlowBillingService` và bảng SKU gốc 0.68 (`StoreProductId`).
+
+
+## Các gói thương mại & Survey 0.68 (P2)
+
+- Đối chiếu trực tiếp `resources.assets` (`0x3618160..0x361d558`), `libil2cpp.so` (ARM64 + `.rela.dyn`) và `global-metadata.dat` của `FoodHunt_068`:
+  - **Đủ 39 SKU & giá gạch ngang (Fake Price)**: 6 Coin Packs (`CoinPack1..6`: 1.000 → 100.000 xu, `$1.99..$99.99`), 3 Shop Bundles (`MiniBundle` `$14.99/$18`, `ValueBundle` `$29.99/$45`, `MegaBundle` `$59.99/$127`), 5 Progressive Fail Offers (`CurrFailOffer` 0..4: `Special/Premium/Ultimate/Master/InfinityOffer` `$4.99..$99.99`, hiện trên màn Revive/Shop từ Lv 5 và tăng bậc mỗi khi mua), cùng toàn bộ SKU chính xác (`foodhunt.vgf.speed_up_1/2`, `foodhunt_kitpack_halloween`, `foodhunt_pickone_halloween_1..3`, `foodhunt_reward_avatar`, `foodhunt_reward_frame_avatar`).
+  - **Hạn giờ & reset ngày mới chuẩn ARM64**: Starter Pack (`OpenHomeCount == 2`, Lv 11) & No Ads Pack (`!IsNoAdsCoinShown && IsInterShown && !IsRemoveAds`) đều dùng hạn **6 giờ** (`21.600s`) kèm kẹp chống chỉnh đồng hồ `21.600s` (RID 13442, 13465, 13580, 13581); `CheckOfferResetNewDay` (RID 13579) đặt lại trạng thái theo ngày mới; Thanksgiving Feast dùng hạn `2026-11-30` và ẩn ngay nút All khi mua Pack 1 hoặc Pack 2 (RID 13473, 13476, 6860, 14283).
+  - **Speed Up Pack Activation & `UnlimitedSpeedUp`**: phân tích JSON Remote Config `speedUpPack` (`versionPack`, `levelShow: 80`, `startTime`, `endTime`, RID 14201–14213), tách riêng `UnlimitedSpeedUp` theo ngày cộng dồn (`DateTime.AddDays(7 / 30)`, RID 6537–6540) độc lập với phút `X2Speed` lẻ và mở khóa 2× miễn phí trong gameplay (`SpeedBuffButton`, RID 10534).
+  - **Survey 0.68 (`SurveyStep` RID 13468–13469 & `SurveyOfferPopup` RID 14258–14275)**: kiểm tra `EnableSurvey` (mặc định `false`), `!IsOpenSurvey`, `Level >= 50`, `CountryCode == "US"`; đủ 16 URL `tally.so` gốc (8 Android + 8 iOS cho `KR/PT/RU/JP/DE/FR/ES/_`); mở URL, chờ `2.0s` (`WaitForSeconds`), ghi `SVRewardClaimed` và thưởng `+1.000 xu` (kèm khôi phục thưởng khi đóng app giữa 2s).
+- Thanh toán thật (Google Play / App Store billing) và Remote Config live tiếp tục tách qua interface `IFlowBillingService` / `IFlowRemoteConfigService`; toàn bộ mua thử trong Editor/QA chạy trong `TestMode` + `QaSandbox` an toàn, không ảnh hưởng dữ liệu chơi thật.
+
+
+## Monthly Leaderboard 0.68 — Hoàn thiện 100% client (Bước 1–7)
+
+- **Chuẩn hóa quốc gia (`MonthlyLeaderboardCountryConfig`, RID 2135–2139)** trong `FlowMonthlyCloud.cs`: đủ 23 mã quốc gia hỗ trợ, 24 alias 3 ký tự & `UK→GB`, fallback bucket `"OTHER"`, tích hợp vào `RankSnapshot.NormalizeCountryCode`, `Bucket()` và `PendingLevelPass`.
+- **Tính điểm nghiêm ngặt (`RID 2157`) & `listLimit = 1.000`**: `MonthlyLeaderboardScore` ném `ArgumentOutOfRangeException` khi `difficulty` ngoài `0..2` (`MonthlyLeaderboardScoringStrict` kiểm tra thêm `attemptCount >= 1`); `FlowRank.cs` giới hạn tối đa `1.000` hàng cho bảng Monthly (`10` cho Master).
+- **Làm mới Snapshot chuẩn `900s` / `5s` (`RID 13998`) & lưu vị trí cuộn theo scope (`RID 14058`)**: `ShouldFetchRankSnapshot` áp dụng TTL 900 giây và chống gọi lại trong 5 giây; `rankScrollOffsets` lưu và khôi phục vị trí cuộn riêng cho từng cặp `(tab, scope, mùa)`.
+- **`MonthlyLeaderboardCloudSave` (`RID 2129–2134`) & chỉ số Cúp**: triển khai `IsUsable`, `PreferCloud`, `HasClosedCups` (version 2), `Merge`, cùng hiển thị `TotalCups` & `HighestCups` với icon gốc.
+- **Popup thưởng độc lập (`LeaderboardRewardPopup`, RID 13858–13891) & `LeaderboardIntroductionStep` (`RID 14019`)**: tách `ShowStandaloneRankRewardPopup` toàn màn hình độc lập khỏi `EventPage.History`, tích hợp `LeaderboardTutorial` vào `HomeFlowOrder`, lấy mẫu đủ 5 clip `anim_LeaderBoard_SeasonHistoryMaster` (`fx_bot`, `fx_flash`, `fx_top`, `leaves_L`, `leaves_R`) và nạp 16 sprite UI gốc của `FoodHunt_068`.
+
+
+## Hoàn thiện P2 nâng cao — `PendingIAPHandler`, Shop Home/Gameplay & 17 Sprite + 2 Spine FX
+
+- **`FlowPendingIap.cs` (`RID 7196–7225`, `RID 6942`)**: hàng đợi nhiều giao dịch pending (tương thích ngược bản lưu đơn cũ), sổ chống trả trùng `grantedTransactionIds` (`IsTransactionGranted` / `MarkTransactionGranted`), hoãn/khôi phục theo bối cảnh (`DeferPendingIapReward` / `ResumeDeferredPendingIapRewards`), 2 gói Play Games (`foodhunt_reward_avatar` → Avatar 24, `foodhunt_reward_frame_avatar` → Khung 9), và ghi nhận hồ sơ chi tiêu `IsIapPayer` / `IapPurchaseCount` (`UserProfile.AddIapProfile`).
+- **Cổng Home Offer chuẩn ARM64 & tự đóng khi hết giờ**: `ResolveStrictHomeOfferStep`, `HomeMainPopup.CheckShowButton` (hiển thị đếm ngược gói đang hoạt động trên nút Home), và tự đóng popup Starter/NoAds/SpeedUp/Thanksgiving trong `TickLiveEvents()` ngay khi đồng hồ về 0.
+- **`ShopHomePopup` & `ShopGameplay` (`OpenShopAt`, `RID 10763/10767/14198`)**: mở trực tiếp từ thanh Gold trên cả Home và Gameplay/Revive, ưu tiên StarterPack 6h trước FailOffer, hiển thị đủ 5 banner Fail Offer riêng (`05..09`), 3 Shop Bundles, 6 icon Coin Pack riêng (`01..06`), kèm Spine `FxMiniShop`.
+- **Màn Revive (`GameOutOfTime.CheckActiveFailOffer`, `RID 10654`) & HUD `UnlimitedSpeedUp`**: hỗ trợ đầy đủ thứ tự FailOffer (0..4) → StarterPack → NoAds → BattlePass; nút tốc độ gameplay tự đổi sang `bt_speedup_pack_ON/OFF` kèm Spine `FxSpeedUp` khi đang có `UnlimitedSpeedUp`.
+
+
+## Đối chiếu & hoàn thiện P3 — Battle Pass, Food Streak, Daily Login (100% client `0.68`)
+
+- **Bảng dữ liệu nhị phân khớp 100% (`sharedassets1.assets`)**: Battle Pass **31/31 bậc** (`0x731b08`, 0 sai lệch), Food Streak **25/25 mốc** (`0x7338e0`, điểm cơ sở `1/3/5`, hệ số `1/5/10/25/100`), Daily Login **9/9 phần thưởng** (`0x732188`, Lv 20, `3×(10/20/30m ♥)`, `3×(4/8/12m 2×)`, `3×(100/150/200 xu)`).
+- **Sửa lỗi P0 `FlowGame.Difficulty` phẳng `0` trên 1.000 màn JSON**: đọc dự phòng từ `RushDifficulty.bytes` (`LevelData.levelTag` gốc 0.68), khôi phục đúng điểm thưởng Hard/Extreme cho cả **Battle Pass (+1/+3/+5 chìa)**, **Food Streak (×1/×3/×5)** và **Monthly Leaderboard (2/4/6 điểm)**.
+- **Battle Pass**: sửa nội dung hộp thoại hướng dẫn (`Normal +1 • Hard +3 • Extreme +5`), kích hoạt Premium tự mở ngay bậc 0 (`HeartLimit = 8`), gắn Spine `PassBonus` (`Idle → End`) + sprite `PassBonusBankSlot` & `PassActivateBanner`.
+- **Food Streak**: bổ sung cờ bền vững `attemptActive` (`FoodStreakExecution.OnLevelStarted` RID 12886) để tự reset chuỗi khi tắt app giữa màn chơi, nạp 9 sprite UI gốc (`StreakBg`, `StreakCookie`, `StreakCookieBig`, `StreakTitle`, `StreakRewardsTitle`, `StreakPanelBar`, `StreakTimeSlot`, `StreakProgBg`, `StreakProgFill`).
+- **Daily Login**: triển khai diễn hoạt mở giỏ 2 giai đoạn chuẩn `DailyLoginPopup` (`RID 12784 RevealSelectedBasket` phóng `1.08×` trong `0.28s` → `RID 12785 RevealOtherBaskets` mở 8 giỏ còn lại).
+
+
+## Rà soát & hoàn thiện tổng thể 11 hạng mục (P0 → P3)
+
+- **Mục 1 (`P0` — Toàn bộ source, vector ARM64 & cô lập QA Sandbox)**:
+  - Đồng bộ và bắt buộc chạy đủ **14/14 tệp vector ARM64 / nhị phân** qua `RequireAuditVector` (chấm dứt hoàn toàn việc skip ngầm, kích hoạt chạy thật `TREE_CONTACT_ARM_OK 1006` và `CANNON_ORIGINAL_BOXES_OK 66`).
+  - Bổ sung toàn bộ khóa `PlayerPrefs` còn thiếu vào `QaSandboxSnapshot` (gồm `FLow.Gun.Stats`, `FLow.BoosterConfirm`, `FLow.FoodRush.Notifications`, `FLow.Monthly.Install`, 11 khóa `FLow.Tutorial.Mechanic.*`, toàn bộ khóa `.mirror` và khóa động theo `OwnerUid`).
+- **Mục 2 (`P0` — Thứ tự 23 bước `HomeFlowOrder.Create` `RID 13196` & điều phối đa popup)**:
+  - Giải mã trực tiếp 23 slot TypeInfo của `RID 13196` từ `libil2cpp.so`, bổ sung **`FoodStreakProgressStep`** (`RID 13367–13380`) đúng vị trí **#6** (sau `FoodPassEndStep`, trước `FoodRushResultStep`) để khôi phục trình diễn điểm/mốc Food Streak chưa hiển thị khi về Home.
+  - Chuẩn hóa phiên vào Home (`ResetHomeFlowEntry`, `homeFlowShownMask`, `AdvanceHomeFlowAfterDismiss`): `PrepareStarterOfferForEntry` (`OpenHomeCount++`, `RID 13460/13577`) chỉ chạy **đúng 1 lần mỗi lượt vào Home**, tự động nối sang popup kế tiếp khi đóng popup hiện tại và chống lặp vô hạn các popup đã bấm đóng trong cùng lượt.
+  - Tự động kích hoạt cổng `ResolveStrictHomeOfferStep` ở chế độ vận hành thực (`!TestMode`) và kiểm tra đủ `FoodRushUseDeepLink && now < rushEnd` cho `FoodRushDeepLinkStep` (`RID 13356 / 3649`).
+- **Mục 3 (`P0` — Remote Config gốc `0.68`, đồng hồ thời gian & sao lưu `.mirror`)**:
+  - Hỗ trợ đọc trực tiếp các khóa `RemoteConfigKey` gốc từ `resources.assets` (`treeTopClimbEvent`, `foodStreakEvent`, `cardCollectionLiveOps`, `speedUpPack`, `EnableSurvey`, `unlockBoosterReward`, `monthlyLeaderboardEnabled`) song song với `flow_events_v1`, tôn trọng cổng `IFlowEventClockStatus.IsTimeReady`.
+  - Mở rộng cơ chế ghi kép + tự phục hồi khi hỏng JSON từ bản `.mirror` sang cả **Food Streak**, **Battle Pass** và **Pending IAP / Granted Transactions / IAP Profile** (`P0_VECTORS_AND_MIRROR_OK`, `P0_REMOTE_CONFIG_068_OK`, `P0_HOME_FLOW_RUNNER_OK`).

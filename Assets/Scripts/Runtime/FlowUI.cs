@@ -78,6 +78,8 @@ namespace FLow
         private readonly Text homeFeedback;
         private readonly Text speedLabel;
         private GameObject speedButton;
+        private Image speedButtonFace;
+        private GameObject speedUnlimitedFx;
         private RectTransform speedMenu;
         private Text speedFeedback;
         private readonly Text[] speedOptions = new Text[3];
@@ -266,7 +268,7 @@ namespace FLow
         }
         private readonly Color boardSurface = FromHex("F1E5D4");
 
-        public bool IsPaused => TutorialOpen || IsSlamming || IsUfoAnimating || ShopBooster.HasValue || pauseOverlay.gameObject.activeSelf || leaveOverlay.gameObject.activeSelf ||
+        public bool IsPaused => gunConfirm != null || CardExitOpen || (rushExitPanel && rushExitPanel.gameObject.activeSelf) || TutorialOpen || IsSlamming || IsUfoAnimating || ShopBooster.HasValue || pauseOverlay.gameObject.activeSelf || leaveOverlay.gameObject.activeSelf ||
             (speedMenu != null && speedMenu.parent.gameObject.activeSelf);
 
         public FlowUI(FlowGame owner)
@@ -324,6 +326,13 @@ namespace FLow
             homeCanvas = home.gameObject.AddComponent<CanvasGroup>();
             homeGold = AddGoldCounter(home);
             homeGoldSlot = (RectTransform)homeGold.transform.parent.parent;
+            var homeGoldHit = AddImage(homeGold.transform.parent, "OpenHomeShop", Color.clear, false);
+            Stretch(homeGoldHit.rectTransform);
+            homeGoldHit.raycastTarget = true;
+            var homeGoldBtn = homeGoldHit.gameObject.AddComponent<FlowPressButton>();
+            homeGoldBtn.targetGraphic = homeGoldHit;
+            homeGoldBtn.Visual = (RectTransform)homeGold.transform.parent;
+            homeGoldBtn.onClick.AddListener(() => { game.Audio.Play(FlowAudio.Cue.Tap); OpenShopPopup(inGameplay: false); });
             var hearts = AddHeartCounter(home, "Heart counter", out homeHearts, out heartRefillStatus);
             var getHearts = AddImage(hearts, "Get hearts", Color.clear, false);
             Stretch(getHearts.rectTransform);
@@ -361,6 +370,13 @@ namespace FLow
             Place(levelText.rectTransform, .23f, .938f, .77f, .991f);
             gameGold = AddGoldCounter(gameScreen);
             gameGoldSlot = (RectTransform)gameGold.transform.parent.parent;
+            var gameGoldHit = AddImage(gameGold.transform.parent, "OpenGameShop", Color.clear, false);
+            Stretch(gameGoldHit.rectTransform);
+            gameGoldHit.raycastTarget = true;
+            var gameGoldBtn = gameGoldHit.gameObject.AddComponent<FlowPressButton>();
+            gameGoldBtn.targetGraphic = gameGoldHit;
+            gameGoldBtn.Visual = (RectTransform)gameGold.transform.parent;
+            gameGoldBtn.onClick.AddListener(() => { game.Audio.Play(FlowAudio.Cue.Tap); OpenShopPopup(inGameplay: true); });
             // Popups move the counter into their own visible slot.
             gameGoldSlot.gameObject.SetActive(false);
             speedLabel = BuildSpeedButton();
@@ -600,7 +616,7 @@ namespace FLow
                 int uses = game.BoosterUses(badge.Kind);
                 bool used = badge.Kind == FlowGame.BoosterKind.Slot && game.SlimeSlotUsed;
                 bool unlocked = game.BoosterUnlocked(badge.Kind);
-                badge.Tile.GetComponent<FlowPressButton>().interactable = unlocked && !used;
+                badge.Tile.GetComponent<FlowPressButton>().interactable = (unlocked || badge.Kind==FlowGame.BoosterKind.Blaster) && !used;
                 badge.Locked.gameObject.SetActive(!unlocked);
                 badge.Art.gameObject.SetActive(unlocked);
                 badge.Count.transform.parent.gameObject.SetActive(unlocked && (used || uses > 0));
@@ -706,6 +722,15 @@ namespace FLow
             button.Visual = visual;
             button.Timing = FlowPressButton.TapTiming.Gameplay;
             var face = AddHomeSurface(visual, "Fast forward", 0, 0, 1, 1, HomeTone.Lime);
+            speedButtonFace = face.GetComponent<Image>();
+            if (Resources.Load<TextAsset>("Flow/Events/FxSpeedUpidle_top") != null)
+            {
+                var fx = NewRect("SpeedUpUnlimitedFx", face);
+                Place(fx, -.18f, -.32f, 1.18f, 1.32f);
+                fx.gameObject.AddComponent<FlowSpinMesh>().Clip("Flow/Events/FxSpeedUp", "idle_top", 260f);
+                speedUnlimitedFx = fx.gameObject;
+                speedUnlimitedFx.SetActive(false);
+            }
             var fit = face.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = 84f / 36f;
@@ -801,19 +826,30 @@ namespace FLow
             RefreshSpeedPurchase();
         }
 
-        private static string SpeedTime(int seconds) =>
-            seconds > 0 ? $"{seconds / 60:00}:{seconds % 60:00}" : "";
+        private static string SpeedTime(int seconds)
+        {
+            if (seconds <= 0) return "";
+            if (seconds >= 86400) return $"{seconds / 86400}d {(seconds % 86400) / 3600:00}h";
+            return $"{seconds / 60:00}:{seconds % 60:00}";
+        }
 
         public void RefreshSpeedPurchase()
         {
             int paidSeconds = Mathf.CeilToInt((float)game.PaidSpeed2Remaining.TotalSeconds);
-            int doubleSeconds = Mathf.CeilToInt((float)game.DoubleSpeedRemaining.TotalSeconds);
+            int doubleSeconds = Mathf.CeilToInt((float)game.EffectiveDoubleSpeedRemaining.TotalSeconds);
             if (paidSeconds == lastPaidSeconds && doubleSeconds == lastDoubleSeconds && lastSpeedTier == game.GameplaySpeed) return;
             lastPaidSeconds = paidSeconds;
             lastDoubleSeconds = doubleSeconds;
             lastSpeedTier = game.GameplaySpeed;
             speedLabel.text = SpeedText(lastSpeedTier);
             speedTimer.text = SpeedTime(lastSpeedTier == 3 ? doubleSeconds : lastSpeedTier == 2 ? paidSeconds : 0);
+            if (speedButtonFace != null)
+            {
+                bool unlimited = game.HasUnlimitedSpeedUp;
+                if (speedUnlimitedFx != null) speedUnlimitedFx.SetActive(unlimited);
+                var sp = unlimited ? EventSprite(lastSpeedTier == 3 ? "SpeedUpBtnOn" : "SpeedUpBtnOff") : null;
+                speedButtonFace.sprite = sp ?? homeSkins[(int)HomeTone.Lime];
+            }
             if (!speedMenu.parent.gameObject.activeSelf) return;
             for (int i = 0; i < 3; i++)
             {
@@ -902,6 +938,15 @@ namespace FLow
             var privacyButton = AddSettingsRow(settings, "Ad privacy", clearDataPanel != null ? 2 : 1, () => game.videoAds.Privacy());
             refreshPrivacy = () => privacyButton.gameObject.SetActive(game.videoAds != null && game.videoAds.NeedsPrivacy);
             if (clearDataPanel != null) AddTestSettingsButtons(settings, clearDataPanel);
+#if UNITY_ANDROID && !UNITY_EDITOR
+            Text alertLabel=null;
+            string AlertText()=>FlowGame.RushAlertsEnabled?"Rush alerts: ON":"Rush alerts: OFF";
+            var alerts=AddSettingsRow(settings,AlertText(),clearDataPanel!=null?3:0,()=>{
+                game.ToggleRushAlerts();
+                alertLabel.text=AlertText();
+            });
+            alertLabel=alerts.GetComponentInChildren<Text>(true);
+#endif
             featurePanels.Add(overlay);
             overlay.gameObject.SetActive(false);
 
@@ -1027,22 +1072,26 @@ namespace FLow
                 dailyDot.SetActive(false);
                 reclaim.gameObject.SetActive(game.DailyReclaimAvailable);
                 reclaim.interactable = game.DailyReclaimAvailable && !game.IsSpeedAdPending;
-                for (int i = 0; i < baskets.Length; i++)
+                // Exact 0.68 DailyLoginPopup two-stage reveal (RID 12784 RevealSelectedBasket -> RID 12785 RevealOtherBaskets):
+                // 0.28s selected basket reveal with 1.08x pop scale, then open the remaining 8 dimmed baskets.
+                for (int i = 0; i < baskets.Length; i++) baskets[i].interactable = false;
+                void RevealBasketAt(int idx, bool picked)
                 {
-                    baskets[i].interactable = false;
-                    var p = FlowGame.DailyLoginRewards[order[i]];
-                    bool picked = i == basketIndex;
-                    if (basketMeshes[i] != null)
+                    var p = FlowGame.DailyLoginRewards[order[idx]];
+                    if (basketMeshes[idx] != null)
                     {
-                        basketMeshes[i].color = picked ? Color.white : new Color(.62f, .62f, .68f, 1f);
-                        basketMeshes[i].Clip("Flow/Events/DailyBasket", picked ? "open_choosen" : "open_other", 270f, false, "idle_open");
+                        basketMeshes[idx].color = picked ? Color.white : new Color(.62f, .62f, .68f, 1f);
+                        basketMeshes[idx].Clip("Flow/Events/DailyBasket", picked ? "open_choosen" : "open_other", 270f, false, "idle_open");
+                        if (picked) basketMeshes[idx].transform.localScale = Vector3.one * 1.08f;
                     }
-                    if (basketLabels[i] != null)
+                    if (basketLabels[idx] != null)
                     {
-                        basketLabels[i].color = picked ? FromHex("FFF3A1") : new Color(1, 1, 1, .82f);
-                        basketLabels[i].text = p.Type == 1 ? "+" + p.Amount : p.Type == 3 ? p.Amount + "m ♥" : p.Amount + "m 2×";
+                        basketLabels[idx].color = picked ? FromHex("FFF3A1") : new Color(1, 1, 1, .82f);
+                        basketLabels[idx].text = p.Type == 1 ? "+" + p.Amount : p.Type == 3 ? p.Amount + "m ♥" : p.Amount + "m 2×";
                     }
                 }
+                RevealBasketAt(basketIndex, true);
+                bool othersRevealed = false;
                 string reward = game.DailyPrize;
                 int icon = chosen.Type == 3 ? 1 : chosen.Type == 17 ? 2 : 0;
                 for (int i=0;i<icons.Length;i++) icons[i].gameObject.SetActive(i==icon);
@@ -1054,10 +1103,18 @@ namespace FLow
                 var prize = icons[icon].rectTransform;
                 var start = (Vector2)reveal.InverseTransformPoint(selected.position);
                 float elapsed = 0f;
+                const float othersDelay = .28f; // DailyLoginConfig trailing float[0] = 0.28s
                 const float revealDelay = .85f;
                 void Animate(float dt)
                 {
                     elapsed += dt;
+                    if (!othersRevealed && elapsed >= othersDelay)
+                    {
+                        othersRevealed = true;
+                        if (basketMeshes[basketIndex] != null) basketMeshes[basketIndex].transform.localScale = Vector3.one;
+                        for (int i = 0; i < baskets.Length; i++)
+                            if (i != basketIndex) RevealBasketAt(i, false);
+                    }
                     if (elapsed < revealDelay) return;
                     if (!reveal.gameObject.activeSelf)
                     {
@@ -1229,9 +1286,7 @@ namespace FLow
             if (game.IsSpeedAdPending || IsScreenTransitioning) return;
             foreach (var feature in featurePanels)
                 if (feature.gameObject.activeSelf) return;
-            if (!game.DailyPopupDue) { ShowPendingEvent(); return; }
-            if (game.DailyUnlockDue) { OpenFeature(dailyUnlockArea); return; }
-            openDaily();
+            ShowPendingEvent();
         }
 
         private void BuildSlimeCollection()
@@ -1472,7 +1527,19 @@ namespace FLow
             Control("Vibration",settingsArt[2],397,179,() => { PlayerPrefs.SetInt("FLow.Vibration",Vibrates() ? 0 : 1); PlayerPrefs.Save(); }, Vibrates);
             if (inGame)
             {
-                var replay = (RectTransform)Control("Replay",popupArt[(int)PopupFace.Replay],154,376,game.Restart).transform;
+                var confirm=AddImageBox(frame,"Gun confirmation",.15f,.485f,.85f,.555f,FromHex("71402B"));
+                confirm.GetComponent<Image>().raycastTarget=true;
+                var label=SpeedCaption(confirm,"",22,.02f,0,.98f,1);
+                bool AskGun()=>PlayerPrefs.GetInt("FLow.BoosterConfirm",0)!=0;
+                void UpdateGunSetting()=>label.text="Confirm Gun Blaster: "+(AskGun()?"On":"Off");
+                UpdateGunSetting();
+                confirm.gameObject.AddComponent<Button>().onClick.AddListener(()=>
+                {
+                    PlayerPrefs.SetInt("FLow.BoosterConfirm",AskGun()?0:1);
+                    PlayerPrefs.Save();
+                    UpdateGunSetting();
+                });
+                var replay = (RectTransform)Control("Replay",popupArt[(int)PopupFace.Replay],154,376,()=>ConfirmEventExit(game.ReturnHome,game.Restart)).transform;
                 var replayMin = replay.anchorMin;
                 var replayMax = replay.anchorMax;
                 var goHome = Control("Home",popupArt[(int)PopupFace.Home],157,508,
@@ -1527,7 +1594,7 @@ namespace FLow
             int waiting = pendingGold + heldFoodGold;
             if (visibleScreen == gameCanvas && game.IsSuccess && !outcomeOverlay.gameObject.activeSelf)
                 waiting += game.WinGoldGranted + game.FoodWinGold;
-            int balance = Math.Max(0, game.Gold - waiting);
+            int balance = Math.Max(0, game.DisplayGold - waiting);
             if (displayedGold == balance) return;
             displayedGold = balance;
             homeGold.text = gameGold.text = balance.ToString();
@@ -1668,7 +1735,9 @@ namespace FLow
             leaveOverlay.gameObject.SetActive(false);
         }
 
-        private void RequestHome()
+        private void RequestHome()=>ConfirmEventExit(ConfirmHomePenalty,ConfirmHomePenalty);
+
+        private void ConfirmHomePenalty()
         {
             if (game.ClimbLoss==0 && !game.LeavingCostsHeart && !game.LeavingBreaksStreak) { game.ReturnHome(); return; }
             leavePenalty.text = !game.LeavingBreaksStreak ? "You will lose 1 heart!" :
@@ -1758,6 +1827,8 @@ namespace FLow
         private void CloseFeatures()
         {
             if (game.IsSpeedAdPending) return;
+            StopAlbumPage();
+            waitingAlbumShow=false;
             if (ShopBooster.HasValue) levelText.enabled = true;
             ShopBooster = null;
             tickDaily = null;
@@ -1845,7 +1916,7 @@ namespace FLow
         {
             RefreshHomeRewards();
             string timer = seconds > 0 ? (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00") : "";
-            long infinite = game.InfiniteSeconds;
+            long infinite = game.DisplayInfiniteSeconds;
             homeHearts.text = infinite > 0 ? "INF" : count.ToString();
             homeHearts.resizeTextMaxSize = infinite > 0 ? 25 : 35;
             heartRefillStatus.text = infinite > 0 ? ((infinite + 59) / 60) + "m" : seconds == 0 ? "FULL" : timer;
@@ -1973,7 +2044,11 @@ namespace FLow
         private Button AddFrameClose(RectTransform frame, string name)
         {
             // Shared 492 x 644 frame, including the original close button's touch area.
-            return AddIconButton(frame, name, closeIcon, 419f / 492f, 1f - 124f / 644f, 1f, 1f - 30f / 644f, CloseFeatures);
+            return AddIconButton(frame, name, closeIcon, 419f / 492f, 1f - 124f / 644f, 1f, 1f - 30f / 644f, () =>
+            {
+                CloseFeatures();
+                AdvanceHomeFlowAfterDismiss();
+            });
         }
 
         private Button AddIconButton(Transform parent, string label, Sprite icon, float x0, float y0, float x1, float y1,
@@ -2154,6 +2229,7 @@ namespace FLow
 
         public void ShowHome()
         {
+            if (visibleScreen != homeCanvas) ResetHomeFlowEntry();
             CloseFeatures();
             SetPaused(false);
             SwitchScreen(homeCanvas);
@@ -2172,6 +2248,7 @@ namespace FLow
 
         public void ShowGame()
         {
+            ResetHomeFlowEntry();
             ResetTutorials();
             CloseFeatures();
             refreshSettings();

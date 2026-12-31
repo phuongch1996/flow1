@@ -372,6 +372,8 @@
     "ticketsPerWin": 10
   },
   "cannon": {"factorPixelBreak": 0.05, "delayAppear": 0.55, "delayLoading": 0.5, "delayFire": 0.5, "delayBetweenFire": 0.001, "delayDisappear": 1.1, "speed": 30.0, "shakeDuration": 0.075, "positionStrength": 0.02, "vibrato": 25},
+  "luckySpinId": "card_collection_lucky_spin",
+  "spinContentRevision": 1,
   "spin": {
     "prices": [
       50,

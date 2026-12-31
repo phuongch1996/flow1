@@ -44,6 +44,7 @@ namespace FLow
     public sealed partial class FlowGame
     {
         PackCatalog packCatalog;
+        internal IReadOnlyList<PackCatalog.Pack> AlbumProducts=>packCatalog.packs;
         internal PendingAlbumPack OpenedPack {get;private set;}
 
         // RID 12364 and 12368 each construct their own System.Random.
@@ -126,6 +127,7 @@ namespace FLow
             }
             state.unseenCards|=scratch.unseenCards;
             state.owned=scratch.owned;
+            foreach(int card in result.cards)state.EnsureOwnedTrophy(card);
             state.OpenAlbumOffers(EventNow);
             state.tokens=scratch.tokens;
             return result;
@@ -180,7 +182,7 @@ namespace FLow
         internal bool HasCardPresentation => Live.revealingPack || Live.packs>0 || Live.pendingDraws?.Count>0;
         internal bool CompleteReveal(PendingAlbumPack receipt)
         {
-            if(receipt==null)return false;
+            if(receipt==null || !CanCollect)return false;
             if(Live.revealingPack && ReferenceEquals(Live.activePack,receipt))
             {
                 Live.activePack=null;

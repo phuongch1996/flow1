@@ -118,8 +118,12 @@ namespace FLow
                 p.ColorId==color && p.Kind!="IceMelterQueueBlockDef" &&
                 p.Kind!="TrayKeyQueueBlockDef" && p.Kind!="RocketQueueBlockDef");
 
-        internal bool SpendCannonUnit(int color,Func<int,int> pick,bool fire=false)
+        internal bool SpendCannonUnit(int color,Func<int,int> pick,bool fire=false) =>
+            SpendCannonUnit(color,pick,fire,out _);
+
+        internal bool SpendCannonUnit(int color,Func<int,int> pick,bool fire,out QueuePiece depleted)
         {
+            depleted=null;
             var eligible=new List<(int column,int index,int sub)>();
             for(int column=0;column<lines.Length;column++)
             for(int index=0;index<lines[column].Count;index++)
@@ -148,15 +152,25 @@ namespace FLow
             if(target.sub>=0)
             {
                 if(--owner.PipeBlocks[target.sub].unitCount>0)return true;
+                depleted=owner;
                 owner.PipeBlocks=Array.FindAll(owner.PipeBlocks,p=>p!=null && p.unitCount>0);
                 if(owner.PipeBlocks.Length>0)return true;
             }
             else if(--owner.UnitsLeft>0)return true;
+            depleted=owner;
             int linkGroup=owner.LinkGroupId;
             lines[chosen].RemoveAt(target.index);
             UpdateColumnPositions(chosen);
             if(linkGroup!=0)ReleaseLinkGroup(linkGroup);
             return true;
+        }
+
+        internal void AdjustLockThresholds(int availableKeys)
+        {
+            foreach(var column in lines)
+                foreach(var piece in column)
+                    if(piece.Kind=="LockQueueBlockDef")
+                        piece.KeysRequired=Math.Min(piece.KeysRequired,availableKeys);
         }
 
         private void ReleaseLinkGroup(int linkGroup)

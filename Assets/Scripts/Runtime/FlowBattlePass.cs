@@ -18,6 +18,7 @@ namespace FLow
                 15 => "Avatar "+Amount,
                 16 => "Frame "+Amount,
                 18 => "Max hearts +3",
+                19 => Amount + "d Unlimited 2×",
                 >=53 and <=56 => Amount switch {
                     1=>"Basic Pack",2=>"Rare Pack",3=>"Epic Pack",4=>"Special Pack",_=>"Unknown pack"
                 },
@@ -112,7 +113,7 @@ namespace FLow
         internal long InfiniteSeconds => Math.Max(0, infiniteUntil - UtcSeconds);
         internal int Stage => season?.stage ?? 0;
         internal bool Premium => PassUnlocked && season != null && season.premium;
-        internal long Remaining => PassUnlocked && season != null ? Math.Max(0, season.end - UtcSeconds) : 0;
+        internal long Remaining => PassUnlocked && season != null ? Math.Max(0, season.end - EventNow) : 0;
         internal int Bank => Stage == Tiers.Length - 1 ? Math.Min(BankCap, season.apples / BankStep * BankCoins) : 0;
         internal bool BonusBankClaimed => season != null && season.bonusBankClaimed;
         // BattlePassManager.CanClaimBonusBank (RID 11624): Stage >= max && Bank >= TargetBonusBankCoin && !claimed && Premium.
@@ -122,12 +123,39 @@ namespace FLow
             ? Bank + "/" + BankCap
             : season.apples + "/" + Tiers[Stage + 1].Cost;
 
-        void SavePass() => PlayerPrefs.SetString(PassKey, JsonUtility.ToJson(season));
+        void SavePass()
+        {
+            if (season == null)
+            {
+                PlayerPrefs.DeleteKey(PassKey);
+                PlayerPrefs.DeleteKey(PassKey + ".mirror");
+                return;
+            }
+            string payload = JsonUtility.ToJson(season);
+            PlayerPrefs.SetString(PassKey, payload);
+            PlayerPrefs.SetString(PassKey + ".mirror", payload);
+        }
         void LoadPass()
         {
             long.TryParse(PlayerPrefs.GetString(PassKey + ".Life"), out infiniteUntil);
-            string json = PlayerPrefs.GetString(PassKey);
-            season = string.IsNullOrEmpty(json) ? null : JsonUtility.FromJson<Season>(json);
+            season = null;
+            foreach (var key in new[] { PassKey, PassKey + ".mirror" })
+            {
+                if (!PlayerPrefs.HasKey(key)) continue;
+                string json = PlayerPrefs.GetString(key, "");
+                if (string.IsNullOrWhiteSpace(json) || json.Trim() == "{}") continue;
+                try
+                {
+                    var loaded = JsonUtility.FromJson<Season>(json);
+                    if (loaded != null && loaded.end > 0)
+                    {
+                        season = loaded;
+                        if (key != PassKey) { PlayerPrefs.SetString(PassKey, json); PlayerPrefs.Save(); }
+                        break;
+                    }
+                }
+                catch (ArgumentException) { }
+            }
             RefreshSeason();
         }
 
@@ -148,7 +176,7 @@ namespace FLow
                 PlayerPrefs.SetInt(PassKey + ".Summary", payout + 1);
                 PlayerPrefs.SetInt(PassKey + ".SummaryGold", gold - before);
             }
-            season = new Season { end = UtcSeconds + SeasonDays * 86400L };
+            season = new Season { end = EventNow + SeasonDays * 86400L };
             SavePass();
             PlayerPrefs.Save();
         }
@@ -218,8 +246,11 @@ namespace FLow
         {
             if (!TestMode || Remaining == 0) return;
             season.premium = true;
+            // Stage 0 Premium (Max hearts +3) unlocks immediately when activating Food Pass.
+            GrantTrack(0, true);
             SavePass();
             PlayerPrefs.Save();
+            RefreshHeartDisplay(true);
         }
 
         void AddPassGold(int amount) => SetGold((int)Math.Min(int.MaxValue, (long)gold + amount));
@@ -258,6 +289,7 @@ namespace FLow
                         break;
                     case 17: GrantDoubleSpeed(amount); break;
                     case 18: break; // HeartLimit reads the premium stage-zero flag.
+                    case 19: AddUnlimitedSpeedUp(amount); break;
                     default:
                         var kind = (BoosterKind)(item.Type - 8);
                         PlayerPrefs.SetInt(BoosterUsesKey(kind), (int)Math.Min(int.MaxValue, (long)BoosterUses(kind) + amount));
@@ -500,8 +532,8 @@ namespace FLow
                 preview.gameObject.SetActive(true);
                 PlayPopup(preview);
             }
-            PassTap(info,()=>Preview("Slime Pass",
-                $"Each win earns {FlowGame.KeysPerWin} slime drops.\nClaim free rewards on the left.\nActivate Premium to unlock the right side.\nTap a chest to see its rewards."));
+            PassTap(info,()=>Preview("Food Pass",
+                "Win levels from Lv 35 for Pass keys:\nNormal +1 • Hard +3 • Extreme +5.\nClaim free rewards on the left, Premium on the right.\nBonus Bank: 10 extra keys = 125 gold (max 5,000)."));
             var passGoldSlot = PopupGoldSlot(screen);
             float center = (passGoldSlot.anchorMin.x + passGoldSlot.anchorMax.x)*.5f;
             passGoldSlot.anchorMin += Vector2.right*(.5f-center);
@@ -593,6 +625,7 @@ namespace FLow
             var claims = new Image[rows,2];
             var rewards = new RectTransform[rows,2];
             Image bankLock = null, bankClaim = null;
+            FlowSpinMesh bankSpine = null;
             void UpdateClock()
             {
                 var time = TimeSpan.FromSeconds(game.Remaining);
@@ -668,7 +701,24 @@ namespace FLow
                     PassBox(reward,0,13,188,148);
                     if (bank)
                     {
-                        var bankArt = PassPicture(reward,"Bonus Bank",skin.Icon(paid ? "Bank" : "Coin"),29,0,130,108,true);
+                        var bankSlotSprite = EventSprite("PassBonusBankSlot");
+                        if (paid && bankSlotSprite != null)
+                            PassPicture(card, "BankSlotBg", bankSlotSprite, 8, 98, 172, 50);
+                        Image bankArt;
+                        if (paid && Resources.Load<TextAsset>("Flow/Events/PassBonusIdle") != null)
+                        {
+                            var bankFxRect = NewRect("BonusBankSpine", reward);
+                            PassBox(bankFxRect, 14, -8, 160, 124);
+                            bankSpine = bankFxRect.gameObject.AddComponent<FlowSpinMesh>();
+                            bankSpine.Clip("Flow/Events/PassBonus", "Idle", 420f);
+                            bankArt = AddImage(bankFxRect, "Bonus Bank", Color.clear, false);
+                            Stretch(bankArt.rectTransform);
+                            bankArt.raycastTarget = true;
+                        }
+                        else
+                        {
+                            bankArt = PassPicture(reward,"Bonus Bank",skin.Icon(paid ? "Bank" : "Coin"),29,0,130,108,true);
+                        }
                         PassLabel(skin,reward,paid ? "Bonus Bank" : "10 keys = 125 gold",12,105,164,44,25);
                         PassTap(bankArt,()=>Preview("Bonus Bank",
                             $"10 extra keys = 125 gold (max 5,000)\nPremium players can claim once full or at season end.\n{game.Bank} / {FlowGame.BankCap} gold saved"));
@@ -681,6 +731,7 @@ namespace FLow
                             {
                                 int before = game.Gold;
                                 if (!game.TryClaimBonusBank()) return;
+                                bankSpine?.Clip("Flow/Events/PassBonus", "End", 420f, false, "Idle");
                                 game.Audio.EventSound("ui_ShowReward");
                                 AwardGold(bankArt.rectTransform, game.Gold - before);
                                 Draw();

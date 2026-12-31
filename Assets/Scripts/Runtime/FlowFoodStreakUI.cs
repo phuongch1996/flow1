@@ -109,7 +109,9 @@ namespace FLow
             var body = NewRect("Food content",frame);
             Place(body,.077f,.078f,.923f,.82f);
             var header = AddImageBox(body,"Cookie score",0,.79f,1,1,FromHex("9E441F"));
-            FoodPicture(header,"Cookie",foodCookie,.01f,.07f,.25f,.97f);
+            var panelBarSp = EventSprite("StreakPanelBar");
+            if (panelBarSp != null) { var img = header.GetComponent<Image>(); img.sprite = panelBarSp; img.color = Color.white; }
+            FoodPicture(header,"Cookie",EventSprite("StreakCookieBig") ?? foodCookie,.01f,.07f,.25f,.97f);
             if (Resources.Load<TextAsset>("Flow/Events/StreakFlagactive") != null)
             {
                 var flagRect = NewRect("Streak flag", header);
@@ -120,13 +122,20 @@ namespace FLow
             foodTotal = ProfileText(header,"Cookies","",.265f,.5f,.975f,.985f,31,TextAnchor.MiddleLeft);
             foodTotal.color = FromHex("FFED89");
             var track = AddImageBox(header,"Progress",.25f,.10f,.96f,.49f,FromHex("572733"));
+            var progBg = EventSprite("StreakProgBg");
+            if (progBg != null) { var img = track.GetComponent<Image>(); img.sprite = progBg; img.color = Color.white; }
             foodBar = AddImageBox(track,"Fill",.015f,.09f,.985f,.91f,FromHex("89D02D"));
+            var progFill = EventSprite("StreakProgFill");
+            if (progFill != null) { var img = foodBar.GetComponent<Image>(); img.sprite = progFill; img.color = Color.white; }
             foodProgress = ProfileText(track,"Count","",.015f,0,.985f,1,24);
             foodProgress.color = Color.white;
             var outline = foodProgress.gameObject.AddComponent<Outline>();
             outline.effectColor = FromHex("54301A");
             outline.effectDistance = new Vector2(1.5f,-1.5f);
-            foodClock = ProfileText(body,"Time left","",0,.715f,1,.79f,24);
+            var clockSlot = AddImageBox(body, "ClockSlot", .12f, .718f, .88f, .786f, Color.clear);
+            var timeSp = EventSprite("StreakTimeSlot");
+            if (timeSp != null) { var img = clockSlot.GetComponent<Image>(); img.sprite = timeSp; img.color = Color.white; }
+            foodClock = ProfileText(clockSlot,"Time left","",0,0,1,1,23);
             for (int i=0; i<FlowGame.FoodFactors.Length; i++)
             {
                 float x = i/(float)FlowGame.FoodFactors.Length;
@@ -237,7 +246,7 @@ namespace FLow
 
         private void BuildFoodReceipt(RectTransform victoryPanel)
         {
-            foodCookie = LoadFlowSprite("FoodStreak");
+            foodCookie = EventSprite("StreakCookie") ?? LoadFlowSprite("FoodStreak");
             foodWinLabel = NewRect("Win cookies",victoryPanel);
             Place(foodWinLabel,.51f,.747f,.916f,.835f);
             FoodPicture(foodWinLabel,"Cookie",foodCookie,0,0,.30f,1);
@@ -280,6 +289,7 @@ namespace FLow
             Place(victoryLevel.rectTransform,.1f,.75f,earned ? .5f : .9f,.84f);
             foodWinAmount.text = $"+{game.FoodEarned}  (×{game.FoodWinFactor})";
             foodReceiptDue = game.FoodRewardEnd > game.FoodFirstReward;
+            if (earned && !foodReceiptDue) game.CompleteFoodStreakPresentation();
             heldFoodGold = game.FoodWinGold;
             foodReceipt.gameObject.SetActive(false);
         }
@@ -289,6 +299,7 @@ namespace FLow
             if (foodReceipt.gameObject.activeSelf) return true;
             if (!foodReceiptDue || pendingGold>0 || victoryTime<pileUntil) return false;
             foodReceiptDue = false;
+            game.CompleteFoodStreakPresentation();
             popupBodies[outcomeOverlay].gameObject.SetActive(false);
             foodReceipt.gameObject.SetActive(true);
             foodReceiptFx?.Clip("Flow/Events/StreakFx", "fx_appear", 1129f, repeat: false, after: "fx_interact");
@@ -311,6 +322,14 @@ namespace FLow
             heldFoodGold = 0;
             FlyGold(foodReceiptItems,gold,delay:.35f);
             return true;
+        }
+
+        // Mirrors FoodStreakProgressStep.Run (RID 13371): presents unshown Food Streak score/reward on Home entry.
+        internal void PresentPendingFoodStreakOnHome()
+        {
+            if (!game.HasPendingFoodStreakPresentation) return;
+            game.CompleteFoodStreakPresentation();
+            OpenFoodStreak();
         }
     }
 }

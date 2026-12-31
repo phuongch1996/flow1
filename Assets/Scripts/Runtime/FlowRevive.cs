@@ -98,6 +98,11 @@ namespace FLow
         private RectTransform failureOverlay, failureGoldSlot, failurePage, revivePage, revivePreview;
         private Text failureLevel, failureCost, reviveTitle, reviveStatus, reviveCaption, revivePrice, reviveAdLabel;
         private Button reviveGoldButton, reviveAdButton, failureHome;
+        private RectTransform reviveFailOfferBar;
+        private Image reviveFailOfferArt;
+        private Text reviveFailOfferText;
+        private Button reviveFailOfferBtn;
+        private int reviveOfferMode; // 0=FailOffer, 1=Starter, 2=NoAds, 3=BattlePass
         private RectTransform streakFailConfirmPage;
         private Text streakFailConfirmBody;
         private FlowSpinMesh streakFailConfirmSpine;
@@ -147,6 +152,32 @@ namespace FLow
             Place(reviveAdLabel.rectTransform,.20f,.15f,.93f,.94f);
             AddIcon(reviveAdButton.transform,"play",.09f,.13f,.28f,.91f).color = Color.white;
 
+            // Exact 0.68 GameOutOfTime.CheckActiveFailOffer (RID 10654): FailOffer -> StarterPack -> NoAds -> BattlePass.
+            reviveFailOfferBar = AddImageBox(revivePage, "FailOfferBanner", .06f, .025f, .94f, .135f, FromHex("FFF3C4"));
+            reviveFailOfferArt = AddImage(reviveFailOfferBar, "OfferArt", Color.white, false);
+            reviveFailOfferArt.preserveAspect = true;
+            Place(reviveFailOfferArt.rectTransform, .015f, .08f, .18f, .92f);
+            reviveFailOfferText = ProfileText(reviveFailOfferBar, "FailOfferInfo", "", .19f, .06f, .70f, .94f, 14, TextAnchor.MiddleLeft);
+            reviveFailOfferBtn = AddHomeControl(reviveFailOfferBar, "Buy Fail Offer", null, "$4.99",
+                .71f, .14f, .98f, .86f, HomeTone.Blue, () =>
+                {
+                    bool bought = reviveOfferMode switch
+                    {
+                        0 => game.PreviewFailOffer(),
+                        1 => game.PreviewOffer(0, 0),
+                        2 => game.PreviewOffer(1, 0),
+                        3 => game.ActivatePremiumPassPreview(),
+                        _ => false
+                    };
+                    if (bought)
+                    {
+                        game.Audio.EventSound("ui_ShowReward");
+                        RefreshGold();
+                        ShowReviveOffer();
+                    }
+                });
+            reviveFailOfferBar.gameObject.SetActive(false);
+
             // FoodStreakFailedConfirm (RID 10624-10634): warns with FoodStreak_AreYouSure Spine before losing active streak.
             streakFailConfirmPage = Page("Lose Streak?", () => { streakFailConfirmPage.gameObject.SetActive(false); revivePage.gameObject.SetActive(true); });
             if (Resources.Load<TextAsset>("Flow/Events/StreakWarnx5") != null)
@@ -173,7 +204,9 @@ namespace FLow
             failureOverlay.gameObject.SetActive(false);
         }
 
-        private void RequestDeclineRevive()
+        private void RequestDeclineRevive()=>ConfirmEventExit(DeclineAfterRush,DeclineAfterRush);
+
+        private void DeclineAfterRush()
         {
             string warnClip = game.LeavingBreaksStreak ? game.FoodStreakWarnClip : null;
             if (streakFailConfirmPage != null && warnClip != null)
@@ -217,6 +250,54 @@ namespace FLow
             float y = ad ? .305f : .245f;
             Place((RectTransform)reviveGoldButton.transform,.145f,y,.855f,y+.128f);
 
+            // Mirrors GameOutOfTime.CheckActiveFailOffer (RID 10654): FailOffer (0..4) -> Starter -> NoAds -> BattlePass.
+            if (reviveFailOfferBar != null)
+            {
+                long now = FlowGame.EventNow;
+                var failPack = game.TestMode ? game.CurrentFailOffer : null;
+                if (failPack != null)
+                {
+                    reviveOfferMode = 0;
+                    reviveFailOfferBar.gameObject.SetActive(true);
+                    var sp = EventSprite(failPack.ArtKey) ?? EventSprite("ShopFailOffer");
+                    if (reviveFailOfferArt != null) { reviveFailOfferArt.sprite = sp; reviveFailOfferArt.enabled = sp != null; }
+                    reviveFailOfferText.text = $"{failPack.Name}\n{failPack.Summary}";
+                    reviveFailOfferBtn.GetComponentInChildren<Text>().text = failPack.Price;
+                }
+                else if (game.TestMode && game.HasReviveStarterOffer(now))
+                {
+                    reviveOfferMode = 1;
+                    reviveFailOfferBar.gameObject.SetActive(true);
+                    var sp = EventSprite("OfferStarterBanner") ?? EventSprite("Starter");
+                    if (reviveFailOfferArt != null) { reviveFailOfferArt.sprite = sp; reviveFailOfferArt.enabled = sp != null; }
+                    reviveFailOfferText.text = $"Starter Pack (was $9.4)\n{FlowGame.OfferPackLabel(0, 0)}";
+                    reviveFailOfferBtn.GetComponentInChildren<Text>().text = "$1.99";
+                }
+                else if (game.TestMode && game.HasReviveNoAdsOffer(now))
+                {
+                    reviveOfferMode = 2;
+                    reviveFailOfferBar.gameObject.SetActive(true);
+                    var sp = EventSprite("OfferNoAdsBanner") ?? EventSprite("NoAds");
+                    if (reviveFailOfferArt != null) { reviveFailOfferArt.sprite = sp; reviveFailOfferArt.enabled = sp != null; }
+                    reviveFailOfferText.text = $"No Ads Pack (was $22)\n{FlowGame.OfferPackLabel(1, 0)}";
+                    reviveFailOfferBtn.GetComponentInChildren<Text>().text = "$9.99";
+                }
+                else if (game.TestMode && game.HasReviveBattlePassOffer)
+                {
+                    reviveOfferMode = 3;
+                    reviveFailOfferBar.gameObject.SetActive(true);
+                    var sp = EventSprite("ShopFailOffer");
+                    if (reviveFailOfferArt != null) { reviveFailOfferArt.sprite = sp; reviveFailOfferArt.enabled = sp != null; }
+                    reviveFailOfferText.text = "Food Pass Premium\nUnlock Premium track + Max Hearts +3";
+                    reviveFailOfferBtn.GetComponentInChildren<Text>().text = "$9.99";
+                }
+                else
+                {
+                    reviveOfferMode = -1;
+                    reviveFailOfferBar.gameObject.SetActive(false);
+                }
+            }
+
             float width = Mathf.Min(.253f,1f/count);
             int i = 0;
             foreach (var piece in game.Tray)
@@ -256,6 +337,7 @@ namespace FLow
             }
             bool offer = game.CanRevive;
             bool opening = !failureOverlay.gameObject.activeSelf;
+            if (!opening && offer && streakFailConfirmPage.gameObject.activeSelf)return;
             if (!opening && revivePage.gameObject.activeSelf == offer) return;
             failureOverlay.gameObject.SetActive(true);
             if (opening)

@@ -39,8 +39,74 @@ namespace FLow
         public int NextCookieRelease => cookieReleases.Count == 0 ? 0 : cookieReleases.Min - (InitialColoredCount - remaining);
         public int InitialColoredCount { get; private set; }
 
+        // Only board-owned boxes (CurrentArea 2). Never alias queue or tray inventory.
+        private readonly List<BoardBoxInfo> activeBoxes = new List<BoardBoxInfo>();
+        internal IReadOnlyList<BoardBoxInfo> ActiveBoxes => activeBoxes;
+        internal int BoxesPickedByCannon { get; private set; }
+
+        internal int TotalBoxPicked { get; private set; }
+        internal int TotalToggleTimes { get; private set; }
+        internal int KnifeRevision { get; private set; }
+        private readonly List<PixelCell> knifeMarkers = new List<PixelCell>();
+
+        // GameplayManager.RegisterBoxPicked, RID 11221. Tray boxes already counted at selection.
+        internal void RegisterBoxPicked(int count, bool skipToggle = false)
+        {
+            if (count <= 0) return;
+            TotalBoxPicked += count;
+            if (!skipToggle) TotalToggleTimes += count;
+        }
+
+        // 9131/9132/11229. The key marker shares a colored pixel in this level format.
+        internal void RemoveKnivesForDisabledLockBoxes(int count)
+        {
+            while (count-- > 0)
+            {
+                while (knifeMarkers.Count > 0 && knifeMarkers[knifeMarkers.Count-1].IsCleared)
+                    knifeMarkers.RemoveAt(knifeMarkers.Count-1);
+                if (knifeMarkers.Count > 0)
+                {
+                    var key = knifeMarkers[knifeMarkers.Count-1];
+                    knifeMarkers.RemoveAt(knifeMarkers.Count-1);
+                    key.Kind = "NormalTopBlockDef";
+                    CellChanged?.Invoke(key);
+                }
+                else if (keysObtained > 0) keysObtained--;
+                else break;
+                InitialKeys--;
+                KnifeRevision++;
+            }
+        }
+
+        // RID 9129 walks backwards. RID 8586 compares color only for normal boxes.
+        internal bool SpendBoardBox(int color, bool fire, ref int locks)
+        {
+            for (int i = activeBoxes.Count - 1; i >= 0; --i)
+            {
+                var box = activeBoxes[i];
+                if (box.boxType != (fire ? 2 : 0) || (!fire && box.color != color)) continue;
+                if (--box.ballContain == 0)
+                {
+                    activeBoxes.RemoveAt(i);
+                    BoxesPickedByCannon++;
+                    RegisterBoxPicked(1);
+                    if ((box.specialStatus & 512) != 0 && !box.hasKnifeOrder) locks++;
+                }
+                return true;
+            }
+            return false;
+        }
+
         public FlowBoard(TopGridDefinition raw)
         {
+            if (raw.boxCellInfos != null)
+                foreach (var cell in raw.boxCellInfos)
+                {
+                    var box = cell?.boxInfo;
+                    if (box == null || box.ballContain <= 0) continue;
+                    activeBoxes.Add(new BoardBoxInfo { color = box.color, boxType = box.boxType,
+                        specialStatus = box.specialStatus, hasKnifeOrder = box.hasKnifeOrder, ballContain = box.ballContain });
+                }
             width = Mathf.Max(1, raw.width);
             height = Mathf.Max(1, raw.height);
             Palette = new Color[Math.Max(1, raw.palette != null ? raw.palette.Length : 0)];
@@ -104,7 +170,7 @@ namespace FLow
             {
                 if (cell == null || cell.Kind == "WallTopBlockDef") continue;
                 byColor[cell.ColorId].Add(cell);
-                if (cell.Kind == "KeyTopBlockDef") InitialKeys++;
+                if (cell.Kind == "KeyTopBlockDef") { InitialKeys++; knifeMarkers.Add(cell); }
                 remaining++;
             }
             InitialColoredCount = remaining;

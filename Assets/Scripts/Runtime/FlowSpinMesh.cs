@@ -68,7 +68,8 @@ namespace FLow
 
         internal Vector3 CardScale => new Vector3(data[offsets[frame]-2]/10000f,data[offsets[frame]-1]/10000f,1);
 
-        void Update(){if(!card)Sample(Time.time-start);}
+        internal bool ManualClock;
+        void Update(){if(!card && !ManualClock)Sample(Time.time-start);}
         internal void Sample(float seconds)
         {
             if(offsets==null)return;
